@@ -1,5 +1,6 @@
 mod moodle;
 
+#[cfg(desktop)]
 use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -9,8 +10,9 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_store::Builder::new().build())
-        .setup(|app| {
-            if let Some(window) = app.get_webview_window("main") {
+        .setup(|_app| {
+            #[cfg(desktop)]
+            if let Some(window) = _app.get_webview_window("main") {
                 let _ = window.show();
                 let _ = window.unminimize();
                 let _ = window.set_focus();

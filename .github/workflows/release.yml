@@ -34,8 +34,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ steps.resolve.outputs.tag }}"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
+          if ! gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" \
+              -R "${{ github.repository }}" \
               --title "Better LMS ITK $TAG" \
               --notes "Native multi-platform release for **Windows (.exe / .msi)** and **Android (.apk)**." \
               --draft
@@ -78,7 +79,7 @@ jobs:
           $files += Get-ChildItem "src-tauri\target\release\bundle\nsis\*.exe" -ErrorAction SilentlyContinue
           $files += Get-ChildItem "src-tauri\target\release\bundle\msi\*.msi" -ErrorAction SilentlyContinue
           foreach ($f in $files) {
-            gh release upload $tag $f.FullName --clobber
+            gh release upload $tag $f.FullName -R "${{ github.repository }}" --clobber
           }
 
   build-android:
@@ -124,7 +125,7 @@ jobs:
           NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.0.12077973
         run: |
           npx tauri android init --ci
-          npx tauri android build --apk true --target aarch64
+          npx tauri android build --apk --target aarch64 --ci
 
       - name: Sign APK for direct installation
         env:
@@ -159,4 +160,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "${{ needs.create-release.outputs.tag }}" "$APK_OUT" --clobber
+          gh release upload "${{ needs.create-release.outputs.tag }}" "$APK_OUT" -R "${{ github.repository }}" --clobber

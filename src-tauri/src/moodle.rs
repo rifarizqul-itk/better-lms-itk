@@ -393,31 +393,43 @@ pub async fn open_in_app_browser(
     url: String,
     title: Option<String>,
 ) -> Result<(), String> {
-    let parsed = Url::parse(&url).map_err(|e| format!("URL tidak valid: {e}"))?;
-    let win_title = title.unwrap_or_else(|| "E-Learning ITK — Browser".to_string());
-
-    if let Some(existing) = app.get_webview_window("in-app-browser") {
-        let _ = existing.set_title(&win_title);
-        existing
-            .navigate(parsed)
-            .map_err(|e| format!("Gagal navigasi In-App Browser: {e}"))?;
-        let _ = existing.show();
-        let _ = existing.unminimize();
-        let _ = existing.set_focus();
-        return Ok(());
+    #[cfg(mobile)]
+    {
+        let _ = title;
+        return app
+            .opener()
+            .open_url(url, None::<&str>)
+            .map_err(|e| format!("Gagal membuka browser: {e}"));
     }
 
-    tauri::WebviewWindowBuilder::new(
-        &app,
-        "in-app-browser",
-        tauri::WebviewUrl::External(parsed),
-    )
-    .title(&win_title)
-    .inner_size(1140.0, 760.0)
-    .center()
-    .resizable(true)
-    .build()
-    .map_err(|e| format!("Gagal membuka In-App Browser: {e}"))?;
+    #[cfg(desktop)]
+    {
+        let parsed = Url::parse(&url).map_err(|e| format!("URL tidak valid: {e}"))?;
+        let win_title = title.unwrap_or_else(|| "E-Learning ITK — Browser".to_string());
 
-    Ok(())
+        if let Some(existing) = app.get_webview_window("in-app-browser") {
+            let _ = existing.set_title(&win_title);
+            existing
+                .navigate(parsed)
+                .map_err(|e| format!("Gagal navigasi In-App Browser: {e}"))?;
+            let _ = existing.show();
+            let _ = existing.unminimize();
+            let _ = existing.set_focus();
+            return Ok(());
+        }
+
+        tauri::WebviewWindowBuilder::new(
+            &app,
+            "in-app-browser",
+            tauri::WebviewUrl::External(parsed),
+        )
+        .title(&win_title)
+        .inner_size(1140.0, 760.0)
+        .center()
+        .resizable(true)
+        .build()
+        .map_err(|e| format!("Gagal membuka In-App Browser: {e}"))?;
+
+        Ok(())
+    }
 }
