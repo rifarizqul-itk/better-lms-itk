@@ -38,8 +38,7 @@ jobs:
             gh release create "$TAG" \
               -R "${{ github.repository }}" \
               --title "Better LMS ITK $TAG" \
-              --notes "Native multi-platform release for **Windows (.exe / .msi)** and **Android (.apk)**." \
-              --draft
+              --notes "Native multi-platform release for **Windows (.exe / .msi)** and **Android (.apk)**."
           fi
 
   build-windows:
