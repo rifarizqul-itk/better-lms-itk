@@ -1,0 +1,23 @@
+# Secrets & local environment
+env.local
+.env
+.env.*
+!.env.example
+
+# Personal research exports & third-party visual references (do not push to public GitHub)
+DeepSeek_LMS-API-search-guide_20261206-0331/
+design-references/
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+src-tauri/target/
+src-tauri/gen/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,54 @@
+# Panduan Kontribusi — Better LMS ITK
+
+Terima kasih sudah tertarik berkontribusi ke **Better LMS ITK**! Baik laporan bug, usulan fitur, maupun Pull Request sangat diterima.
+
+---
+
+## Melaporkan Bug
+
+1. Buka aplikasi → masuk ke menu **Pengaturan (Settings)** → gulir ke **Tentang & Diagnostik** → klik **Salin Info Diagnostik**.
+   - Info diagnostik ini **aman dibagikan** (tidak mengandung token, password, maupun NIM).
+2. Buka GitHub Issue baru dan sertakan:
+   - Langkah reproduksi bug
+   - Screenshot (pastikan tidak ada token atau data sensitif yang terlihat)
+   - Tempel hasil **Info Diagnostik**
+
+---
+
+## Setup Development Lokal
+
+```powershell
+npm install
+npm run tauri dev
+```
+
+Untuk verifikasi sebelum membuat Pull Request:
+```powershell
+# 1. Cek TypeScript & build frontend
+npm run build
+
+# 2. Cek kompilasi Rust backend
+cargo check --manifest-path src-tauri/Cargo.toml
+```
+
+---
+
+## Konvensi Kode & Desain
+
+1. **Styling Classic 2010–2011 Light Only**:
+   - Aplikasi ini sengaja menggunakan tema **Light Only** bergaya Classic 2010–2011 (`#3B5998`, `#E5EAF1`, `#EDEFF4`, `#D8DFEA`).
+   - **Jangan** menambahkan kelas `dark:*` Tailwind — pada Tailwind v4 tanpa `@custom-variant dark`, kelas `dark:*` akan otomatis aktif mengikuti OS Dark Mode dan merusak kontras.
+   - Pastikan rasio kontras teks memenuhi standar keterbacaan (gunakan `#1c1e21` / `#1a305e` untuk teks utama & header, dan `#475569` untuk teks sekunder).
+2. **Bebas CORS via Rust Commands**:
+   - Semua panggilan HTTP ke `kuliah.itk.ac.id` harus melewati command Rust di `src-tauri/src/moodle.rs` (bukan `fetch()` langsung dari browser) agar bebas CORS dan mengirim `User-Agent` `MoodleMobile` yang valid.
+3. **Keamanan & Privasi**:
+   - Jangan pernah menaruh token, password, atau `env.local` di dalam commit atau screenshot PR.
+   - Selalu gunakan `docs/moodle-itk-api-research.md` sebagai referensi `wsfunctions` yang aktif di `kuliah.itk.ac.id`.
+
+---
+
+## Alur Pull Request
+
+1. Fork repository ini dan buat branch baru (`feat/nama-fitur` atau `fix/nama-bug`).
+2. Pastikan `npm run build` dan `cargo check` lulus tanpa error.
+3. Jelaskan perubahan yang dibuat (sertakan screenshot jika menyentuh UI).

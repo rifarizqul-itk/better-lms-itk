@@ -1,0 +1,423 @@
+use reqwest::multipart;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use tauri::Manager;
+use tauri_plugin_opener::OpenerExt;
+use url::Url;
+
+const MOODLE_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BetterLMSITK/0.1 MoodleMobile 4.4.0";
+
+fn build_client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .user_agent(MOODLE_UA)
+        .timeout(std::time::Duration::from_secs(30))
+        .build()
+        .map_err(|e| format!("Failed to build HTTP client: {e}"))
+}
+
+fn normalize_base_url(base_url: &str) -> String {
+    base_url.trim().trim_end_matches('/').to_string()
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct LoginResponse {
+    pub token: String,
+    pub privatetoken: Option<String>,
+}
+
+#[tauri::command]
+pub async fn moodle_login(
+    base_url: String,
+    username: String,
+    password: String,
+) -> Result<LoginResponse, String> {
+    let client = build_client()?;
+    let url = format!("{}/login/token.php", normalize_base_url(&base_url));
+
+    let mut form = HashMap::new();
+    form.insert("username", username);
+    form.insert("password", password);
+    form.insert("service", "moodle_mobile_app".to_string());
+
+    let resp = client
+        .post(&url)
+        .form(&form)
+        .send()
+        .await
+        .map_err(|e| format!("Koneksi ke server gagal: {e}"))?;
+
+    let status = resp.status();
+    let json: Value = resp
+        .json()
+        .await
+        .map_err(|e| format!("Respon server tidak valid (HTTP {status}): {e}"))?;
+
+    if let Some(err) = json.get("error").and_then(|v| v.as_str()) {
+        return Err(err.to_string());
+    }
+
+    let token = json
+        .get("token")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "Server tidak mengembalikan token login.".to_string())?
+        .to_string();
+
+    let privatetoken = json
+        .get("privatetoken")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string());
+
+    Ok(LoginResponse {
+        token,
+        privatetoken,
+    })
+}
+
+#[tauri::command]
+pub async fn moodle_call(
+    base_url: String,
+    token: String,
+    wsfunction: String,
+    params: HashMap<String, String>,
+) -> Result<Value, String> {
+    let client = build_client()?;
+    let url = format!("{}/webservice/rest/server.php", normalize_base_url(&base_url));
+
+    let mut form = params;
+    form.insert("wstoken".to_string(), token);
+    form.insert("wsfunction".to_string(), wsfunction.clone());
+    form.insert("moodlewsrestformat".to_string(), "json".to_string());
+
+    let resp = client
+        .post(&url)
+        .form(&form)
+        .send()
+        .await
+        .map_err(|e| format!("Gagal memanggil {wsfunction}: {e}"))?;
+
+    let status = resp.status();
+    let text = resp
+        .text()
+        .await
+        .map_err(|e| format!("Gagal membaca respon {wsfunction}: {e}"))?;
+
+    if text.trim().is_empty() || text.trim() == "null" {
+        return Ok(Value::Null);
+    }
+
+    let json: Value = serde_json::from_str(&text)
+        .map_err(|e| format!("JSON tidak valid dari {wsfunction} (HTTP {status}): {e}"))?;
+
+    if let Some(exception) = json.get("exception").and_then(|v| v.as_str()) {
+        let code = json
+            .get("errorcode")
+            .and_then(|v| v.as_str())
+            .unwrap_or("moodle_error");
+        let message = json
+            .get("message")
+            .and_then(|v| v.as_str())
+            .unwrap_or(exception);
+        return Err(format!("[{code}] {message}"));
+    }
+
+    Ok(json)
+}
+
+#[tauri::command]
+pub async fn moodle_get_autologin_url(
+    base_url: String,
+    token: String,
+    privatetoken: String,
+    userid: u64,
+    target_url: String,
+) -> Result<String, String> {
+    let mut params = HashMap::new();
+    params.insert("privatetoken".to_string(), privatetoken);
+
+    let result = moodle_call(
+        base_url.clone(),
+        token,
+        "tool_mobile_get_autologin_key".to_string(),
+        params,
+    )
+    .await?;
+
+    let key = result
+        .get("key")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "Server tidak mengembalikan autologin key.".to_string())?;
+
+    let autologin_base = result
+        .get("autologinurl")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| format!("{}/admin/tool/mobile/autologin.php", normalize_base_url(&base_url)));
+
+    let mut parsed = Url::parse(&autologin_base)
+        .map_err(|e| format!("Autologin URL tidak valid: {e}"))?;
+    parsed
+        .query_pairs_mut()
+        .append_pair("userid", &userid.to_string())
+        .append_pair("key", key)
+        .append_pair("urltogo", &target_url);
+
+    Ok(parsed.to_string())
+}
+
+#[tauri::command]
+pub async fn moodle_upload_file(
+    base_url: String,
+    token: String,
+    file_path: String,
+    itemid: Option<u64>,
+) -> Result<Value, String> {
+    let path = PathBuf::from(&file_path);
+    let file_name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or_else(|| "Nama file tidak valid.".to_string())?
+        .to_string();
+
+    let bytes = tokio::fs::read(&path)
+        .await
+        .map_err(|e| format!("Gagal membaca file lokal: {e}"))?;
+
+    let client = build_client()?;
+    let mut url = Url::parse(&format!("{}/webservice/upload.php", normalize_base_url(&base_url)))
+        .map_err(|e| format!("URL upload tidak valid: {e}"))?;
+
+    url.query_pairs_mut()
+        .append_pair("token", &token)
+        .append_pair("filearea", "draft")
+        .append_pair("itemid", &itemid.unwrap_or(0).to_string());
+
+    let part = multipart::Part::bytes(bytes).file_name(file_name);
+    let form = multipart::Form::new().part("file_1", part);
+
+    let resp = client
+        .post(url)
+        .multipart(form)
+        .send()
+        .await
+        .map_err(|e| format!("Gagal mengunggah file: {e}"))?;
+
+    let json: Value = resp
+        .json()
+        .await
+        .map_err(|e| format!("Respon upload tidak valid: {e}"))?;
+
+    if let Some(err) = json.get("error").and_then(|v| v.as_str()) {
+        return Err(err.to_string());
+    }
+
+    Ok(json)
+}
+
+fn sanitize_filename(name: &str) -> String {
+    let cleaned: String = name
+        .chars()
+        .map(|c| match c {
+            '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '_',
+            _ => c,
+        })
+        .collect();
+    if cleaned.trim().is_empty() {
+        "file_download".to_string()
+    } else {
+        cleaned
+    }
+}
+
+fn resolve_downloads_dir(
+    app: &tauri::AppHandle,
+    custom_dir: Option<String>,
+) -> Result<PathBuf, String> {
+    if let Some(dir) = custom_dir {
+        let trimmed = dir.trim();
+        if !trimmed.is_empty() {
+            return Ok(PathBuf::from(trimmed));
+        }
+    }
+    let base = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|e| format!("Gagal mendapatkan direktori aplikasi: {e}"))?;
+    Ok(base.join("offline_files"))
+}
+
+#[tauri::command]
+pub async fn moodle_check_cached_file(
+    app: tauri::AppHandle,
+    cache_key: String,
+    custom_dir: Option<String>,
+) -> Result<Option<String>, String> {
+    let dir = resolve_downloads_dir(&app, custom_dir)?;
+    let path = dir.join(sanitize_filename(&cache_key));
+    if path.exists() {
+        Ok(Some(path.to_string_lossy().to_string()))
+    } else {
+        Ok(None)
+    }
+}
+
+#[tauri::command]
+pub async fn moodle_download_file(
+    app: tauri::AppHandle,
+    file_url: String,
+    token: String,
+    cache_key: String,
+    custom_dir: Option<String>,
+) -> Result<String, String> {
+    let dir = resolve_downloads_dir(&app, custom_dir)?;
+    tokio::fs::create_dir_all(&dir)
+        .await
+        .map_err(|e| format!("Gagal membuat folder tujuan download: {e}"))?;
+
+    let dest = dir.join(sanitize_filename(&cache_key));
+
+    let mut parsed = Url::parse(&file_url).map_err(|e| format!("URL file tidak valid: {e}"))?;
+    let has_token = parsed.query_pairs().any(|(k, _)| k == "token");
+    if !has_token {
+        parsed.query_pairs_mut().append_pair("token", &token);
+    }
+
+    let client = build_client()?;
+    let resp = client
+        .get(parsed)
+        .send()
+        .await
+        .map_err(|e| format!("Gagal mengunduh file: {e}"))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("Gagal mengunduh file (HTTP {})", resp.status()));
+    }
+
+    let bytes = resp
+        .bytes()
+        .await
+        .map_err(|e| format!("Gagal membaca isi file: {e}"))?;
+
+    tokio::fs::write(&dest, &bytes)
+        .await
+        .map_err(|e| format!("Gagal menyimpan file ke disk: {e}"))?;
+
+    Ok(dest.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+pub async fn open_local_path(app: tauri::AppHandle, path: String) -> Result<(), String> {
+    app.opener()
+        .open_path(path, None::<&str>)
+        .map_err(|e| format!("Gagal membuka path lokal: {e}"))
+}
+
+#[derive(Debug, Serialize)]
+pub struct OfflineFilesStats {
+    pub count: usize,
+    pub total_bytes: u64,
+    pub folder_path: String,
+}
+
+#[tauri::command]
+pub async fn get_offline_files_stats(
+    app: tauri::AppHandle,
+    custom_dir: Option<String>,
+) -> Result<OfflineFilesStats, String> {
+    let dir = resolve_downloads_dir(&app, custom_dir)?;
+    tokio::fs::create_dir_all(&dir)
+        .await
+        .map_err(|e| format!("Gagal mengakses folder offline: {e}"))?;
+
+    let mut count: usize = 0;
+    let mut total_bytes: u64 = 0;
+
+    let mut entries = tokio::fs::read_dir(&dir)
+        .await
+        .map_err(|e| format!("Gagal membaca folder offline: {e}"))?;
+
+    while let Some(entry) = entries
+        .next_entry()
+        .await
+        .map_err(|e| format!("Gagal iterasi file offline: {e}"))?
+    {
+        if let Ok(meta) = entry.metadata().await {
+            if meta.is_file() {
+                count += 1;
+                total_bytes += meta.len();
+            }
+        }
+    }
+
+    Ok(OfflineFilesStats {
+        count,
+        total_bytes,
+        folder_path: dir.to_string_lossy().to_string(),
+    })
+}
+
+#[tauri::command]
+pub async fn clear_offline_files(
+    app: tauri::AppHandle,
+    custom_dir: Option<String>,
+) -> Result<usize, String> {
+    let dir = resolve_downloads_dir(&app, custom_dir)?;
+    if !dir.exists() {
+        return Ok(0);
+    }
+
+    let mut removed: usize = 0;
+    let mut entries = tokio::fs::read_dir(&dir)
+        .await
+        .map_err(|e| format!("Gagal membaca folder offline: {e}"))?;
+
+    while let Some(entry) = entries
+        .next_entry()
+        .await
+        .map_err(|e| format!("Gagal iterasi folder offline: {e}"))?
+    {
+        let path = entry.path();
+        if path.is_file() && tokio::fs::remove_file(&path).await.is_ok() {
+            removed += 1;
+        }
+    }
+
+    Ok(removed)
+}
+
+#[tauri::command]
+pub async fn open_in_app_browser(
+    app: tauri::AppHandle,
+    url: String,
+    title: Option<String>,
+) -> Result<(), String> {
+    let parsed = Url::parse(&url).map_err(|e| format!("URL tidak valid: {e}"))?;
+    let win_title = title.unwrap_or_else(|| "E-Learning ITK — Browser".to_string());
+
+    if let Some(existing) = app.get_webview_window("in-app-browser") {
+        let _ = existing.set_title(&win_title);
+        existing
+            .navigate(parsed)
+            .map_err(|e| format!("Gagal navigasi In-App Browser: {e}"))?;
+        let _ = existing.show();
+        let _ = existing.unminimize();
+        let _ = existing.set_focus();
+        return Ok(());
+    }
+
+    tauri::WebviewWindowBuilder::new(
+        &app,
+        "in-app-browser",
+        tauri::WebviewUrl::External(parsed),
+    )
+    .title(&win_title)
+    .inner_size(1140.0, 760.0)
+    .center()
+    .resizable(true)
+    .build()
+    .map_err(|e| format!("Gagal membuka In-App Browser: {e}"))?;
+
+    Ok(())
+}

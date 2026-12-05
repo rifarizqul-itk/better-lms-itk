@@ -1,0 +1,311 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: "Helvetica Neue", Helvetica, "Lucida Grande", Arial, "Segoe UI", sans-serif;
+    background-color: #e5eaf1;
+    color: #1c1e21;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: rgba(59, 89, 152, 0.06);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(59, 89, 152, 0.32);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(59, 89, 152, 0.55);
+  }
+}
+
+/* ==========================================================================
+   Facebook 2010–2011 / iOS 4 Classic Light Skeuomorphic Design System
+   ========================================================================== */
+
+/* Top Glossy Navy Navbar */
+.fb-navbar {
+  background: linear-gradient(
+    180deg,
+    #6f87b7 0%,
+    #4c69a4 48%,
+    #3b5998 51%,
+    #2d477e 100%
+  );
+  border-top: 1px solid #8ea2cb;
+  border-bottom: 1px solid #1a2d55;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.fb-wordmark {
+  color: #ffffff;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.55);
+}
+
+/* Beveled Glossy Navy Navbar Button */
+.fb-nav-btn {
+  background: linear-gradient(
+    180deg,
+    #5f7ab0 0%,
+    #425f9c 50%,
+    #334e87 52%,
+    #294174 100%
+  );
+  border: 1px solid #1d315c;
+  border-radius: 5px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: filter 0.12s ease;
+}
+.fb-nav-btn:hover {
+  filter: brightness(1.08);
+}
+.fb-nav-btn:active {
+  background: linear-gradient(180deg, #243967 0%, #304b82 100%);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+/* Iconic iOS 4 Pointed Back Button */
+.fb-back-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px 5px 13px;
+  margin-left: 8px;
+  background: linear-gradient(
+    180deg,
+    #5f7ab0 0%,
+    #425f9c 50%,
+    #334e87 52%,
+    #294174 100%
+  );
+  border: 1px solid #1d315c;
+  border-left: none;
+  border-radius: 0 5px 5px 0;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 1px 0 rgba(255, 255, 255, 0.15);
+}
+.fb-back-btn::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 3px;
+  width: 19px;
+  height: 19px;
+  background: linear-gradient(
+    135deg,
+    #5f7ab0 0%,
+    #425f9c 49%,
+    #334e87 51%,
+    #294174 100%
+  );
+  border-left: 1px solid #1d315c;
+  border-bottom: 1px solid #1d315c;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  z-index: -1;
+}
+.fb-back-btn:hover {
+  filter: brightness(1.08);
+}
+
+/* Classic Sidebar */
+.fb-sidebar {
+  background: linear-gradient(180deg, #e8edf5 0%, #dde4f0 100%);
+  border-right: 1px solid #c2ccdd;
+}
+
+.fb-sidebar-item {
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: #2b3a55;
+  transition: background-color 0.1s ease, border-color 0.1s ease;
+}
+.fb-sidebar-item:hover {
+  background-color: rgba(255, 255, 255, 0.65);
+  border-color: #c8d2e3;
+}
+.fb-sidebar-item-active {
+  background: linear-gradient(180deg, #ffffff 0%, #edf1f8 100%);
+  border-color: #aebcd4;
+  color: #1d3566;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 2px rgba(59, 89, 152, 0.12);
+}
+
+/* Search Bar Strip */
+.fb-search-strip-silver {
+  background: linear-gradient(180deg, #f0f3f8 0%, #d7dfeb 100%);
+  border-bottom: 1px solid #b3bdd0;
+}
+
+.fb-search-pill {
+  background: #ffffff;
+  border: 1px solid #aeb7c6;
+  border-radius: 9999px;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.24),
+    0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* Silver Action Bar & Beveled Silver Button */
+.fb-silver-bar {
+  background: linear-gradient(180deg, #f3f5f9 0%, #dde3ec 100%);
+  border-bottom: 1px solid #b8c2d2;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+
+.fb-silver-btn {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f3f7 52%, #e3e7ee 100%);
+  border: 1px solid #b4bcc8;
+  border-radius: 5px;
+  color: #364152;
+  font-size: 12px;
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 1px rgba(0, 0, 0, 0.06);
+  transition: all 0.1s ease;
+}
+.fb-silver-btn:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #e9edf4 100%);
+  border-color: #98a4b8;
+}
+.fb-silver-btn-active {
+  background: linear-gradient(180deg, #d7dfec 0%, #e7ecf4 100%);
+  border-color: #6d84b4;
+  color: #263f73;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+/* Primary Glossy Blue Action Button */
+.fb-blue-btn {
+  background: linear-gradient(180deg, #6b85bc 0%, #4b69a5 50%, #3b5998 52%, #2f4b86 100%);
+  border: 1px solid #1d315c;
+  border-radius: 5px;
+  color: #ffffff;
+  font-weight: 700;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 1px 2px rgba(0, 0, 0, 0.18);
+}
+.fb-blue-btn:hover {
+  filter: brightness(1.07);
+}
+.fb-blue-btn:active {
+  filter: brightness(0.95);
+}
+
+/* Classic White Panel Card */
+.fb-panel {
+  background: #ffffff;
+  border: 1px solid #c5cedd;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(32, 48, 82, 0.06);
+}
+
+/* Steel-blue Embossed Section Header (authentic facebook-2011-04 dark navy embossed text) */
+.fb-section-header {
+  background: linear-gradient(180deg, #cfd9ea 0%, #b3c2dc 100%);
+  border-top: 1px solid #e1e8f4;
+  border-bottom: 1px solid #93a5c4;
+  color: #1a305e;
+  font-weight: 800;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.fb-header-chip-btn {
+  background: linear-gradient(180deg, #ffffff 0%, #e7edf7 100%);
+  border: 1px solid #8a9ec0;
+  border-radius: 4px;
+  color: #1d3566;
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.fb-header-chip-btn:hover {
+  background: #ffffff;
+}
+
+/* Classic Light Blue-Grey Caret Speech Bubble */
+.fb-caret-box {
+  position: relative;
+  background-color: #edeff4;
+  border: 1px solid #d8dfea;
+  border-radius: 3px;
+}
+.fb-caret-box::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 14px;
+  width: 10px;
+  height: 10px;
+  background-color: #edeff4;
+  border-left: 1px solid #d8dfea;
+  border-top: 1px solid #d8dfea;
+  transform: rotate(45deg);
+}
+
+/* Classic Facebook Link Blue */
+.fb-link {
+  color: #3b5998;
+}
+
+/* Bottom Segmented Glossy Tab Bar (Android Mobile) */
+.fb-seg-tab {
+  background: linear-gradient(180deg, #6d86b8 0%, #4b68a3 50%, #3a5692 52%, #2d467c 100%);
+  border-right: 1px solid #223764;
+  color: #f1f5fd;
+  font-weight: 700;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.fb-seg-tab:last-child {
+  border-right: none;
+}
+.fb-seg-tab-active {
+  background: linear-gradient(180deg, #273e6e 0%, #344f88 50%, #3e5b98 100%);
+  color: #ffffff;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+
+/* Glossy iOS 4 Red Notification Badge */
+.fb-red-badge {
+  background: linear-gradient(180deg, #f85c5c 0%, #e02121 52%, #be1212 100%);
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-weight: 800;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.38);
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
