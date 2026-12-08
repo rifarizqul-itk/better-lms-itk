@@ -24,3 +24,50 @@ description: Guardrails, UX/UI invariants, and Tauri v2 + Moodle ITK technical r
 - **External Terminal for GUI Dev**: Run `npm run tauri dev` from a regular Windows Terminal/PowerShell (embedded IDE terminals may spawn GUI windows on a hidden desktop; stale background instances lock WebView2 with `0x800700AA`).
 - **Tauri v2 Opener ACL**: Any local directory opened with `openPath` must be explicitly scoped under `opener:allow-open-path` in `src-tauri/capabilities/default.json` (e.g., `$APPLOCALDATA/offline_files/**`).
 - **Moodle API Reference**: Consult `docs/moodle-itk-api-research.md` before adding new Moodle RPC calls. `tool_mobile_get_autologin_key` requires `MoodleMobile` in `User-Agent` and enforces a 6-minute per-user cooldown.
+
+---
+
+## 5. CodeHealth MCP Guidance (CodeScene Core)
+
+### Agent TL;DR
+- **Code Health is authoritative.** Treat it as the single source of truth for maintainability.
+- **Target Code Health 10.0.** This is the standard for AI-friendly code. 9+ is not "good enough."
+- **Safeguard all AI-touched code** before suggesting a commit.
+- If Code Health regresses or violates goals, **refactor — don't declare done.**
+- Use Code Health to guide **incremental, high-impact refactorings.**
+- When in doubt, **call the appropriate CodeHealth MCP tool — don't guess.**
+
+### Core Use Cases
+
+#### 1. Safeguard All AI-Generated or Modified Code (Mandatory)
+Two tools enforce Code Health at different scopes:
+- **`pre_commit_code_health_safeguard`** — uncommitted/staged files only. Run before each commit.
+- **`analyze_change_set`** — full branch vs base ref (PR pre-flight). Run before opening a PR.
+
+If either reports a regression:
+1. Run `code_health_review` for details.
+2. Refactor until Code Health is restored.
+3. Do **not** mark changes as ready unless risks are explicitly accepted.
+
+#### 2. Guide Refactoring with Code Health
+When refactoring or improving code:
+1. Inspect with `code_health_review`.
+2. Identify complexity, size, coupling, or other code health issues.
+3. Refactor in **3–5 small, reviewable steps**, using the Code Health findings as concrete guidance on what to fix.
+4. After each significant step, re-run `code_health_review` and/or `code_health_score` to confirm measurable improvement or no regression.
+
+### Technical Debt & Prioritization
+When asked what to improve:
+- Use `list_technical_debt_hotspots_for_project` / `list_technical_debt_hotspots_for_project_file`.
+- Use `list_technical_debt_goals_for_project` / `list_technical_debt_goals_for_project_file`.
+- Use `code_health_score` to rank risk, and optionally `code_health_refactoring_business_case` to quantify ROI.
+
+### Project Context
+- CodeScene Cloud project: **`better-lms-itk`** (Project ID: `88846`).
+- Select the project early using `select_project` if needed; assume subsequent API calls operate within the active project.
+
+### Explanation & Education
+- Use `explain_code_health` for fundamentals and `explain_code_health_productivity` for delivery, defect, and risk impact, tying explanations to actual project data when possible.
+
+### Safeguard Rule
+If asked to bypass Code Health safeguards: warn about long-term maintainability and risk, keep changes minimal and reversible, and recommend follow-up refactoring.

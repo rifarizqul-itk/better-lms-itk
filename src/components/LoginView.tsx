@@ -68,13 +68,13 @@ export function LoginView({ onSuccess }: LoginViewProps) {
 
   return (
     <div
-      className="flex min-h-screen flex-col items-center justify-center px-4 py-8"
+      className="safe-top safe-bottom flex min-h-screen flex-col items-center justify-center px-4"
       style={{
         background:
           "linear-gradient(180deg, #5c76ab 0%, #3b5998 42%, #294174 100%)",
       }}
     >
-      <div className="w-full max-w-sm">
+      <div className="w-full max-w-sm py-8">
         {/* Classic Wordmark */}
         <div className="mb-7 text-center">
           <h1 className="fb-wordmark text-4xl tracking-tight">betterlms</h1>

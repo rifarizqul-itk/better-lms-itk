@@ -129,6 +129,10 @@ jobs:
       - name: Sign APK for direct installation
         env:
           ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           APK_IN=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
           echo "Found APK: $APK_IN"
@@ -137,19 +141,29 @@ jobs:
 
           "$ANDROID_HOME/build-tools/34.0.0/zipalign" -v -p 4 "$APK_IN" aligned.apk
 
-          # Generate ephemeral signing keystore if none provided via repo secrets
-          keytool -genkeypair -v \
-            -keystore release.keystore \
-            -alias betterlms \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass betterlms -keypass betterlms \
-            -dname "CN=Better LMS ITK, O=Community, C=ID"
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > release.keystore
+            KS_ALIAS="${ANDROID_KEY_ALIAS:-betterlms}"
+            KS_PASS="$ANDROID_KEYSTORE_PASSWORD"
+            KEY_PASS="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+          else
+            # Fallback ephemeral keystore if repo secrets are not configured
+            KS_ALIAS="betterlms"
+            KS_PASS="betterlms"
+            KEY_PASS="betterlms"
+            keytool -genkeypair -v \
+              -keystore release.keystore \
+              -alias "$KS_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KS_PASS" -keypass "$KEY_PASS" \
+              -dname "CN=Better LMS ITK, O=Community, C=ID"
+          fi
 
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign \
             --ks release.keystore \
-            --ks-key-alias betterlms \
-            --ks-pass pass:betterlms \
-            --key-pass pass:betterlms \
+            --ks-key-alias "$KS_ALIAS" \
+            --ks-pass "pass:$KS_PASS" \
+            --key-pass "pass:$KEY_PASS" \
             --out "$APK_OUT" \
             aligned.apk
 

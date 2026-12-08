@@ -1,0 +1,11 @@
+{
+  "usage": "Persist this file inside your repositories as .codescene/custom-quality-gates.json",
+  "rule_sets": [
+    {
+      "quality_gates": "pay_down_tech_debt",
+      "quality_gates_doc": "Enforce CodeScene's Pay Down Technical Debt quality gate profile across the repository.",
+      "matching_content_path": "**/*",
+      "matching_content_path_doc": "Apply this quality gate profile to all code paths relative to the repository root."
+    }
+  ]
+}
