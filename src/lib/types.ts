@@ -228,6 +228,8 @@ export interface DashboardWidgetConfig {
   enabled: boolean;
 }
 
+export type ContentWidthMode = "compact" | "normal" | "wide" | "full";
+
 export interface AppSettings {
   webOpenMode: "in-app" | "external";
   useAutologin: boolean;
@@ -238,6 +240,7 @@ export interface AppSettings {
   defaultCoursesTab: "inprogress" | "favourites" | "past" | "all";
   defaultCourseSectionsCollapsed: boolean;
   fontSize: "compact" | "normal" | "large";
+  contentWidth: ContentWidthMode;
   downloadDir?: string;
   dashboardWidgets: DashboardWidgetConfig[];
 }

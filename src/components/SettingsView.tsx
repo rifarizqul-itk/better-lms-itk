@@ -94,6 +94,12 @@ const FONT_SIZE_OPTIONS = [
   { id: "normal", label: "Normal" },
   { id: "large", label: "Besar" },
 ] as const;
+const CONTENT_WIDTH_OPTIONS = [
+  { id: "compact", label: "Ramping" },
+  { id: "normal", label: "Standar" },
+  { id: "wide", label: "Lebar" },
+  { id: "full", label: "Penuh" },
+] as const;
 
 type PatchFn = (partial: Partial<AppSettings>) => void;
 
@@ -647,6 +653,32 @@ function DisplayBehaviorSection({
             ))}
           </div>
         </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <p className="text-sm font-bold text-[#1d3566]">
+              Lebar Area Konten (Desktop)
+            </p>
+            <p className="text-xs text-[#475569]">
+              Atur lebar kolom isi di layar Windows agar pas dengan ukuran monitor.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {CONTENT_WIDTH_OPTIONS.map((w) => (
+              <button
+                key={w.id}
+                type="button"
+                onClick={() => patch({ contentWidth: w.id })}
+                className={cn(
+                  "fb-silver-btn px-2.5 py-1",
+                  (settings.contentWidth ?? "normal") === w.id && "fb-silver-btn-active"
+                )}
+              >
+                {w.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -779,7 +811,7 @@ function AboutDiagnosticsSection({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
         <div>
-          <p className="font-bold text-[#1d3566]">Better LMS ITK v0.1.0</p>
+          <p className="font-bold text-[#1d3566]">Better LMS ITK v0.1.1</p>
           <p className="text-[#475569]">
             Client native multi-platform (Tauri v2 + React) untuk E-Learning ITK. Koneksi langsung ke kampus tanpa server perantara.
           </p>
@@ -828,7 +860,7 @@ export function SettingsView({
   async function handleCopyDiagnostics() {
     const diag = {
       app: "better-lms-itk",
-      version: "0.1.0",
+      version: "0.1.1",
       server: session.baseUrl,
       moodleRelease: moodleRelease ?? "4.1+",
       hasPrivateToken: Boolean(session.privatetoken),

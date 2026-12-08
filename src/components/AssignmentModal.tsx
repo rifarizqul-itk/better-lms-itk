@@ -25,6 +25,7 @@ import {
   formatRelativeDeadline,
   stripHtml,
 } from "@/lib/utils";
+import { MoodleHtml } from "./MoodleHtml";
 
 interface AssignmentModalProps {
   session: Session;
@@ -598,9 +599,13 @@ export function AssignmentModal({
         <AssignmentModalHeader assignment={assignment} onClose={onClose} />
 
         <div className="flex-1 space-y-4 overflow-y-auto bg-[#f7f9fc] px-5 py-4">
-          {assignment.intro && (
-            <div className="rounded-md border border-[#d8dfea] bg-white p-3.5 text-xs leading-relaxed whitespace-pre-line text-[#1c1e21]">
-              {stripHtml(assignment.intro)}
+          {assignment.intro && stripHtml(assignment.intro) && (
+            <div className="rounded-md border border-[#d8dfea] bg-white p-3.5 text-xs">
+              <MoodleHtml
+                html={assignment.intro}
+                baseUrl={session.baseUrl}
+                onOpenWeb={onOpenWeb}
+              />
             </div>
           )}
 

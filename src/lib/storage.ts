@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultCoursesTab: "inprogress",
   defaultCourseSectionsCollapsed: false,
   fontSize: "normal",
+  contentWidth: "normal",
   downloadDir: "",
   dashboardWidgets: [
     { id: "urgent", enabled: true },

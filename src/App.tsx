@@ -62,10 +62,17 @@ const MOBILE_TITLES: Record<NavTab, string> = {
   settings: "Pengaturan",
 };
 
-const FONT_SCALE_CLASSES: Record<AppSettings["fontSize"], string> = {
+const FONT_SIZE_CLASSES: Record<AppSettings["fontSize"], string> = {
   compact: "text-[13px]",
   normal: "",
   large: "text-[15px]",
+};
+
+const CONTENT_WIDTH_CLASSES: Record<AppSettings["contentWidth"], string> = {
+  compact: "max-w-3xl",
+  normal: "max-w-4xl",
+  wide: "max-w-6xl",
+  full: "max-w-none",
 };
 
 function buildPrimaryNavItems(unreadCount: number): PrimaryNavItem[] {
@@ -733,7 +740,7 @@ export function App() {
     <div
       className={cn(
         "flex h-screen flex-col bg-[#e5eaf1] text-[#1c1e21]",
-        FONT_SCALE_CLASSES[settings.fontSize]
+        FONT_SIZE_CLASSES[settings.fontSize]
       )}
     >
       <AppTopBar
@@ -767,7 +774,12 @@ export function App() {
         />
 
         <main className="safe-bottom-main flex-1 overflow-y-auto px-3 py-4 sm:px-5 md:px-7 md:py-6">
-          <div className="mx-auto w-full max-w-4xl">
+          <div
+            className={cn(
+              "mx-auto w-full transition-[max-width] duration-150",
+              CONTENT_WIDTH_CLASSES[settings.contentWidth ?? "normal"]
+            )}
+          >
             <MainContent
               session={session}
               nav={nav}

@@ -31,6 +31,7 @@ import type {
 } from "@/lib/types";
 import { cn, formatBytes, stripHtml } from "@/lib/utils";
 import { AssignmentModal } from "./AssignmentModal";
+import { MoodleHtml } from "./MoodleHtml";
 
 interface CourseDetailViewProps {
   session: Session;
@@ -229,23 +230,27 @@ function ModuleActionButtons({
 
 function CourseModuleRow({
   courseId,
+  baseUrl,
   mod,
   downloadingKey,
   onModuleAction,
   onToggleCompletion,
+  onOpenWeb,
 }: {
   courseId: number;
+  baseUrl: string;
   mod: CourseModule;
   downloadingKey: string | null;
   onModuleAction: (mod: CourseModule) => void;
   onToggleCompletion: (mod: CourseModule) => void;
+  onOpenWeb: (url: string) => void;
 }) {
   if (mod.modname === "label") {
-    const text = stripHtml(mod.description);
-    if (!text) return null;
+    const rawHtml = mod.description ?? "";
+    if (!stripHtml(rawHtml)) return null;
     return (
-      <div className="bg-[#f9fafc] px-4 py-2 text-xs whitespace-pre-line text-[#556075]">
-        {text}
+      <div className="bg-[#f9fafc] px-4 py-3 text-xs">
+        <MoodleHtml html={rawHtml} baseUrl={baseUrl} onOpenWeb={onOpenWeb} />
       </div>
     );
   }
@@ -298,23 +303,27 @@ function CourseModuleRow({
 
 function CourseSectionCard({
   courseId,
+  baseUrl,
   section,
   isCollapsed,
   downloadingKey,
   onToggleSection,
   onModuleAction,
   onToggleCompletion,
+  onOpenWeb,
 }: {
   courseId: number;
+  baseUrl: string;
   section: CourseSection;
   isCollapsed: boolean;
   downloadingKey: string | null;
   onToggleSection: (id: number) => void;
   onModuleAction: (mod: CourseModule) => void;
   onToggleCompletion: (mod: CourseModule) => void;
+  onOpenWeb: (url: string) => void;
 }) {
   const nonLabelCount = section.modules.filter((m) => m.modname !== "label").length;
-  const summaryText = section.summary ? stripHtml(section.summary) : "";
+  const hasSummary = Boolean(section.summary && stripHtml(section.summary));
 
   return (
     <section className="fb-panel overflow-hidden">
@@ -338,9 +347,13 @@ function CourseSectionCard({
 
       {!isCollapsed && (
         <>
-          {summaryText && (
-            <div className="border-b border-[#d8dfea] bg-[#f7f8fb] px-4 py-2 text-xs text-[#555]">
-              {summaryText}
+          {hasSummary && section.summary && (
+            <div className="border-b border-[#d8dfea] bg-[#f7f8fb] px-4 py-2.5 text-xs">
+              <MoodleHtml
+                html={section.summary}
+                baseUrl={baseUrl}
+                onOpenWeb={onOpenWeb}
+              />
             </div>
           )}
 
@@ -349,10 +362,12 @@ function CourseSectionCard({
               <CourseModuleRow
                 key={mod.id}
                 courseId={courseId}
+                baseUrl={baseUrl}
                 mod={mod}
                 downloadingKey={downloadingKey}
                 onModuleAction={onModuleAction}
                 onToggleCompletion={onToggleCompletion}
+                onOpenWeb={onOpenWeb}
               />
             ))}
           </div>
@@ -517,12 +532,14 @@ export function CourseDetailView({
             <CourseSectionCard
               key={sec.id}
               courseId={course.id}
+              baseUrl={session.baseUrl}
               section={sec}
               isCollapsed={!searchQuery && Boolean(collapsedIds[sec.id])}
               downloadingKey={downloadingKey}
               onToggleSection={toggleSection}
               onModuleAction={(mod) => void handleModuleAction(mod)}
               onToggleCompletion={(mod) => void handleToggleCompletion(mod)}
+              onOpenWeb={onOpenWeb}
             />
           ))}
         </div>
