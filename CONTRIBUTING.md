@@ -44,6 +44,12 @@ cargo check --manifest-path src-tauri/Cargo.toml
 3. **Keamanan & Privasi**:
    - Jangan pernah menaruh token, password, atau `env.local` di dalam commit atau screenshot PR.
    - Selalu gunakan `docs/moodle-itk-api-research.md` sebagai referensi `wsfunctions` yang aktif di `kuliah.itk.ac.id`.
+   - Gunakan komponen `src/components/MoodleHtml.tsx` saat merender konten HTML dari Moodle — jangan memakai `dangerouslySetInnerHTML` langsung tanpa sanitasi.
+4. **Android Safe-Area & Responsivitas Desktop**:
+   - Pertahankan utility `.safe-top` / `.safe-bottom` (dan background solid pada bar menempel bawah) pada header, bottom navigation, halaman penuh, dan modal agar aman dari cutout kamera dan gesture bar Android.
+   - Lebar area konten desktop dikontrol secara terpusat melalui `settings.contentWidth` di `src/App.tsx`.
+5. **Kualitas Kode (CodeScene)**:
+   - Repository menggunakan quality gate `pay_down_tech_debt` di `.codescene/custom-quality-gates.json`. Pecah komponen React atau fungsi besar menjadi sub-komponen/helper kecil agar skor Code Health tetap berada di zona Green/Optimal (`9.0–10.0`).
 
 ---
 
@@ -51,4 +57,4 @@ cargo check --manifest-path src-tauri/Cargo.toml
 
 1. Fork repository ini dan buat branch baru (`feat/nama-fitur` atau `fix/nama-bug`).
 2. Pastikan `npm run build` dan `cargo check` lulus tanpa error.
-3. Jelaskan perubahan yang dibuat (sertakan screenshot jika menyentuh UI).
+3. Jelaskan perubahan yang dibuat (sertakan screenshot jika menyentuh UI). Untuk menguji build Android sebelum merge tanpa membuat rilis publik, push ke branch `preview/*` agar GitHub Actions menghasilkan artifact APK *side-by-side*.

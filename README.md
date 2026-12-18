@@ -11,20 +11,20 @@ Client **native multi-platform** (Windows & Android) yang cepat, ringan, dan beb
 - **100% Tanpa Server Pihak Ketiga**: Aplikasi berkomunikasi **langsung** dari perangkatmu ke `https://kuliah.itk.ac.id` (bebas CORS melalui backend Rust Tauri v2). Password **tidak pernah disimpan**.
 - **Submit Tugas Native**: Unggah file & kumpulkan tugas (`draft` / `final`) langsung dari aplikasi lengkap dengan validasi ukuran & jumlah file dari Moodle.
 - **In-App Browser + Auto-Login**: Kuis, absensi (`attendance`), dan halaman web Moodle lainnya dapat dibuka langsung di **In-App Browser** (atau **External Browser**) dengan *auto-login* otomatis.
-- **Dashboard Modular & Settings Komprehensif**: Tambah, hapus, dan atur urutan widget Dashboard, kustomisasi pengingat deadline lokal (H-48 / H-24 / H-6 / H-3 / H-1 jam), kelola file materi offline, hingga skala ukuran teks.
+- **Dashboard Modular & Settings Komprehensif**: Tambah, hapus, dan atur urutan widget Dashboard, kustomisasi pengingat deadline lokal (H-48 / H-24 / H-6 / H-3 / H-1 jam), kelola file materi offline, atur skala ukuran teks, hingga lebar area konten desktop (`Ramping`, `Standar`, `Lebar`, `Penuh`).
 
 ---
 
-## Fitur Utama (v0.1.0)
+## Fitur Utama (v0.1.1)
 
 | Area | Fitur |
 |---|---|
 | **Autentikasi** | Login NIM & Password langsung ke `/login/token.php`, atau tempel Token/JSON manual (mendukung pengguna Google SSO). |
 | **Dashboard Modular** | Banner Deadline Urgent, Deadline Mendatang, Ringkasan Progres Semester, Matkul Favorit, Grid Matkul Aktif, dan Quick Links — semua bisa dinyalakan/matikan & diurutkan ulang. |
 | **Mata Kuliah** | Filter `Semester Aktif`, `Favorit`, `Lampau`, `Semua` + pencarian cepat, dikelompokkan otomatis berdasarkan kode semester (mis. `A2627`, `A2526`). |
-| **Detail Matkul** | Tampilan kronologis dengan **Collapse/Expand per section**, pencarian materi instan, **download & buka file offline** (PDF/PPT/dokumen), centang *completion* manual, dan modal **Submit Tugas Native**. |
+| **Detail Matkul** | Tampilan kronologis dengan **Collapse/Expand per section**, **render rich HTML Moodle** (list, bold, heading, tabel, & tautan yang bisa diklik), pencarian materi instan, **download & buka file offline** (PDF/PPT/dokumen), centang *completion* manual, dan modal **Submit Tugas Native**. |
 | **Nilai & Notifikasi** | Rekap nilai seluruh matkul (`gradereport_overview`) + rincian item nilai per matkul, notifikasi E-Learning dengan *mark as read*, dan pengingat OS lokal sebelum deadline. |
-| **Pengaturan** | Kontrol Dashboard Modular, In-App vs External Browser, Auto-Login, jadwal pengingat, manajemen file offline & cache API, tes koneksi/token, dan *copy* info diagnostik. |
+| **Pengaturan** | Kontrol Dashboard Modular, In-App vs External Browser, Auto-Login, jadwal pengingat, manajemen file offline & cache API, ukuran teks & lebar area konten desktop, tes koneksi/token, dan *copy* info diagnostik. |
 
 ---
 
@@ -65,6 +65,8 @@ npm run tauri android init
 npm run tauri android build
 ```
 
+> **Build via GitHub Actions**: Rilis resmi (`v*`) dibangun otomatis lewat `.github/workflows/release.yml` menggunakan **permanent Android keystore** dari GitHub Secrets. Untuk uji coba tanpa merilis publik, push ke branch `preview/*` agar `.github/workflows/android-preview.yml` membangun APK *side-by-side* (`id.ac.itk.betterlms.dev` / **Better LMS Dev**). *(Catatan: jika meng-upgrade dari `v0.1.0` ke `v0.1.1+`, uninstall `v0.1.0` 1 kali terlebih dahulu karena versi awal masih memakai ephemeral keystore.)*
+
 ---
 
 ## Keamanan & Privasi
@@ -72,6 +74,7 @@ npm run tauri android build
 - **Tidak ada backend / server proxy**: Semua request dikirim langsung dari perangkat pengguna ke `https://kuliah.itk.ac.id`.
 - **Password tidak disimpan**: Password hanya dipakai sekali saat menukar token di `/login/token.php`, setelah itu hanya `token` & `privatetoken` yang disimpan di penyimpanan lokal aplikasi.
 - **Auto-Login Cooldown**: Moodle secara bawaan membatasi `tool_mobile_get_autologin_key` menjadi 1× per 6 menit. Jika terkena cooldown, aplikasi otomatis membuka URL target secara normal.
+- **Sanitasi HTML Moodle**: Konten HTML dari deskripsi/label matkul dan instruksi tugas disanitasi di `src/components/MoodleHtml.tsx` memakai `DOMParser` *allowlist* (menghapus `<script>`, `<iframe>`, dan protokol non-`http`/`https`/`mailto`), serta membuka tautan melalui handler `onOpenWeb`.
 - **Info Diagnostik Aman**: Tombol *Salin Info Diagnostik* di halaman Pengaturan tidak pernah menyertakan token, NIM, maupun data pribadi.
 
 ---

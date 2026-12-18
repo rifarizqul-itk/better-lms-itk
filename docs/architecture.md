@@ -35,22 +35,28 @@ flowchart LR
 
 ```text
 better-lms-itk/
+├── .codescene/
+│   └── custom-quality-gates.json    # Quality gate CodeScene (pay_down_tech_debt)
+├── .github/workflows/
+│   ├── release.yml                  # Build & publish Windows (.exe/.msi) + Android (.apk) pada tag v*
+│   └── android-preview.yml          # Build artifact APK preview side-by-side (branch preview/**)
 ├── docs/
 │   ├── moodle-itk-api-research.md   # Hasil introspeksi 407 wsfunctions kuliah.itk.ac.id
 │   └── architecture.md              # Dokumen ini
 ├── src/
 │   ├── App.tsx                      # App Shell 2-Area (Sidebar Desktop + Segmented Bottom Bar Mobile)
-│   ├── index.css                    # Classic 2010–2011 Light Design System (Tailwind v4)
+│   ├── index.css                    # Classic 2010–2011 Light Design System, safe-area & .moodle-html
 │   ├── hooks/
 │   │   └── useSmartCache.ts         # Stale-While-Revalidate hook
 │   ├── lib/
-│   │   ├── types.ts                 # Model data Moodle & AppSettings
+│   │   ├── types.ts                 # Model data Moodle & AppSettings (termasuk contentWidth)
 │   │   ├── moodle.ts                # Wrapper IPC ke Rust commands & helper Moodle RPC
 │   │   ├── storage.ts               # Persistensi sesi, settings, quick links, & cache API
 │   │   ├── notifications.ts         # Scheduler notifikasi OS lokal (deduplicated)
-│   │   └── utils.ts                 # Format tanggal Indonesia, ukuran file, sanitasi HTML
+│   │   └── utils.ts                 # Format tanggal Indonesia, ukuran file, stripHtml (teks polos)
 │   └── components/
 │       ├── ClassicIcons.tsx         # Ikon SVG ilustrasi kustom 2010–2011
+│       ├── MoodleHtml.tsx           # Renderer & sanitizer HTML Moodle aman (DOMParser allowlist)
 │       ├── LoginView.tsx            # Login NIM/Password & fallback Token/JSON manual
 │       ├── DashboardView.tsx        # Dashboard Modular (widget dinamis + urutan kustom)
 │       ├── CoursesView.tsx          # Daftar & pencarian matkul lintas semester
@@ -85,3 +91,18 @@ better-lms-itk/
 - Dikontrol lewat `settings.webOpenMode` (`"in-app"` | `"external"`).
 - Mode `"in-app"` memanggil command Rust `open_in_app_browser` yang membuat/memfokuskan `WebviewWindow` sekunder berlabel `"in-app-browser"`.
 - Jika `settings.useAutologin` aktif dan `privatetoken` tersedia, URL dibungkus terlebih dahulu melalui `tool_mobile_get_autologin_key`.
+
+### Render Rich HTML Moodle (`MoodleHtml.tsx`)
+- Konten `section.summary`, modul `label` (`mod.description`), dan `assignment.intro` dari Moodle berbentuk HTML.
+- `MoodleHtml` menyaring HTML memakai `DOMParser` dengan *allowlist* tag pemformatan aman (`p`, `ul`, `ol`, `li`, `strong`, `a`, `h1`–`h6`, `table`, `blockquote`, `code`, `pre`, dll.) dan membuang elemen berbahaya (`script`, `style`, `iframe`, `form`, `object`, dll.).
+- URL relatif diselesaikan terhadap `session.baseUrl`, dan klik pada `<a>` dicegat (*event delegation*) agar diteruskan ke `onOpenWeb` (tidak menavigasi jendela utama Tauri keluar dari aplikasi).
+- Styling tipografi dikelola melalui kelas `.moodle-html` di `src/index.css`. `stripHtml()` di `src/lib/utils.ts` tetap dipertahankan khusus untuk pencarian/deteksi teks kosong.
+
+### Android Edge-to-Edge & Safe-Area Insets
+- Karena `index.html` memakai `viewport-fit=cover` dan Tauri v2 Android berjalan *edge-to-edge*, `src/index.css` menyediakan utility `.safe-top`, `.safe-bottom`, `.safe-bottom-main`, dan `.safe-toast-bottom` berbasis `env(safe-area-inset-*)`.
+- Header utama (`AppTopBar`), `LoginView`, dan `AssignmentModal` menggunakan `.safe-top` agar tidak bertabrakan dengan status bar / punch-hole kamera.
+- Bottom tab bar mobile (`MobileBottomNav`) memakai `.safe-bottom` dengan background solid `#2d467c` agar konten scroll tidak bocor di belakang garis gesture swipe Android.
+
+### CI/CD & Penandatanganan APK Android
+- `.github/workflows/release.yml` berjalan pada push tag `v*` (atau `workflow_dispatch`) untuk membangun installer Windows (`.exe`/`.msi`) dan APK Android `arm64`. APK ditandatangani dengan keystore permanen yang disimpan di GitHub Secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) agar upgrade antar-rilis tidak memicu *package conflict*.
+- `.github/workflows/android-preview.yml` berjalan pada push ke `preview/**` (atau `workflow_dispatch`) dan otomatis mengubah `identifier` menjadi `id.ac.itk.betterlms.dev` (**Better LMS Dev**) sehingga APK preview dapat diinstal berdampingan dengan versi rilis.
