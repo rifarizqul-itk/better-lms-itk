@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
+import { ModalShell } from "@/components/MotionPrimitives";
 import {
   CheckCircle2,
   Clock,
@@ -8,16 +9,25 @@ import {
   Paperclip,
   Send,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
 import {
   downloadAndOpenFile,
+  getLocalFilesMetadata,
   getSubmissionStatus,
+  getUnusedDraftItemId,
   saveAssignmentSubmission,
   submitAssignmentForGrading,
   uploadDraftFile,
 } from "@/lib/moodle";
-import type { Assignment, Session, SubmissionStatus } from "@/lib/types";
+import { logActivityView } from "@/lib/moodleModules";
+import type {
+  Assignment,
+  Session,
+  SubmissionPluginFile,
+  SubmissionStatus,
+} from "@/lib/types";
 import {
   cn,
   formatBytes,
@@ -25,6 +35,7 @@ import {
   formatRelativeDeadline,
   stripHtml,
 } from "@/lib/utils";
+import { AssignmentCommentsSection } from "./AssignmentCommentsSection";
 import { MoodleHtml } from "./MoodleHtml";
 
 interface AssignmentModalProps {
@@ -34,6 +45,7 @@ interface AssignmentModalProps {
   onClose: () => void;
   onOpenWeb: (url: string) => void;
   onToast: (msg: string) => void;
+  onViewed?: () => void;
 }
 
 interface AssignmentSubmissionConfig {
@@ -42,12 +54,6 @@ interface AssignmentSubmissionConfig {
   maxFiles: number;
   maxBytes: number;
   allowedTypes: string;
-}
-
-interface SubmittedFileItem {
-  filename: string;
-  filesize: number;
-  fileurl: string;
 }
 
 const STATUS_BADGES: Record<string, { label: string; className: string }> = {
@@ -90,43 +96,108 @@ function parseAssignmentConfig(
   };
 }
 
-function isMissingSubmissionPayload(
-  fileEnabled: boolean,
-  selectedFiles: string[],
-  onlineText: string
-): boolean {
-  const hasFiles = selectedFiles.length > 0;
-  const hasText = onlineText.trim().length > 0;
-  return fileEnabled && !hasFiles && !hasText;
+function getActiveSubmission(status: SubmissionStatus | null) {
+  return status?.lastattempt?.teamsubmission ?? status?.lastattempt?.submission;
+}
+
+function extractSubmittedFiles(status: SubmissionStatus | null): SubmissionPluginFile[] {
+  const plugins = getActiveSubmission(status)?.plugins ?? [];
+  return plugins.flatMap((p) => p.fileareas ?? []).flatMap((fa) => fa.files ?? []);
+}
+
+function extractFeedbackFiles(status: SubmissionStatus | null): SubmissionPluginFile[] {
+  const plugins = status?.feedback?.plugins ?? [];
+  return plugins.flatMap((p) => p.fileareas ?? []).flatMap((fa) => fa.files ?? []);
+}
+
+function extractFeedbackHtml(status: SubmissionStatus | null): string {
+  const plugins = status?.feedback?.plugins ?? [];
+  return plugins
+    .flatMap((p) => p.editorfields ?? [])
+    .map((ef) => ef.text)
+    .filter((t) => Boolean(t && stripHtml(t)))
+    .join("<hr/>");
+}
+
+function matchesAllowedExtension(params: { filename: string; allowedTypes: string }): boolean {
+  const tokens = params.allowedTypes
+    .split(/[\s,;]+/)
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean);
+  if (tokens.length === 0 || tokens.includes("*")) return true;
+
+  const lower = params.filename.toLowerCase();
+  return tokens.some((tok) => {
+    if (tok.startsWith(".")) return lower.endsWith(tok);
+    if (tok.includes("/")) return true;
+    return lower.endsWith(`.${tok}`);
+  });
+}
+
+function checkFileExtensions(params: { paths: string[]; allowedTypes: string }): string | null {
+  const invalid = params.paths.find((fp) => {
+    const filename = fp.split(/[\\/]/).pop() || fp;
+    return !matchesAllowedExtension({ filename, allowedTypes: params.allowedTypes });
+  });
+  if (!invalid) return null;
+  const name = invalid.split(/[\\/]/).pop() || invalid;
+  return `Format file "${name}" tidak diizinkan (diizinkan: ${params.allowedTypes}).`;
+}
+
+async function checkFileSizes(params: { paths: string[]; maxBytes: number }): Promise<string | null> {
+  if (params.maxBytes <= 0) return null;
+  try {
+    const metas = await getLocalFilesMetadata(params.paths);
+    const tooLarge = metas.find((m) => m.size > params.maxBytes);
+    if (!tooLarge) return null;
+    return `Ukuran "${tooLarge.name}" (${formatBytes(tooLarge.size)}) melebihi batas ${formatBytes(params.maxBytes)}.`;
+  } catch {
+    return null;
+  }
+}
+
+async function validateSelectedFiles(params: {
+  paths: string[];
+  config: AssignmentSubmissionConfig;
+}): Promise<string | null> {
+  const { paths, config } = params;
+  if (paths.length === 0) return null;
+  if (paths.length > config.maxFiles) {
+    return `Maksimal ${config.maxFiles} file yang diizinkan.`;
+  }
+  const extErr = checkFileExtensions({ paths, allowedTypes: config.allowedTypes });
+  if (extErr) return extErr;
+  return checkFileSizes({ paths, maxBytes: config.maxBytes });
 }
 
 async function uploadSelectedDraftFiles(
   session: Session,
   selectedFiles: string[]
 ): Promise<number | undefined> {
-  let draftItemId: number | undefined;
+  if (selectedFiles.length === 0) return undefined;
+  let draftItemId = await getUnusedDraftItemId(session).catch(() => 0);
   for (const filePath of selectedFiles) {
-    const uploaded = await uploadDraftFile(session, filePath, draftItemId);
+    const uploaded = await uploadDraftFile(
+      session,
+      filePath,
+      draftItemId > 0 ? draftItemId : undefined
+    );
     draftItemId = uploaded.itemid;
   }
-  return draftItemId;
-}
-
-function extractSubmittedFiles(status: SubmissionStatus | null): SubmittedFileItem[] {
-  const plugins = status?.lastattempt?.submission?.plugins;
-  if (!plugins) return [];
-  return plugins
-    .flatMap((p) => p.fileareas ?? [])
-    .flatMap((fa) => fa.files ?? []);
+  return draftItemId || undefined;
 }
 
 function AssignmentModalHeader({
   assignment,
+  extensionDueDate,
   onClose,
 }: {
   assignment: Assignment;
+  extensionDueDate?: number;
   onClose: () => void;
 }) {
+  const effectiveDue = extensionDueDate || assignment.duedate;
+
   return (
     <div className="fb-navbar flex items-start justify-between gap-3 px-4 py-3 text-white">
       <div className="min-w-0">
@@ -134,101 +205,84 @@ function AssignmentModalHeader({
           {assignment.name}
         </h2>
         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-blue-100">
-          {assignment.duedate > 0 && (
+          {effectiveDue > 0 && (
             <span className="inline-flex items-center gap-1">
               <Clock className="h-3 w-3" />
-              {formatDateTime(assignment.duedate)} (
-              {formatRelativeDeadline(assignment.duedate)})
+              {formatDateTime(effectiveDue)} ({formatRelativeDeadline(effectiveDue)})
             </span>
           )}
           {assignment.teamsubmission === 1 && (
-            <span className="rounded bg-white/25 px-1.5 py-0.5 text-[10px] font-bold text-white">
+            <span className="inline-flex items-center gap-1 rounded bg-white/25 px-1.5 py-0.5 text-[10px] font-bold text-white">
+              <Users className="h-3 w-3" />
               Tugas Kelompok
             </span>
           )}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={onClose}
-        className="fb-nav-btn p-1"
-        title="Tutup"
-      >
+      <button type="button" onClick={onClose} className="fb-nav-btn p-1" title="Tutup">
         <X className="h-3.5 w-3.5" />
       </button>
     </div>
   );
 }
 
-function IntroAttachmentsSection({
-  session,
-  assignment,
-  onToast,
-}: {
-  session: Session;
-  assignment: Assignment;
-  onToast: (msg: string) => void;
-}) {
-  const attachments = assignment.introattachments ?? [];
-  if (attachments.length === 0) return null;
+function buildScheduleRows(assignment: Assignment, extensionDueDate?: number) {
+  const candidates: Array<{ label: string; ts?: number }> = [
+    { label: "Dibuka", ts: assignment.allowsubmissionsfromdate },
+    { label: "Tenggat", ts: assignment.duedate },
+    { label: "Perpanjangan Khusus", ts: extensionDueDate },
+    { label: "Batas Akhir (Cut-off)", ts: assignment.cutoffdate },
+  ];
+  return candidates
+    .filter((c): c is { label: string; ts: number } => Boolean(c.ts && c.ts > 0))
+    .map((c) => ({ label: c.label, value: formatDateTime(c.ts) }));
+}
 
-  async function handleOpenAttachment(fileurl: string, filename: string) {
-    try {
-      await downloadAndOpenFile(session, fileurl, `assign_${assignment.id}_${filename}`);
-    } catch (e) {
-      onToast(`Gagal buka file: ${e instanceof Error ? e.message : String(e)}`);
-    }
-  }
+function AssignmentScheduleMeta({
+  assignment,
+  extensionDueDate,
+}: {
+  assignment: Assignment;
+  extensionDueDate?: number;
+}) {
+  const rows = buildScheduleRows(assignment, extensionDueDate);
+  if (rows.length <= 1) return null;
 
   return (
-    <div>
-      <h3 className="mb-1.5 text-[11px] font-extrabold tracking-wide text-[#3b5998] uppercase">
-        Lampiran Soal
-      </h3>
-      <div className="space-y-1.5">
-        {attachments.map((att, idx) => (
-          <button
-            key={idx}
-            type="button"
-            onClick={() => void handleOpenAttachment(att.fileurl, att.filename)}
-            className="flex w-full items-center justify-between rounded border border-[#c5cedd] bg-white px-3 py-2 text-left text-xs transition hover:border-[#6d84b4] hover:bg-[#edeff4]"
-          >
-            <span className="fb-link flex items-center gap-2 truncate font-bold">
-              <Paperclip className="h-3.5 w-3.5 shrink-0 text-[#3b5998]" />
-              {att.filename}
-            </span>
-            <span className="shrink-0 font-medium text-[#475569]">
-              {formatBytes(att.filesize)}
-            </span>
-          </button>
-        ))}
-      </div>
+    <div className="grid grid-cols-1 gap-1.5 rounded-md border border-[#d8dfea] bg-white px-3.5 py-2.5 text-[11px] sm:grid-cols-2">
+      {rows.map((r) => (
+        <div key={r.label} className="flex items-center justify-between gap-2 sm:justify-start">
+          <span className="font-bold text-[#475569]">{r.label}:</span>
+          <span className="font-semibold text-[#1d3566]">{r.value}</span>
+        </div>
+      ))}
     </div>
   );
 }
 
-function SubmittedFilesList({
+function FileAttachmentList({
+  title,
   files,
   onOpenFile,
 }: {
-  files: SubmittedFileItem[];
-  onOpenFile: (fileurl: string, filename: string) => void;
+  title: string;
+  files: SubmissionPluginFile[];
+  onOpenFile: (file: SubmissionPluginFile) => void;
 }) {
   if (files.length === 0) return null;
 
   return (
     <div className="mt-3 space-y-1.5">
-      <p className="text-[11px] font-bold text-[#475569]">
-        File yang sudah diunggah:
-      </p>
+      <p className="text-[11px] font-bold text-[#475569]">{title}</p>
       {files.map((f, i) => (
         <button
-          key={i}
+          key={`${f.filename}_${i}`}
           type="button"
-          onClick={() => onOpenFile(f.fileurl, f.filename)}
+          onClick={() => onOpenFile(f)}
           className="flex w-full items-center justify-between rounded border border-[#c5cedd] bg-[#edeff4] px-3 py-2 text-left text-xs transition hover:border-[#6d84b4] hover:bg-[#e2e7f2]"
         >
-          <span className="fb-link truncate font-bold hover:underline">
+          <span className="fb-link flex items-center gap-1.5 truncate font-bold hover:underline">
+            <Paperclip className="h-3 w-3 shrink-0" />
             {f.filename}
           </span>
           <span className="ml-3 shrink-0 font-bold text-[#475569]">
@@ -240,27 +294,108 @@ function SubmittedFilesList({
   );
 }
 
+function FeedbackBlock({
+  session,
+  status,
+  onOpenFeedbackFile,
+  onOpenWeb,
+}: {
+  session: Session;
+  status: SubmissionStatus | null;
+  onOpenFeedbackFile: (file: SubmissionPluginFile) => void;
+  onOpenWeb: (url: string) => void;
+}) {
+  const gradeDisplay = status?.feedback?.gradefordisplay;
+  const feedbackHtml = extractFeedbackHtml(status);
+  const feedbackFiles = extractFeedbackFiles(status);
+
+  return (
+    <>
+      {gradeDisplay && (
+        <div className="mt-3 rounded border border-[#9fd4a3] bg-[#e9f8eb] px-3 py-2 text-xs text-[#1f6b28]">
+          Nilai: <strong>{stripHtml(gradeDisplay)}</strong>
+        </div>
+      )}
+
+      {feedbackHtml && (
+        <div className="mt-3 rounded border border-[#c5cedd] bg-[#f7f9fc] p-3 text-xs">
+          <p className="mb-1 text-[11px] font-bold text-[#1d3566]">Feedback Dosen:</p>
+          <MoodleHtml
+            html={feedbackHtml}
+            baseUrl={session.baseUrl}
+            token={session.token}
+            onOpenWeb={onOpenWeb}
+          />
+        </div>
+      )}
+
+      <FileAttachmentList
+        title="Lampiran Feedback Dosen:"
+        files={feedbackFiles}
+        onOpenFile={onOpenFeedbackFile}
+      />
+    </>
+  );
+}
+
+function formatTeamMetaLine(status: SubmissionStatus | null): string {
+  const last = status?.lastattempt;
+  const groupId = last?.submissiongroup ?? last?.teamsubmission?.groupid;
+  const modified = getActiveSubmission(status)?.timemodified;
+  const parts = [
+    groupId ? `Mode Kelompok (Grup #${groupId})` : "Mode Kelompok",
+    modified ? `Terakhir diubah ${formatDateTime(modified)}` : null,
+  ];
+  return parts.filter(Boolean).join(" · ");
+}
+
+function SubmissionStatusBadge({
+  loading,
+  subStatus,
+}: {
+  loading: boolean;
+  subStatus: string;
+}) {
+  if (loading) return <span className="text-xs text-[#475569]">Memuat...</span>;
+  const badge = STATUS_BADGES[subStatus] ?? DEFAULT_STATUS_BADGE;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold",
+        badge.className
+      )}
+    >
+      {subStatus === "submitted" && <CheckCircle2 className="h-3.5 w-3.5" />}
+      {badge.label}
+    </span>
+  );
+}
+
 function SubmissionStatusCard({
   session,
-  assignmentId,
+  assignment,
   status,
   loading,
+  onOpenWeb,
   onToast,
 }: {
   session: Session;
-  assignmentId: number;
+  assignment: Assignment;
   status: SubmissionStatus | null;
   loading: boolean;
+  onOpenWeb: (url: string) => void;
   onToast: (msg: string) => void;
 }) {
-  const subStatus = status?.lastattempt?.submission?.status ?? "new";
-  const badge = STATUS_BADGES[subStatus] ?? DEFAULT_STATUS_BADGE;
+  const subStatus = getActiveSubmission(status)?.status ?? "new";
   const submittedFiles = extractSubmittedFiles(status);
-  const gradeDisplay = status?.feedback?.gradefordisplay;
 
-  async function handleOpenSubmittedFile(fileurl: string, filename: string) {
+  async function handleOpenFile(prefix: string, file: SubmissionPluginFile) {
     try {
-      await downloadAndOpenFile(session, fileurl, `sub_${assignmentId}_${filename}`);
+      await downloadAndOpenFile(
+        session,
+        file.fileurl,
+        `${prefix}_${assignment.id}_${file.filename}`
+      );
     } catch (e) {
       onToast(`Gagal buka file: ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -272,30 +407,24 @@ function SubmissionStatusCard({
         <span className="text-[11px] font-extrabold tracking-wide text-[#3b5998] uppercase">
           Status Pengumpulan
         </span>
-        {loading ? (
-          <span className="text-xs text-[#475569]">Memuat...</span>
-        ) : (
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold",
-              badge.className
-            )}
-          >
-            {subStatus === "submitted" && <CheckCircle2 className="h-3.5 w-3.5" />}
-            {badge.label}
-          </span>
-        )}
+        <SubmissionStatusBadge loading={loading} subStatus={subStatus} />
       </div>
 
-      {gradeDisplay && (
-        <div className="mt-3 rounded border border-[#9fd4a3] bg-[#e9f8eb] px-3 py-2 text-xs text-[#1f6b28]">
-          Nilai: <strong>{stripHtml(gradeDisplay)}</strong>
-        </div>
+      {assignment.teamsubmission === 1 && (
+        <p className="mt-2 text-[11px] text-[#475569]">{formatTeamMetaLine(status)}</p>
       )}
 
-      <SubmittedFilesList
+      <FeedbackBlock
+        session={session}
+        status={status}
+        onOpenFeedbackFile={(file) => void handleOpenFile("fb", file)}
+        onOpenWeb={onOpenWeb}
+      />
+
+      <FileAttachmentList
+        title="File yang sudah diunggah:"
         files={submittedFiles}
-        onOpenFile={(url, name) => void handleOpenSubmittedFile(url, name)}
+        onOpenFile={(file) => void handleOpenFile("sub", file)}
       />
     </div>
   );
@@ -303,15 +432,23 @@ function SubmissionStatusCard({
 
 function FilePickerSection({
   selectedFiles,
+  hasExistingDraftFiles,
   onPickFiles,
   onRemoveFile,
 }: {
   selectedFiles: string[];
+  hasExistingDraftFiles: boolean;
   onPickFiles: () => void;
   onRemoveFile: (filePath: string) => void;
 }) {
   return (
     <div>
+      {hasExistingDraftFiles && (
+        <p className="mb-2 rounded border border-[#e6c67c] bg-[#fff8e1] px-2.5 py-1.5 text-[11px] text-[#7a4f00]">
+          Mengunggah file baru akan menggantikan daftar file pada draft saat ini. Untuk langsung mengumpulkan draft yang sudah ada, klik <strong>Kumpulkan Tugas</strong> tanpa memilih file baru.
+        </p>
+      )}
+
       <button
         type="button"
         onClick={onPickFiles}
@@ -330,9 +467,7 @@ function FilePickerSection({
                 key={fp}
                 className="flex items-center justify-between rounded border border-[#d8dfea] bg-[#edeff4] px-3 py-1.5 text-xs"
               >
-                <span className="truncate font-bold text-[#1d3566]">
-                  {baseName}
-                </span>
+                <span className="truncate font-bold text-[#1d3566]">{baseName}</span>
                 <button
                   type="button"
                   onClick={() => onRemoveFile(fp)}
@@ -418,6 +553,7 @@ function SubmissionActionsBar({
 function SubmissionFormCard({
   config,
   submissionDrafts,
+  hasExistingDraftFiles,
   selectedFiles,
   onlineText,
   submitting,
@@ -431,6 +567,7 @@ function SubmissionFormCard({
 }: {
   config: AssignmentSubmissionConfig;
   submissionDrafts?: number;
+  hasExistingDraftFiles: boolean;
   selectedFiles: string[];
   onlineText: string;
   submitting: boolean;
@@ -459,6 +596,7 @@ function SubmissionFormCard({
       {config.fileEnabled && (
         <FilePickerSection
           selectedFiles={selectedFiles}
+          hasExistingDraftFiles={hasExistingDraftFiles}
           onPickFiles={onPickFiles}
           onRemoveFile={onRemoveFile}
         />
@@ -496,6 +634,59 @@ function SubmissionFormCard({
   );
 }
 
+function AssignmentFooterBar({
+  fallbackWebUrl,
+  onOpenWeb,
+  onClose,
+}: {
+  fallbackWebUrl: string;
+  onOpenWeb: (url: string) => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="fb-silver-bar flex items-center justify-between border-t border-[#c5cedd] px-4 py-2.5">
+      <button
+        type="button"
+        onClick={() => onOpenWeb(fallbackWebUrl)}
+        className="fb-link inline-flex items-center gap-1.5 text-xs font-bold hover:underline"
+      >
+        <ExternalLink className="h-3.5 w-3.5" />
+        Buka di Web (Auto-Login)
+      </button>
+      <button type="button" onClick={onClose} className="fb-silver-btn px-3.5 py-1 text-xs">
+        Tutup
+      </button>
+    </div>
+  );
+}
+
+async function performSubmissionUpload(params: {
+  session: Session;
+  assignment: Assignment;
+  config: AssignmentSubmissionConfig;
+  selectedFiles: string[];
+  onlineText: string;
+  finalize: boolean;
+}) {
+  const { session, assignment, config, selectedFiles, onlineText, finalize } = params;
+  const trimmedText = onlineText.trim();
+  const hasNewPayload = selectedFiles.length > 0 || trimmedText.length > 0;
+
+  if (hasNewPayload) {
+    const draftItemId = await uploadSelectedDraftFiles(session, selectedFiles);
+    const onlineTextHtml =
+      config.onlineTextEnabled && trimmedText ? `<p>${trimmedText}</p>` : undefined;
+    await saveAssignmentSubmission(session, assignment.id, {
+      draftItemId,
+      onlineTextHtml,
+    });
+  }
+
+  if (finalize && assignment.submissiondrafts === 1) {
+    await submitAssignmentForGrading(session, assignment.id);
+  }
+}
+
 export function AssignmentModal({
   session,
   assignment,
@@ -503,6 +694,7 @@ export function AssignmentModal({
   onClose,
   onOpenWeb,
   onToast,
+  onViewed,
 }: AssignmentModalProps) {
   const [status, setStatus] = useState<SubmissionStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -528,6 +720,9 @@ export function AssignmentModal({
 
   useEffect(() => {
     void loadStatus();
+    void logActivityView(session, { kind: "assign", assignId: assignment.id }).then(() =>
+      onViewed?.()
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assignment.id]);
 
@@ -543,6 +738,11 @@ export function AssignmentModal({
         0,
         config.maxFiles
       );
+      const validationErr = await validateSelectedFiles({ paths: merged, config });
+      if (validationErr) {
+        setError(validationErr);
+        return;
+      }
       setSelectedFiles(merged);
       setError(null);
     } catch (err) {
@@ -550,29 +750,37 @@ export function AssignmentModal({
     }
   }
 
+  const lastAttempt = status?.lastattempt;
+  const activeSub = getActiveSubmission(status);
+  const existingFiles = extractSubmittedFiles(status);
+  const canFinalizeDraft =
+    activeSub?.status === "draft" && Boolean(lastAttempt?.cansubmit);
+
   async function handleSubmit(finalize: boolean) {
-    if (isMissingSubmissionPayload(config.fileEnabled, selectedFiles, onlineText)) {
+    const hasNewPayload = selectedFiles.length > 0 || onlineText.trim().length > 0;
+    const allowEmptySubmit = finalize && canFinalizeDraft;
+    if (!hasNewPayload && !allowEmptySubmit) {
       setError("Pilih minimal 1 file atau isi teks sebelum mengumpulkan.");
+      return;
+    }
+
+    const validationErr = await validateSelectedFiles({ paths: selectedFiles, config });
+    if (validationErr) {
+      setError(validationErr);
       return;
     }
 
     setSubmitting(true);
     setError(null);
     try {
-      const draftItemId = await uploadSelectedDraftFiles(session, selectedFiles);
-      const trimmedText = onlineText.trim();
-      const onlineTextHtml =
-        config.onlineTextEnabled && trimmedText ? `<p>${trimmedText}</p>` : undefined;
-
-      await saveAssignmentSubmission(session, assignment.id, {
-        draftItemId,
-        onlineTextHtml,
+      await performSubmissionUpload({
+        session,
+        assignment,
+        config,
+        selectedFiles,
+        onlineText,
+        finalize,
       });
-
-      if (finalize && assignment.submissiondrafts === 1) {
-        await submitAssignmentForGrading(session, assignment.id);
-      }
-
       onToast(
         finalize
           ? "Tugas berhasil dikumpulkan!"
@@ -588,38 +796,71 @@ export function AssignmentModal({
     }
   }
 
-  const lastAttempt = status?.lastattempt;
-  const canEditSubmission = !loading && Boolean(lastAttempt?.canedit) && !lastAttempt?.locked;
+  const canEditSubmission =
+    !loading && Boolean(lastAttempt?.canedit) && !lastAttempt?.locked;
   const fallbackWebUrl =
     moduleUrl || `${session.baseUrl}/mod/assign/view.php?id=${assignment.cmid}`;
 
   return (
-    <div className="safe-top fixed inset-0 z-50 flex items-end justify-center bg-[#1a253b]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4">
-      <div className="safe-bottom flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-lg border border-[#1d315c] bg-white text-[#1c1e21] shadow-2xl sm:rounded-lg">
-        <AssignmentModalHeader assignment={assignment} onClose={onClose} />
+    <ModalShell
+      onClose={onClose}
+      backdropClassName="safe-top fixed inset-0 z-50 flex items-end justify-center bg-[#1a253b]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      panelClassName="safe-bottom flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-lg border border-[#1d315c] bg-white text-[#1c1e21] shadow-2xl sm:rounded-lg"
+    >
+        <AssignmentModalHeader
+          assignment={assignment}
+          extensionDueDate={lastAttempt?.extensionduedate}
+          onClose={onClose}
+        />
 
         <div className="flex-1 space-y-4 overflow-y-auto bg-[#f7f9fc] px-5 py-4">
+          <AssignmentScheduleMeta
+            assignment={assignment}
+            extensionDueDate={lastAttempt?.extensionduedate}
+          />
+
           {assignment.intro && stripHtml(assignment.intro) && (
             <div className="rounded-md border border-[#d8dfea] bg-white p-3.5 text-xs">
               <MoodleHtml
                 html={assignment.intro}
                 baseUrl={session.baseUrl}
+                token={session.token}
                 onOpenWeb={onOpenWeb}
               />
             </div>
           )}
 
-          <IntroAttachmentsSection
-            session={session}
-            assignment={assignment}
-            onToast={onToast}
-          />
+          {assignment.introattachments && assignment.introattachments.length > 0 && (
+            <div className="rounded-md border border-[#c5cedd] bg-white px-4 pb-3.5 pt-1">
+              <FileAttachmentList
+                title="Lampiran Soal:"
+                files={assignment.introattachments}
+                onOpenFile={(file) =>
+                  void downloadAndOpenFile(
+                    session,
+                    file.fileurl,
+                    `assign_${assignment.id}_${file.filename}`
+                  ).catch((e) =>
+                    onToast(`Gagal buka file: ${e instanceof Error ? e.message : String(e)}`)
+                  )
+                }
+              />
+            </div>
+          )}
 
           <SubmissionStatusCard
             session={session}
-            assignmentId={assignment.id}
+            assignment={assignment}
             status={status}
             loading={loading}
+            onOpenWeb={onOpenWeb}
+            onToast={onToast}
+          />
+
+          <AssignmentCommentsSection
+            session={session}
+            cmid={assignment.cmid}
+            submissionId={activeSub?.id}
             onToast={onToast}
           />
 
@@ -627,6 +868,9 @@ export function AssignmentModal({
             <SubmissionFormCard
               config={config}
               submissionDrafts={assignment.submissiondrafts}
+              hasExistingDraftFiles={
+                activeSub?.status === "draft" && existingFiles.length > 0
+              }
               selectedFiles={selectedFiles}
               onlineText={onlineText}
               submitting={submitting}
@@ -643,24 +887,11 @@ export function AssignmentModal({
           )}
         </div>
 
-        <div className="fb-silver-bar flex items-center justify-between border-t border-[#c5cedd] px-4 py-2.5">
-          <button
-            type="button"
-            onClick={() => onOpenWeb(fallbackWebUrl)}
-            className="fb-link inline-flex items-center gap-1.5 text-xs font-bold hover:underline"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            Buka di Web (Auto-Login)
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="fb-silver-btn px-3.5 py-1 text-xs"
-          >
-            Tutup
-          </button>
-        </div>
-      </div>
-    </div>
+        <AssignmentFooterBar
+          fallbackWebUrl={fallbackWebUrl}
+          onOpenWeb={onOpenWeb}
+          onClose={onClose}
+        />
+    </ModalShell>
   );
 }

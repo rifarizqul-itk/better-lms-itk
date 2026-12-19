@@ -1,7 +1,15 @@
-import { Bell, Check, ExternalLink } from "lucide-react";
-import { markNotificationRead } from "@/lib/moodle";
+import { useEffect, useState } from "react";
+import { motion } from "motion/react";
+import { Bell, Check, CheckCheck, ChevronDown, ExternalLink } from "lucide-react";
+import { SmoothCollapse, SPRING_SNAPPY } from "@/components/MotionPrimitives";
+import {
+  getNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from "@/lib/moodle";
 import type { MoodleNotification, Session } from "@/lib/types";
 import { cn, formatDateTime, stripHtml } from "@/lib/utils";
+import { MoodleHtml } from "./MoodleHtml";
 
 interface NotificationsViewProps {
   session: Session;
@@ -9,6 +17,182 @@ interface NotificationsViewProps {
   loading: boolean;
   onRefresh: () => void;
   onOpenWeb: (url: string) => void;
+  onToast?: (msg: string) => void;
+}
+
+const PAGE_SIZE = 25;
+
+function mergeUniqueNotifications(
+  base: MoodleNotification[],
+  extra: MoodleNotification[]
+): MoodleNotification[] {
+  const seen = new Set<number>();
+  const merged: MoodleNotification[] = [];
+  for (const n of [...base, ...extra]) {
+    if (!seen.has(n.id)) {
+      seen.add(n.id);
+      merged.push(n);
+    }
+  }
+  return merged;
+}
+
+function NotificationBody({
+  session,
+  notif,
+  isExpanded,
+  onToggleExpand,
+  onOpenWeb,
+}: {
+  session: Session;
+  notif: MoodleNotification;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
+  onOpenWeb: (url: string) => void;
+}) {
+  const richHtml = notif.fullmessagehtml || notif.text || "";
+  return (
+    <>
+      {(!isExpanded || !richHtml) && (
+        <p
+          onClick={onToggleExpand}
+          className="mt-1 line-clamp-3 cursor-pointer text-xs leading-relaxed text-[#333]"
+        >
+          {stripHtml(notif.smallmessage || notif.text)}
+        </p>
+      )}
+      <SmoothCollapse isOpen={Boolean(isExpanded && richHtml)}>
+        <div className="mt-2 rounded border border-[#d8dfea] bg-white p-3 text-xs">
+          <MoodleHtml
+            html={richHtml}
+            baseUrl={session.baseUrl}
+            token={session.token}
+            onOpenWeb={onOpenWeb}
+          />
+        </div>
+      </SmoothCollapse>
+    </>
+  );
+}
+
+function NotificationMetaFooter({
+  notif,
+  onOpenWeb,
+}: {
+  notif: MoodleNotification;
+  onOpenWeb: (url: string) => void;
+}) {
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-[#475569]">
+      <span>{formatDateTime(notif.timecreated)}</span>
+      {notif.contexturl && (
+        <button
+          type="button"
+          onClick={() => onOpenWeb(notif.contexturl!)}
+          className="fb-link inline-flex items-center gap-1 font-bold hover:underline"
+        >
+          <ExternalLink className="h-3 w-3" />
+          {notif.contexturlname || "Buka di Web"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function NotificationRow({
+  session,
+  notif,
+  isExpanded,
+  onToggleExpand,
+  onMarkRead,
+  onOpenWeb,
+}: {
+  session: Session;
+  notif: MoodleNotification;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
+  onMarkRead: () => void;
+  onOpenWeb: (url: string) => void;
+}) {
+  const title = notif.shortenedsubject || notif.subject || "Notifikasi";
+
+  return (
+    <div
+      className={cn(
+        "fb-row-interactive flex items-start justify-between gap-3 px-4 py-3",
+        !notif.read && "bg-[#edeff4]/80"
+      )}
+    >
+      <div className="min-w-0 flex-1">
+        <button
+          type="button"
+          onClick={onToggleExpand}
+          className="flex w-full items-center gap-2 text-left"
+        >
+          {!notif.read && <span className="h-2 w-2 shrink-0 rounded-full bg-[#3b5998]" />}
+          <p className="fb-link flex-1 truncate text-sm font-bold hover:underline">
+            {title}
+          </p>
+          <motion.span
+            animate={{ rotate: isExpanded ? 180 : 0 }}
+            transition={SPRING_SNAPPY}
+            className="inline-flex shrink-0 text-[#475569]"
+          >
+            <ChevronDown className="h-3.5 w-3.5" />
+          </motion.span>
+        </button>
+
+        <NotificationBody
+          session={session}
+          notif={notif}
+          isExpanded={isExpanded}
+          onToggleExpand={onToggleExpand}
+          onOpenWeb={onOpenWeb}
+        />
+        <NotificationMetaFooter notif={notif} onOpenWeb={onOpenWeb} />
+      </div>
+
+      {!notif.read && (
+        <button
+          type="button"
+          onClick={onMarkRead}
+          title="Tandai sudah dibaca"
+          className="fb-silver-btn shrink-0 p-1.5"
+        >
+          <Check className="h-3.5 w-3.5 text-[#3b5998]" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function NotificationsHeader({
+  totalCount,
+  hasUnread,
+  markingAll,
+  onMarkAllRead,
+}: {
+  totalCount: number;
+  hasUnread: boolean;
+  markingAll: boolean;
+  onMarkAllRead: () => void;
+}) {
+  return (
+    <div className="fb-section-header flex items-center justify-between gap-2 px-4 py-2 text-xs">
+      <span>Notifikasi E-Learning ({totalCount})</span>
+      {hasUnread && (
+        <button
+          type="button"
+          disabled={markingAll}
+          onClick={onMarkAllRead}
+          className="fb-silver-btn inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] disabled:opacity-50"
+        >
+          <CheckCheck className="h-3.5 w-3.5 text-[#3b5998]" />
+          {markingAll ? "Menyimpan..." : "Tandai Semua Dibaca"}
+        </button>
+      )}
+    </div>
+  );
 }
 
 export function NotificationsView({
@@ -17,7 +201,22 @@ export function NotificationsView({
   loading,
   onRefresh,
   onOpenWeb,
+  onToast,
 }: NotificationsViewProps) {
+  const [extraNotifs, setExtraNotifs] = useState<MoodleNotification[]>([]);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(notifications.length >= PAGE_SIZE);
+  const [markingAll, setMarkingAll] = useState(false);
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+
+  useEffect(() => {
+    setExtraNotifs([]);
+    setHasMore(notifications.length >= PAGE_SIZE);
+  }, [notifications]);
+
+  const allNotifications = mergeUniqueNotifications(notifications, extraNotifs);
+  const hasUnread = allNotifications.some((n) => !n.read);
+
   async function handleMarkRead(id: number) {
     try {
       await markNotificationRead(session, id);
@@ -27,73 +226,87 @@ export function NotificationsView({
     }
   }
 
+  async function handleMarkAllRead() {
+    if (markingAll) return;
+    setMarkingAll(true);
+    try {
+      await markAllNotificationsRead(session);
+      onRefresh();
+      onToast?.("Semua notifikasi ditandai sudah dibaca.");
+    } catch (err) {
+      onToast?.(
+        `Gagal menandai semua dibaca: ${err instanceof Error ? err.message : String(err)}`
+      );
+    } finally {
+      setMarkingAll(false);
+    }
+  }
+
+  async function handleLoadMore() {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const res = await getNotifications(session, PAGE_SIZE, allNotifications.length);
+      setExtraNotifs((prev) => [...prev, ...res.notifications]);
+      setHasMore(res.notifications.length >= PAGE_SIZE);
+    } catch (err) {
+      onToast?.(
+        `Gagal memuat notifikasi lama: ${err instanceof Error ? err.message : String(err)}`
+      );
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
   return (
     <div className="fb-panel overflow-hidden">
-      <div className="fb-section-header px-4 py-2 text-xs">
-        Notifikasi E-Learning ({notifications.length})
-      </div>
+      <NotificationsHeader
+        totalCount={allNotifications.length}
+        hasUnread={hasUnread}
+        markingAll={markingAll}
+        onMarkAllRead={() => void handleMarkAllRead()}
+      />
 
-      {loading && notifications.length === 0 ? (
+      {loading && allNotifications.length === 0 ? (
         <div className="space-y-2 p-3.5">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-16 animate-pulse rounded bg-[#edeff4]" />
+            <div key={i} className="fb-skeleton h-16 rounded" />
           ))}
         </div>
-      ) : notifications.length === 0 ? (
+      ) : allNotifications.length === 0 ? (
         <div className="p-10 text-center text-xs text-[#475569]">
           <Bell className="mx-auto mb-2 h-6 w-6 text-[#8b9dc3]" />
           Belum ada notifikasi baru.
         </div>
       ) : (
-        <div className="divide-y divide-[#d8dfea]">
-          {notifications.map((n) => (
-            <div
-              key={n.id}
-              className={cn(
-                "flex items-start justify-between gap-3 px-4 py-3 transition",
-                !n.read && "bg-[#edeff4]/80"
-              )}
-            >
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  {!n.read && (
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#3b5998]" />
-                  )}
-                  <p className="fb-link truncate text-sm font-bold">
-                    {n.shortenedsubject || n.subject || "Notifikasi"}
-                  </p>
-                </div>
-                <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-[#333]">
-                  {stripHtml(n.smallmessage || n.text)}
-                </p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-[#475569]">
-                  <span>{formatDateTime(n.timecreated)}</span>
-                  {n.contexturl && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenWeb(n.contexturl!)}
-                      className="fb-link inline-flex items-center gap-1 font-bold hover:underline"
-                    >
-                      <ExternalLink className="h-3 w-3" />
-                      {n.contexturlname || "Buka di Web"}
-                    </button>
-                  )}
-                </div>
-              </div>
+        <>
+          <div className="divide-y divide-[#d8dfea]">
+            {allNotifications.map((n) => (
+              <NotificationRow
+                key={n.id}
+                session={session}
+                notif={n}
+                isExpanded={expandedId === n.id}
+                onToggleExpand={() => setExpandedId(expandedId === n.id ? null : n.id)}
+                onMarkRead={() => void handleMarkRead(n.id)}
+                onOpenWeb={onOpenWeb}
+              />
+            ))}
+          </div>
 
-              {!n.read && (
-                <button
-                  type="button"
-                  onClick={() => void handleMarkRead(n.id)}
-                  title="Tandai sudah dibaca"
-                  className="fb-silver-btn shrink-0 p-1.5"
-                >
-                  <Check className="h-3.5 w-3.5 text-[#3b5998]" />
-                </button>
-              )}
+          {hasMore && (
+            <div className="border-t border-[#d8dfea] bg-[#f7f9fc] p-3 text-center">
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={() => void handleLoadMore()}
+                className="fb-silver-btn px-4 py-1.5 text-xs disabled:opacity-50"
+              >
+                {loadingMore ? "Memuat..." : "Muat Notifikasi Lebih Lama"}
+              </button>
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
     </div>
   );

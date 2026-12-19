@@ -14,6 +14,7 @@ description: Guardrails, UX/UI invariants, and Tauri v2 + Moodle ITK technical r
 - **High-contrast text (WCAG AA)**:
   - Embossed steel-blue headers (`.fb-section-header`) must use deep navy text (`#1a305e`) with white letterpress shadow — never white text on light steel-blue.
   - Secondary/muted text must use `#475569` (or darker) on white/`#e5eaf1`/`#edeff4` surfaces — avoid faint greys like `#7a879e`, `#808080`, or `text-zinc-400`.
+- **Unified Motion & Zero Layout Shift**: Reuse primitives from `src/components/MotionPrimitives.tsx` (`ViewTransition`, `ModalShell`, `SmoothCollapse`, `AnimatedProgressBar`, `PopBadge`, `InteractiveChevron`, `StaggerItem`) and tactile utilities in `src/index.css` (`.fb-card-interactive`, `.fb-row-interactive`, `.fb-skeleton`). Keep animations GPU-composited (`transform`/`opacity`) and compatible with `<MotionConfig reducedMotion="user">`.
 
 ## 3. Security & Privacy
 - **Never expose secrets or PII**: Never print, hardcode, or commit `env.local`, Moodle `token`/`privatetoken`, passwords, or personal screenshots.

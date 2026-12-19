@@ -1,3 +1,4 @@
+import { motion } from "motion/react";
 import {
   AlertTriangle,
   ChevronRight,
@@ -8,6 +9,11 @@ import {
   ClassicCalendarIcon,
   ClassicCoursesIcon,
 } from "@/components/ClassicIcons";
+import {
+  AnimatedProgressBar,
+  SPRING_POP,
+  StaggerItem,
+} from "@/components/MotionPrimitives";
 import { QuickLinksPanel } from "@/components/QuickLinksPanel";
 import type {
   AppSettings,
@@ -139,7 +145,7 @@ function UpcomingEventRow({
   return (
     <div
       onClick={() => openEventTarget(ev, courses, onOpenCourse, onOpenWeb)}
-      className="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-3 transition hover:bg-[#f7f9fc]"
+      className="fb-row-interactive flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-3"
     >
       <div className="min-w-0 flex-1">
         <p className="fb-link truncate text-sm font-bold hover:underline">
@@ -206,7 +212,7 @@ function UpcomingEventsWidget({
         {loading && upcomingEvents.length === 0 ? (
           <div className="space-y-2.5 p-3.5">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-14 animate-pulse rounded bg-[#edeff4]" />
+              <div key={i} className="fb-skeleton h-14 rounded" />
             ))}
           </div>
         ) : upcomingEvents.length === 0 ? (
@@ -259,12 +265,7 @@ function SemesterProgressWidget({
           <span>Rata-rata progres {courseCount} mata kuliah aktif</span>
           <span className="font-bold text-[#3b5998]">{avgProgress}%</span>
         </div>
-        <div className="h-2.5 overflow-hidden rounded-full border border-[#b4bcc8] bg-[#e5eaf1]">
-          <div
-            className="h-full bg-gradient-to-b from-[#6f87b7] to-[#3b5998] transition-all"
-            style={{ width: `${avgProgress}%` }}
-          />
-        </div>
+        <AnimatedProgressBar value={avgProgress} trackClassName="h-2.5" />
       </div>
     </section>
   );
@@ -329,7 +330,7 @@ function ActiveCoursesWidget({
             <div
               key={course.id}
               onClick={() => onOpenCourse(course)}
-              className="group cursor-pointer rounded-md border border-[#cfd7e6] bg-[#fafbfd] p-3 transition hover:border-[#6d84b4] hover:bg-white"
+              className="fb-card-interactive group cursor-pointer rounded-md border border-[#cfd7e6] bg-[#fafbfd] p-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -340,31 +341,35 @@ function ActiveCoursesWidget({
                     {course.coursecategory || course.shortname}
                   </span>
                 </div>
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.8 }}
                   onClick={(e) => {
                     e.stopPropagation();
                     void onToggleFavourite(course);
                   }}
-                  className="p-0.5 text-[#9aa8c2] hover:text-amber-500"
+                  className="p-0.5 text-[#9aa8c2] transition-colors hover:text-amber-500"
                 >
-                  <Star
-                    className={cn(
-                      "h-4 w-4",
-                      course.isfavourite && "fill-amber-400 text-amber-400"
-                    )}
-                  />
-                </button>
+                  <motion.span
+                    key={String(course.isfavourite)}
+                    initial={false}
+                    animate={{ scale: [0.85, 1.18, 1] }}
+                    transition={SPRING_POP}
+                    className="inline-flex"
+                  >
+                    <Star
+                      className={cn(
+                        "h-4 w-4",
+                        course.isfavourite && "fill-amber-400 text-amber-400"
+                      )}
+                    />
+                  </motion.span>
+                </motion.button>
               </div>
               <h3 className="fb-link mt-2 line-clamp-2 text-xs font-bold group-hover:underline">
                 {course.fullname}
               </h3>
-              <div className="mt-2.5 h-1.5 overflow-hidden rounded-full border border-[#b4bcc8] bg-[#e5eaf1]">
-                <div
-                  className="h-full bg-gradient-to-b from-[#6f87b7] to-[#3b5998]"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
+              <AnimatedProgressBar value={progress} trackClassName="mt-2.5 h-1.5" />
             </div>
           );
         })}
@@ -494,7 +499,11 @@ export function DashboardView({
           </button>
         </div>
       ) : (
-        enabledWidgets.map((w) => widgetRenderers[w.id]())
+        enabledWidgets.map((w, idx) => (
+          <StaggerItem key={w.id} index={idx}>
+            {widgetRenderers[w.id]()}
+          </StaggerItem>
+        ))
       )}
     </div>
   );

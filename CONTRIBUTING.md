@@ -35,10 +35,11 @@ cargo check --manifest-path src-tauri/Cargo.toml
 
 ## Konvensi Kode & Desain
 
-1. **Styling Classic 2010–2011 Light Only**:
+1. **Styling Classic 2010–2011 Light Only & Sistem Motion**:
    - Aplikasi ini sengaja menggunakan tema **Light Only** bergaya Classic 2010–2011 (`#3B5998`, `#E5EAF1`, `#EDEFF4`, `#D8DFEA`).
    - **Jangan** menambahkan kelas `dark:*` Tailwind — pada Tailwind v4 tanpa `@custom-variant dark`, kelas `dark:*` akan otomatis aktif mengikuti OS Dark Mode dan merusak kontras.
    - Pastikan rasio kontras teks memenuhi standar keterbacaan (gunakan `#1c1e21` / `#1a305e` untuk teks utama & header, dan `#475569` untuk teks sekunder).
+   - Gunakan primitif di `src/components/MotionPrimitives.tsx` (`ModalShell`, `SmoothCollapse`, `AnimatedProgressBar`, `ViewTransition`, dll.) serta kelas taktil di `src/index.css` agar seluruh animasi tetap GPU-composited, bebas *layout shift*, dan otomatis menghormati `prefers-reduced-motion`.
 2. **Bebas CORS via Rust Commands**:
    - Semua panggilan HTTP ke `kuliah.itk.ac.id` harus melewati command Rust di `src-tauri/src/moodle.rs` (bukan `fetch()` langsung dari browser) agar bebas CORS dan mengirim `User-Agent` `MoodleMobile` yang valid.
 3. **Keamanan & Privasi**:

@@ -26,10 +26,13 @@ pub fn run() {
             moodle::moodle_upload_file,
             moodle::moodle_download_file,
             moodle::moodle_check_cached_file,
+            moodle::moodle_check_cached_files_batch,
             moodle::open_local_path,
             moodle::get_offline_files_stats,
             moodle::clear_offline_files,
             moodle::open_in_app_browser,
+            moodle::moodle_fetch_text,
+            moodle::get_local_files_metadata,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

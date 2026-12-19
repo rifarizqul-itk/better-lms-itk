@@ -132,25 +132,34 @@ export interface SubmissionPluginFile {
   mimetype?: string;
 }
 
+export interface SubmissionPlugin {
+  type: string;
+  name?: string;
+  fileareas?: Array<{
+    area: string;
+    files: SubmissionPluginFile[];
+  }>;
+  editorfields?: Array<{
+    name: string;
+    text: string;
+  }>;
+}
+
+export interface SubmissionRecord {
+  id: number;
+  userid?: number;
+  groupid?: number;
+  status: "new" | "draft" | "submitted" | string;
+  timemodified: number;
+  plugins?: SubmissionPlugin[];
+}
+
 export interface SubmissionStatus {
   lastattempt?: {
-    submission?: {
-      id: number;
-      status: "new" | "draft" | "submitted" | string;
-      timemodified: number;
-      plugins?: Array<{
-        type: string;
-        name: string;
-        fileareas?: Array<{
-          area: string;
-          files: SubmissionPluginFile[];
-        }>;
-        editorfields?: Array<{
-          name: string;
-          text: string;
-        }>;
-      }>;
-    };
+    submission?: SubmissionRecord;
+    teamsubmission?: SubmissionRecord;
+    submissiongroup?: number;
+    submissiongroupmemberswhoneedtosubmit?: number[];
     canedit: boolean;
     cansubmit: boolean;
     locked: boolean;
@@ -161,13 +170,7 @@ export interface SubmissionStatus {
   feedback?: {
     gradefordisplay?: string;
     gradeddate?: number;
-    plugins?: Array<{
-      type: string;
-      editorfields?: Array<{
-        name: string;
-        text: string;
-      }>;
-    }>;
+    plugins?: SubmissionPlugin[];
   };
 }
 
@@ -188,6 +191,8 @@ export interface GradeItem {
   grademax?: number;
   percentageformatted?: string;
   weightformatted?: string;
+  rank?: number | null;
+  numusers?: number | null;
   feedback?: string;
 }
 
@@ -249,4 +254,396 @@ export interface OfflineFilesStats {
   count: number;
   total_bytes: number;
   folder_path: string;
+}
+
+export interface LocalFileMeta {
+  path: string;
+  name: string;
+  size: number;
+}
+
+export interface CoursePage {
+  id: number;
+  coursemodule: number;
+  course: number;
+  name: string;
+  intro?: string;
+  content: string;
+  timemodified?: number;
+}
+
+export interface CourseBook {
+  id: number;
+  coursemodule: number;
+  course: number;
+  name: string;
+  intro?: string;
+  timemodified?: number;
+}
+
+export interface BookChapterItem {
+  title: string;
+  href: string;
+  level: number;
+  chapterId?: number;
+}
+
+export interface CourseForum {
+  id: number;
+  course: number;
+  cmid: number;
+  type: string;
+  name: string;
+  intro?: string;
+  numdiscussions?: number;
+  cancreatediscussions?: boolean;
+}
+
+export interface ForumDiscussion {
+  id: number;
+  discussion: number;
+  name: string;
+  subject: string;
+  message: string;
+  timemodified: number;
+  created?: number;
+  userfullname?: string;
+  userpictureurl?: string;
+  numreplies: number;
+  pinned?: boolean;
+  locked?: boolean;
+  canreply?: boolean;
+}
+
+export interface ForumPostAttachment {
+  filename: string;
+  filesize: number;
+  fileurl?: string;
+  urls?: {
+    view?: string;
+    export?: string;
+  };
+}
+
+export interface ForumPost {
+  id: number;
+  subject: string;
+  message: string;
+  parentid?: number;
+  hasparent?: boolean;
+  timecreated: number;
+  author?: {
+    id: number;
+    fullname: string;
+    urls?: { profileimage?: string };
+  };
+  capabilities?: {
+    reply?: boolean;
+  };
+  attachments?: ForumPostAttachment[];
+}
+
+export interface SubmissionComment {
+  id: number;
+  content: string;
+  timecreated: number;
+  strftimeformat?: string;
+  userid: number;
+  fullname: string;
+}
+
+export interface CourseQuiz {
+  id: number;
+  coursemodule: number;
+  course: number;
+  name: string;
+  intro?: string;
+  timeopen?: number;
+  timeclose?: number;
+  timelimit?: number;
+  attempts?: number;
+  grade?: number;
+  sumgrades?: number;
+  hasquestions?: number;
+}
+
+export interface QuizAttempt {
+  id: number;
+  quiz: number;
+  userid: number;
+  attempt: number;
+  state: "inprogress" | "finished" | "overdue" | "abandoned" | string;
+  timestart: number;
+  timefinish: number;
+  sumgrades?: number | null;
+}
+
+export interface QuizAccessInfo {
+  canattempt: boolean;
+  canmanage?: boolean;
+  canpreview?: boolean;
+  canreviewmyattempts?: boolean;
+  isfinished?: boolean;
+  preventaccessreasons?: string[];
+  accessrules?: string[];
+}
+
+export interface QuizReviewQuestion {
+  slot: number;
+  type: string;
+  html: string;
+  status?: string;
+  mark?: string;
+  maxmark?: number;
+  flagged?: boolean;
+}
+
+export interface QuizAttemptReview {
+  grade?: string;
+  attempt?: QuizAttempt;
+  questions: QuizReviewQuestion[];
+  additionaldata?: Array<{ id: string; title: string; content: string }>;
+}
+
+export interface ConversationMember {
+  id: number;
+  fullname: string;
+  profileimageurl?: string;
+  isonline?: boolean;
+  iscontact?: boolean;
+}
+
+export interface ConversationMessage {
+  id: number;
+  useridfrom: number;
+  text: string;
+  timecreated: number;
+}
+
+export interface MoodleConversation {
+  id: number;
+  name?: string | null;
+  type: number;
+  membercount: number;
+  ismuted?: boolean;
+  isfavourite?: boolean;
+  isread: boolean;
+  unreadcount?: number | null;
+  members: ConversationMember[];
+  messages: ConversationMessage[];
+}
+
+export interface MessageContact {
+  id: number;
+  fullname: string;
+  profileimageurl?: string;
+  isonline?: boolean;
+  iscontact?: boolean;
+}
+
+export interface CourseParticipantRole {
+  roleid: number;
+  name: string;
+  shortname: string;
+}
+
+export interface CourseGroup {
+  id: number;
+  name: string;
+  description?: string;
+}
+
+export interface CourseParticipant {
+  id: number;
+  fullname: string;
+  email?: string;
+  profileimageurl?: string;
+  lastaccess?: number;
+  roles?: CourseParticipantRole[];
+  groups?: CourseGroup[];
+}
+
+export interface MonthlyCalendarEvent {
+  id: number;
+  name: string;
+  description?: string;
+  eventtype: string;
+  modulename?: string;
+  instance?: number;
+  timestart: number;
+  timeduration?: number;
+  url?: string;
+  viewurl?: string;
+  canedit?: boolean;
+  candelete?: boolean;
+  course?: {
+    id: number;
+    fullname: string;
+    shortname?: string;
+  };
+}
+
+export interface CalendarDayCell {
+  mday: number;
+  wday: number;
+  timestamp: number;
+  istoday: boolean;
+  isweekend?: boolean;
+  hasevents: boolean;
+  events: MonthlyCalendarEvent[];
+}
+
+export interface CalendarMonthView {
+  year: number;
+  month: number;
+  weeks: Array<{
+    prepadding: number[];
+    postpadding: number[];
+    days: CalendarDayCell[];
+  }>;
+  daynames?: Array<{ dayno: number; shortname: string; fullname: string }>;
+}
+
+export interface CourseCategory {
+  id: number;
+  name: string;
+  parent: number;
+  coursecount: number;
+  depth?: number;
+}
+
+export interface CatalogCourse {
+  id: number;
+  fullname: string;
+  displayname?: string;
+  shortname: string;
+  categoryid: number;
+  categoryname?: string;
+  summary?: string;
+  enrollmentmethods?: string[];
+  contacts?: Array<{ id: number; fullname: string }>;
+}
+
+export interface EnrolmentMethod {
+  id: number;
+  courseid: number;
+  type: string;
+  name: string;
+  status: string;
+}
+
+export interface SelfEnrolInstanceInfo {
+  id: number;
+  courseid: number;
+  name: string;
+  status: boolean;
+  enrolpassword?: string | null;
+}
+
+export interface OfflineCompletionAction {
+  id: string;
+  cmid: number;
+  completed: boolean;
+  queuedAt: number;
+}
+
+export interface ZoomActivity {
+  id: number;
+  coursemodule: number;
+  name: string;
+  intro?: string;
+  start_time?: number;
+  duration?: number;
+  join_url?: string;
+  meeting_id?: number;
+  password?: string;
+}
+
+export interface BbbActivity {
+  id: number;
+  coursemodule: number;
+  name: string;
+  intro?: string;
+  openingtime?: number;
+  closingtime?: number;
+  meetingid?: string;
+}
+
+export interface BbbMeetingInfo {
+  running?: boolean;
+  participantcount?: number;
+  canjoin?: boolean;
+  joinurl?: string;
+  statusmessage?: string;
+}
+
+export interface BbbRecording {
+  recordingid: string;
+  name: string;
+  date?: string;
+  playbacks?: Array<{ type: string; url: string }>;
+}
+
+export interface ChoiceOption {
+  id: number;
+  text: string;
+  checked?: boolean;
+  countanswers?: number;
+  disabled?: boolean;
+}
+
+export interface ChoiceActivity {
+  id: number;
+  coursemodule: number;
+  name: string;
+  intro?: string;
+  timeopen?: number;
+  timeclose?: number;
+  allowupdate?: boolean;
+  allowmultiple?: boolean;
+}
+
+export interface JournalEntry {
+  id?: number;
+  text?: string;
+  modified?: number;
+  rating?: number | null;
+  entrycomment?: string;
+}
+
+export interface PrivateFilesInfo {
+  filecount: number;
+  foldercount: number;
+  filesize: number;
+  filesizewithoutreferences?: number;
+}
+
+export interface PrivateFileItem {
+  filename: string;
+  filepath: string;
+  filesize: number;
+  timemodified: number;
+  url: string;
+  isdir: boolean;
+}
+
+export interface UserBadge {
+  id: number;
+  name: string;
+  description?: string;
+  issuername?: string;
+  dateissued?: number;
+  badgeurl?: string;
+  uniquehash?: string;
+  courseid?: number;
+}
+
+export interface CourseNote {
+  id: number;
+  courseid: number;
+  userid: number;
+  content: string;
+  created?: number;
+  lastmodified?: number;
+  publishstate?: string;
 }

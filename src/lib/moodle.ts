@@ -8,6 +8,7 @@ import type {
   CourseSection,
   GradeItem,
   GradeOverviewItem,
+  LocalFileMeta,
   MoodleNotification,
   OfflineFilesStats,
   Session,
@@ -33,21 +34,56 @@ export async function moodleLogin(
   });
 }
 
+let invalidTokenListener: ((reason: string) => void) | null = null;
+
+export function setInvalidTokenListener(
+  listener: ((reason: string) => void) | null
+): void {
+  invalidTokenListener = listener;
+}
+
+const INVALID_TOKEN_PATTERNS = [
+  "invalidtoken",
+  "invalid token",
+  "token has expired",
+  "accessexception",
+];
+
+function notifyIfInvalidToken(err: unknown): void {
+  if (!invalidTokenListener) return;
+  const msg = err instanceof Error ? err.message : String(err);
+  const lower = msg.toLowerCase();
+  if (INVALID_TOKEN_PATTERNS.some((p) => lower.includes(p))) {
+    invalidTokenListener(msg);
+  }
+}
+
+function serializeMoodleParams(
+  params: Record<string, string | number | boolean>
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(params)) {
+    out[k] = typeof v === "boolean" ? (v ? "1" : "0") : String(v);
+  }
+  return out;
+}
+
 export async function moodleCall<T = unknown>(
   session: Pick<Session, "baseUrl" | "token">,
   wsfunction: string,
   params: Record<string, string | number | boolean> = {}
 ): Promise<T> {
-  const stringParams: Record<string, string> = {};
-  for (const [k, v] of Object.entries(params)) {
-    stringParams[k] = typeof v === "boolean" ? (v ? "1" : "0") : String(v);
+  try {
+    return await invoke<T>("moodle_call", {
+      baseUrl: session.baseUrl,
+      token: session.token,
+      wsfunction,
+      params: serializeMoodleParams(params),
+    });
+  } catch (err) {
+    notifyIfInvalidToken(err);
+    throw err;
   }
-  return invoke<T>("moodle_call", {
-    baseUrl: session.baseUrl,
-    token: session.token,
-    wsfunction,
-    params: stringParams,
-  });
 }
 
 export async function getSiteInfo(
@@ -61,17 +97,33 @@ export async function getEnrolledCourses(
   session: Session,
   classification: "inprogress" | "past" | "future" | "favourites" | "all" = "inprogress"
 ): Promise<Course[]> {
-  const res = await moodleCall<{ courses: Course[] }>(
-    session,
-    "core_course_get_enrolled_courses_by_timeline_classification",
-    {
-      classification,
-      limit: 60,
-      offset: 0,
-      sort: "fullname",
-    }
-  );
-  return res?.courses ?? [];
+  const PAGE_SIZE = 60;
+  const MAX_PAGES = 10;
+  const all: Course[] = [];
+  let offset = 0;
+
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const res = await moodleCall<{ courses: Course[]; nextoffset?: number }>(
+      session,
+      "core_course_get_enrolled_courses_by_timeline_classification",
+      {
+        classification,
+        limit: PAGE_SIZE,
+        offset,
+        sort: "fullname",
+      }
+    );
+    const batch = res?.courses ?? [];
+    all.push(...batch);
+    if (batch.length < PAGE_SIZE) break;
+    const nextOffset =
+      typeof res?.nextoffset === "number" && res.nextoffset > offset
+        ? res.nextoffset
+        : offset + batch.length;
+    offset = nextOffset;
+  }
+
+  return all;
 }
 
 export async function setCourseFavourite(
@@ -92,15 +144,33 @@ export async function getUpcomingEvents(
   const now = Math.floor(Date.now() / 1000);
   // Include events overdue within the last 7 days as well as upcoming
   const sevenDaysAgo = now - 7 * 86400;
-  const res = await moodleCall<{ events: CalendarEvent[] }>(
-    session,
-    "core_calendar_get_action_events_by_timesort",
-    {
+  const MAX_PAGES = 4;
+  const collected: CalendarEvent[] = [];
+  let afterEventId: number | undefined;
+
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const params: Record<string, string | number> = {
       timesortfrom: sevenDaysAgo,
       limitnum: limit,
+    };
+    if (afterEventId !== undefined) {
+      params.aftereventid = afterEventId;
     }
-  );
-  return res?.events ?? [];
+
+    const res = await moodleCall<{ events: CalendarEvent[]; lastid?: number }>(
+      session,
+      "core_calendar_get_action_events_by_timesort",
+      params
+    );
+    const batch = res?.events ?? [];
+    collected.push(...batch);
+    if (batch.length < limit) break;
+    const nextId = res?.lastid;
+    if (!nextId || nextId === afterEventId) break;
+    afterEventId = nextId;
+  }
+
+  return collected;
 }
 
 export async function getCourseContents(
@@ -238,7 +308,8 @@ export async function getCourseGradeItems(
 
 export async function getNotifications(
   session: Session,
-  limit = 25
+  limit = 25,
+  offset = 0
 ): Promise<{ notifications: MoodleNotification[]; unreadcount: number }> {
   const res = await moodleCall<{
     notifications: MoodleNotification[];
@@ -246,7 +317,7 @@ export async function getNotifications(
   }>(session, "message_popup_get_popup_notifications", {
     useridto: session.userid,
     limit,
-    offset: 0,
+    offset,
   });
   return {
     notifications: res?.notifications ?? [],
@@ -260,6 +331,12 @@ export async function markNotificationRead(
 ): Promise<void> {
   await moodleCall(session, "core_message_mark_notification_read", {
     notificationid: notificationId,
+  });
+}
+
+export async function markAllNotificationsRead(session: Session): Promise<void> {
+  await moodleCall(session, "core_message_mark_all_notifications_as_read", {
+    useridto: session.userid,
   });
 }
 
@@ -338,30 +415,85 @@ export async function openLocalFolder(folderPath: string): Promise<void> {
 
 export async function checkCachedFile(
   cacheKey: string,
-  customDir?: string
+  customDir?: string,
+  timemodified?: number
 ): Promise<string | null> {
   return invoke<string | null>("moodle_check_cached_file", {
     cacheKey,
     customDir: customDir || null,
+    minModified: timemodified && timemodified > 0 ? timemodified : null,
+  });
+}
+
+export async function checkCachedFilesBatch(
+  items: Array<{ cacheKey: string; timemodified?: number }>
+): Promise<Set<string>> {
+  if (items.length === 0) return new Set();
+  const settings = await loadSettings();
+  const customDir = settings.downloadDir?.trim() || null;
+  const cachedKeys = await invoke<string[]>("moodle_check_cached_files_batch", {
+    req: {
+      items: items.map((it) => ({
+        cache_key: it.cacheKey,
+        timemodified: it.timemodified && it.timemodified > 0 ? it.timemodified : null,
+      })),
+      custom_dir: customDir,
+    },
+  });
+  return new Set(cachedKeys);
+}
+
+export async function downloadFileOnly(
+  session: Session,
+  fileUrl: string,
+  cacheKey: string,
+  timemodified?: number
+): Promise<string> {
+  const settings = await loadSettings();
+  const customDir = settings.downloadDir?.trim() || undefined;
+  const cached = await checkCachedFile(cacheKey, customDir, timemodified);
+  if (cached) return cached;
+  return invoke<string>("moodle_download_file", {
+    fileUrl,
+    token: session.token,
+    cacheKey,
+    customDir: customDir ?? null,
   });
 }
 
 export async function downloadAndOpenFile(
   session: Session,
   fileUrl: string,
-  cacheKey: string
+  cacheKey: string,
+  timemodified?: number
 ): Promise<string> {
-  const settings = await loadSettings();
-  const customDir = settings.downloadDir?.trim() || undefined;
-  const cached = await checkCachedFile(cacheKey, customDir);
-  const localPath =
-    cached ??
-    (await invoke<string>("moodle_download_file", {
-      fileUrl,
-      token: session.token,
-      cacheKey,
-      customDir: customDir ?? null,
-    }));
+  const localPath = await downloadFileOnly(session, fileUrl, cacheKey, timemodified);
   await invoke("open_local_path", { path: localPath });
   return localPath;
+}
+
+export async function fetchMoodleText(
+  session: Session,
+  fileUrl: string
+): Promise<string> {
+  return invoke<string>("moodle_fetch_text", {
+    req: {
+      file_url: fileUrl,
+      token: session.token,
+    },
+  });
+}
+
+export async function getLocalFilesMetadata(
+  paths: string[]
+): Promise<LocalFileMeta[]> {
+  return invoke<LocalFileMeta[]>("get_local_files_metadata", { paths });
+}
+
+export async function getUnusedDraftItemId(session: Session): Promise<number> {
+  const res = await moodleCall<{ itemid: number }>(
+    session,
+    "core_files_get_unused_draft_itemid"
+  );
+  return res?.itemid ?? 0;
 }

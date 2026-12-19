@@ -4,8 +4,15 @@ import { cn } from "@/lib/utils";
 interface MoodleHtmlProps {
   html: string;
   baseUrl?: string;
+  token?: string;
   className?: string;
   onOpenWeb?: (url: string) => void;
+}
+
+interface SanitizeContext {
+  doc: Document;
+  baseUrl?: string;
+  token?: string;
 }
 
 const ALLOWED_TAGS = new Set([
@@ -22,6 +29,7 @@ const ALLOWED_TAGS = new Set([
   "s",
   "del",
   "a",
+  "img",
   "h1",
   "h2",
   "h3",
@@ -58,113 +66,149 @@ const DROP_WITH_CHILDREN = new Set([
   "noscript",
 ]);
 
-function resolveSafeHref(rawHref: string | null, baseUrl?: string): string | null {
-  if (!rawHref) return null;
-  const trimmed = rawHref.trim();
+const SAFE_LINK_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
+const SAFE_IMAGE_PROTOCOLS = new Set(["http:", "https:"]);
+
+function parseUrlSafe(raw: string | null, baseUrl?: string): URL | null {
+  const trimmed = raw?.trim();
   if (!trimmed || trimmed.startsWith("#")) return null;
   try {
-    const parsed = baseUrl ? new URL(trimmed, baseUrl) : new URL(trimmed);
-    const allowedProtocol =
-      parsed.protocol === "http:" ||
-      parsed.protocol === "https:" ||
-      parsed.protocol === "mailto:";
-    return allowedProtocol ? parsed.toString() : null;
+    return baseUrl ? new URL(trimmed, baseUrl) : new URL(trimmed);
   } catch {
     return null;
   }
 }
 
-function copySafeAnchorAttrs(
-  source: Element,
-  target: Element,
-  baseUrl?: string
-) {
-  const safeHref = resolveSafeHref(source.getAttribute("href"), baseUrl);
-  if (safeHref) {
-    target.setAttribute("href", safeHref);
-    target.setAttribute("rel", "noopener noreferrer");
-  }
-  const title = source.getAttribute("title");
-  if (title) target.setAttribute("title", title);
+function isSameHostPluginfile(parsed: URL, ctx: SanitizeContext): boolean {
+  const baseParsed = parseUrlSafe(ctx.baseUrl ?? null);
+  return Boolean(
+    ctx.token &&
+      baseParsed &&
+      parsed.host === baseParsed.host &&
+      parsed.pathname.includes("pluginfile.php")
+  );
 }
 
-function appendSanitizedChildren(
-  source: Element,
-  target: Node,
-  doc: Document,
-  baseUrl?: string
-) {
+function rewritePluginfileUrl(parsed: URL, ctx: SanitizeContext): void {
+  if (!parsed.pathname.includes("/webservice/pluginfile.php")) {
+    parsed.pathname = parsed.pathname.replace(
+      "/pluginfile.php",
+      "/webservice/pluginfile.php"
+    );
+  }
+  if (ctx.token && !parsed.searchParams.has("token")) {
+    parsed.searchParams.set("token", ctx.token);
+  }
+}
+
+function copyAttrIfPresent(source: Element, target: Element, attr: string) {
+  const val = source.getAttribute(attr);
+  if (val) target.setAttribute(attr, val);
+}
+
+function copySafeAnchorAttrs(source: Element, target: Element, ctx: SanitizeContext) {
+  const parsed = parseUrlSafe(source.getAttribute("href"), ctx.baseUrl);
+  if (parsed && SAFE_LINK_PROTOCOLS.has(parsed.protocol)) {
+    target.setAttribute("href", parsed.toString());
+    target.setAttribute("rel", "noopener noreferrer");
+  }
+  copyAttrIfPresent(source, target, "title");
+}
+
+function createSafeImage(source: Element, ctx: SanitizeContext): Element | null {
+  const parsed = parseUrlSafe(source.getAttribute("src"), ctx.baseUrl);
+  if (!parsed || !SAFE_IMAGE_PROTOCOLS.has(parsed.protocol)) return null;
+
+  if (isSameHostPluginfile(parsed, ctx)) {
+    rewritePluginfileUrl(parsed, ctx);
+  }
+  const img = ctx.doc.createElement("img");
+  img.setAttribute("src", parsed.toString());
+  img.setAttribute("loading", "lazy");
+  copyAttrIfPresent(source, img, "alt");
+  copyAttrIfPresent(source, img, "title");
+  return img;
+}
+
+function createElementContainer(tag: string, ctx: SanitizeContext): Node {
+  return ALLOWED_TAGS.has(tag)
+    ? ctx.doc.createElement(tag)
+    : ctx.doc.createDocumentFragment();
+}
+
+function appendSanitizedChildren(source: Element, target: Node, ctx: SanitizeContext) {
   for (const child of Array.from(source.childNodes)) {
-    const cleanChild = sanitizeNode(child, doc, baseUrl);
+    const cleanChild = sanitizeNode(child, ctx);
     if (cleanChild) target.appendChild(cleanChild);
   }
 }
 
-function sanitizeNode(node: Node, doc: Document, baseUrl?: string): Node | null {
+function sanitizeNode(node: Node, ctx: SanitizeContext): Node | null {
   if (node.nodeType === Node.TEXT_NODE) {
-    return doc.createTextNode(node.textContent ?? "");
+    return ctx.doc.createTextNode(node.textContent ?? "");
   }
   if (node.nodeType !== Node.ELEMENT_NODE) return null;
 
   const el = node as Element;
   const tag = el.tagName.toLowerCase();
   if (DROP_WITH_CHILDREN.has(tag)) return null;
+  if (tag === "img") return createSafeImage(el, ctx);
 
-  const container: Node = ALLOWED_TAGS.has(tag)
-    ? doc.createElement(tag)
-    : doc.createDocumentFragment();
-
+  const container = createElementContainer(tag, ctx);
   if (tag === "a" && container instanceof Element) {
-    copySafeAnchorAttrs(el, container, baseUrl);
+    copySafeAnchorAttrs(el, container, ctx);
   }
-
-  appendSanitizedChildren(el, container, doc, baseUrl);
+  appendSanitizedChildren(el, container, ctx);
   return container;
 }
 
-export function sanitizeMoodleHtml(rawHtml: string, baseUrl?: string): string {
-  if (!rawHtml.trim()) return "";
-  const parser = new DOMParser();
-  const parsed = parser.parseFromString(rawHtml, "text/html");
+export function sanitizeMoodleHtml(options: {
+  rawHtml: string;
+  baseUrl?: string;
+  token?: string;
+}): string {
+  if (!options.rawHtml.trim()) return "";
+  const parsed = new DOMParser().parseFromString(options.rawHtml, "text/html");
   const outDoc = document.implementation.createHTMLDocument("");
   const wrapper = outDoc.createElement("div");
 
-  for (const child of Array.from(parsed.body.childNodes)) {
-    const clean = sanitizeNode(child, outDoc, baseUrl);
-    if (clean) wrapper.appendChild(clean);
-  }
-
+  appendSanitizedChildren(parsed.body, wrapper, {
+    doc: outDoc,
+    baseUrl: options.baseUrl,
+    token: options.token,
+  });
   return wrapper.innerHTML;
+}
+
+function openExternalHref(href: string, onOpenWeb?: (url: string) => void) {
+  if (onOpenWeb) {
+    onOpenWeb(href);
+  } else {
+    window.open(href, "_blank", "noopener,noreferrer");
+  }
 }
 
 export function MoodleHtml({
   html,
   baseUrl,
+  token,
   className,
   onOpenWeb,
 }: MoodleHtmlProps) {
   const safeHtml = useMemo(
-    () => sanitizeMoodleHtml(html, baseUrl),
-    [html, baseUrl]
+    () => sanitizeMoodleHtml({ rawHtml: html, baseUrl, token }),
+    [html, baseUrl, token]
   );
 
   if (!safeHtml.trim()) return null;
 
   function handleClick(e: React.MouseEvent<HTMLDivElement>) {
-    const target = e.target as HTMLElement | null;
-    const anchor = target?.closest("a[href]") as HTMLAnchorElement | null;
-    if (!anchor) return;
-
-    const href = anchor.getAttribute("href");
+    const anchor = (e.target as HTMLElement | null)?.closest("a[href]");
+    const href = anchor?.getAttribute("href");
     if (!href) return;
     e.preventDefault();
     e.stopPropagation();
-
-    if (onOpenWeb) {
-      onOpenWeb(href);
-    } else {
-      window.open(href, "_blank", "noopener,noreferrer");
-    }
+    openExternalHref(href, onOpenWeb);
   }
 
   return (

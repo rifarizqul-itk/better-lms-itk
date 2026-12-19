@@ -248,19 +248,70 @@ fn resolve_downloads_dir(
     Ok(base.join("offline_files"))
 }
 
+fn is_cache_file_fresh(path: &PathBuf, min_modified: Option<u64>) -> bool {
+    if !path.exists() {
+        return false;
+    }
+    let Some(expected_ts) = min_modified else {
+        return true;
+    };
+    if expected_ts == 0 {
+        return true;
+    }
+    let Ok(meta) = std::fs::metadata(path) else {
+        return false;
+    };
+    let Ok(modified) = meta.modified() else {
+        return true;
+    };
+    let Ok(duration) = modified.duration_since(std::time::UNIX_EPOCH) else {
+        return false;
+    };
+    duration.as_secs() >= expected_ts
+}
+
 #[tauri::command]
 pub async fn moodle_check_cached_file(
     app: tauri::AppHandle,
     cache_key: String,
     custom_dir: Option<String>,
+    min_modified: Option<u64>,
 ) -> Result<Option<String>, String> {
     let dir = resolve_downloads_dir(&app, custom_dir)?;
     let path = dir.join(sanitize_filename(&cache_key));
-    if path.exists() {
+    if is_cache_file_fresh(&path, min_modified) {
         Ok(Some(path.to_string_lossy().to_string()))
     } else {
         Ok(None)
     }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CacheCheckItem {
+    pub cache_key: String,
+    pub timemodified: Option<u64>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BatchCacheCheckRequest {
+    pub items: Vec<CacheCheckItem>,
+    pub custom_dir: Option<String>,
+}
+
+#[tauri::command]
+pub async fn moodle_check_cached_files_batch(
+    app: tauri::AppHandle,
+    req: BatchCacheCheckRequest,
+) -> Result<Vec<String>, String> {
+    let dir = resolve_downloads_dir(&app, req.custom_dir)?;
+    let mut cached = Vec::new();
+    for item in req.items {
+        let path = dir.join(sanitize_filename(&item.cache_key));
+        if is_cache_file_fresh(&path, item.timemodified) {
+            cached.push(item.cache_key);
+        }
+    }
+    Ok(cached)
 }
 
 #[tauri::command]
@@ -432,4 +483,63 @@ pub async fn open_in_app_browser(
 
         Ok(())
     }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct FetchTextRequest {
+    pub file_url: String,
+    pub token: String,
+}
+
+#[tauri::command]
+pub async fn moodle_fetch_text(req: FetchTextRequest) -> Result<String, String> {
+    let mut parsed = Url::parse(&req.file_url).map_err(|e| format!("URL tidak valid: {e}"))?;
+    let has_token = parsed.query_pairs().any(|(k, _)| k == "token");
+    if !has_token {
+        parsed.query_pairs_mut().append_pair("token", &req.token);
+    }
+
+    let client = build_client()?;
+    let resp = client
+        .get(parsed)
+        .send()
+        .await
+        .map_err(|e| format!("Gagal mengambil konten: {e}"))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("Gagal mengambil konten (HTTP {})", resp.status()));
+    }
+
+    resp.text()
+        .await
+        .map_err(|e| format!("Gagal membaca teks konten: {e}"))
+}
+
+#[derive(Debug, Serialize)]
+pub struct LocalFileMeta {
+    pub path: String,
+    pub name: String,
+    pub size: u64,
+}
+
+#[tauri::command]
+pub async fn get_local_files_metadata(paths: Vec<String>) -> Result<Vec<LocalFileMeta>, String> {
+    let mut results = Vec::with_capacity(paths.len());
+    for raw_path in paths {
+        let pb = PathBuf::from(&raw_path);
+        let name = pb
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or(&raw_path)
+            .to_string();
+        let meta = tokio::fs::metadata(&pb)
+            .await
+            .map_err(|e| format!("Gagal membaca info file {name}: {e}"))?;
+        results.push(LocalFileMeta {
+            path: raw_path,
+            name,
+            size: meta.len(),
+        });
+    }
+    Ok(results)
 }

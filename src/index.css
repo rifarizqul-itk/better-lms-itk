@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+:root {
+  --ease-organic: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-soft: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-smooth: 280ms;
+}
+
 @layer base {
   html,
   body,
@@ -9,6 +17,20 @@
     background-color: #e5eaf1;
     color: #1c1e21;
     -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #4c69a4;
+    outline-offset: 1px;
   }
 
   ::-webkit-scrollbar {
@@ -21,6 +43,7 @@
   ::-webkit-scrollbar-thumb {
     background: rgba(59, 89, 152, 0.32);
     border-radius: 9999px;
+    transition: background-color var(--dur-fast) var(--ease-organic);
   }
   ::-webkit-scrollbar-thumb:hover {
     background: rgba(59, 89, 152, 0.55);
@@ -29,6 +52,7 @@
 
 /* ==========================================================================
    Facebook 2010–2011 / iOS 4 Classic Light Skeuomorphic Design System
+   with Fluid & Expressive GPU-Composited Micro-Interactions
    ========================================================================== */
 
 /* Top Glossy Navy Navbar */
@@ -52,6 +76,13 @@
   font-weight: 800;
   letter-spacing: -0.04em;
   text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.55);
+  transition: transform var(--dur-fast) var(--ease-organic), opacity var(--dur-fast) var(--ease-organic);
+}
+.fb-wordmark:hover {
+  opacity: 0.94;
+}
+.fb-wordmark:active {
+  transform: scale(0.97);
 }
 
 /* Beveled Glossy Navy Navbar Button */
@@ -72,14 +103,22 @@
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
     0 1px 0 rgba(255, 255, 255, 0.16);
-  transition: filter 0.12s ease;
+  transition:
+    filter var(--dur-fast) var(--ease-organic),
+    transform var(--dur-fast) var(--ease-organic),
+    box-shadow var(--dur-fast) var(--ease-organic);
+  will-change: transform;
 }
-.fb-nav-btn:hover {
-  filter: brightness(1.08);
+.fb-nav-btn:hover:not(:disabled) {
+  filter: brightness(1.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 2px 4px rgba(15, 27, 56, 0.28);
 }
-.fb-nav-btn:active {
+.fb-nav-btn:active:not(:disabled) {
   background: linear-gradient(180deg, #243967 0%, #304b82 100%);
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
+  transform: translateY(0.5px) scale(0.97);
 }
 
 /* Iconic iOS 4 Pointed Back Button */
@@ -107,6 +146,10 @@
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
     0 1px 0 rgba(255, 255, 255, 0.15);
+  transition:
+    filter var(--dur-fast) var(--ease-organic),
+    transform var(--dur-fast) var(--ease-organic);
+  will-change: transform;
 }
 .fb-back-btn::before {
   content: "";
@@ -129,7 +172,12 @@
   z-index: -1;
 }
 .fb-back-btn:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.09);
+  transform: translateX(-1.5px);
+}
+.fb-back-btn:active {
+  filter: brightness(0.95);
+  transform: translateX(-2px) scale(0.97);
 }
 
 /* Classic Sidebar */
@@ -139,14 +187,24 @@
 }
 
 .fb-sidebar-item {
+  position: relative;
   border: 1px solid transparent;
   border-radius: 5px;
   color: #2b3a55;
-  transition: background-color 0.1s ease, border-color 0.1s ease;
+  transition:
+    background-color var(--dur-fast) var(--ease-organic),
+    border-color var(--dur-fast) var(--ease-organic),
+    color var(--dur-fast) var(--ease-organic),
+    transform var(--dur-fast) var(--ease-organic),
+    box-shadow var(--dur-fast) var(--ease-organic);
 }
 .fb-sidebar-item:hover {
-  background-color: rgba(255, 255, 255, 0.65);
-  border-color: #c8d2e3;
+  background-color: rgba(255, 255, 255, 0.72);
+  border-color: #c4cfe2;
+  color: #1d3566;
+}
+.fb-sidebar-item:active {
+  transform: scale(0.985);
 }
 .fb-sidebar-item-active {
   background: linear-gradient(180deg, #ffffff 0%, #edf1f8 100%);
@@ -154,7 +212,7 @@
   color: #1d3566;
   box-shadow:
     inset 0 1px 0 #ffffff,
-    0 1px 2px rgba(59, 89, 152, 0.12);
+    0 1px 3px rgba(59, 89, 152, 0.14);
 }
 
 /* Search Bar Strip */
@@ -170,6 +228,15 @@
   box-shadow:
     inset 0 1px 3px rgba(0, 0, 0, 0.24),
     0 1px 0 rgba(255, 255, 255, 0.7);
+  transition:
+    border-color var(--dur-fast) var(--ease-organic),
+    box-shadow var(--dur-base) var(--ease-organic);
+}
+.fb-search-pill:focus-within {
+  border-color: #4c69a4;
+  box-shadow:
+    inset 0 1px 2px rgba(29, 53, 102, 0.16),
+    0 0 0 2.5px rgba(76, 105, 164, 0.2);
 }
 
 /* Silver Action Bar & Beveled Silver Button */
@@ -190,11 +257,24 @@
   box-shadow:
     inset 0 1px 0 #ffffff,
     0 1px 1px rgba(0, 0, 0, 0.06);
-  transition: all 0.1s ease;
+  transition:
+    background var(--dur-fast) var(--ease-organic),
+    border-color var(--dur-fast) var(--ease-organic),
+    box-shadow var(--dur-fast) var(--ease-organic),
+    color var(--dur-fast) var(--ease-organic),
+    transform var(--dur-fast) var(--ease-organic);
+  will-change: transform;
 }
-.fb-silver-btn:hover {
-  background: linear-gradient(180deg, #ffffff 0%, #e9edf4 100%);
-  border-color: #98a4b8;
+.fb-silver-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ffffff 0%, #edf1f7 52%, #dfe5ef 100%);
+  border-color: #8f9db3;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 4px rgba(32, 48, 82, 0.1);
+}
+.fb-silver-btn:active:not(:disabled) {
+  transform: translateY(0.5px) scale(0.975);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
 }
 .fb-silver-btn-active {
   background: linear-gradient(180deg, #d7dfec 0%, #e7ecf4 100%);
@@ -214,12 +294,22 @@
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.3),
     0 1px 2px rgba(0, 0, 0, 0.18);
+  transition:
+    filter var(--dur-fast) var(--ease-organic),
+    box-shadow var(--dur-fast) var(--ease-organic),
+    transform var(--dur-fast) var(--ease-organic);
+  will-change: transform;
 }
-.fb-blue-btn:hover {
-  filter: brightness(1.07);
+.fb-blue-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    0 2px 5px rgba(29, 49, 92, 0.28);
 }
-.fb-blue-btn:active {
-  filter: brightness(0.95);
+.fb-blue-btn:active:not(:disabled) {
+  filter: brightness(0.94);
+  transform: translateY(0.5px) scale(0.975);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 /* Classic White Panel Card */
@@ -228,6 +318,47 @@
   border: 1px solid #c5cedd;
   border-radius: 6px;
   box-shadow: 0 1px 2px rgba(32, 48, 82, 0.06);
+  transition: box-shadow var(--dur-base) var(--ease-organic), border-color var(--dur-base) var(--ease-organic);
+}
+
+/* Tactile Interactive Card (Course Grid, Quick Cards) — Zero Layout Shift */
+.fb-card-interactive {
+  transition:
+    transform var(--dur-base) var(--ease-organic),
+    box-shadow var(--dur-base) var(--ease-organic),
+    border-color var(--dur-fast) var(--ease-organic),
+    background-color var(--dur-fast) var(--ease-organic);
+  will-change: transform;
+}
+.fb-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: #6d84b4;
+  background-color: #ffffff;
+  box-shadow: 0 5px 14px -3px rgba(29, 53, 102, 0.14), 0 2px 4px -1px rgba(29, 53, 102, 0.07);
+}
+.fb-card-interactive:active {
+  transform: translateY(0) scale(0.99);
+  box-shadow: 0 1px 3px rgba(29, 53, 102, 0.12);
+}
+
+/* Tactile Interactive List Row — Smooth Hover & Chevron Nudge */
+.fb-row-interactive {
+  transition:
+    background-color var(--dur-fast) var(--ease-organic),
+    box-shadow var(--dur-fast) var(--ease-organic);
+}
+.fb-row-interactive:hover {
+  background-color: #f4f7fc;
+}
+.fb-row-interactive:active {
+  background-color: #eaf0f9;
+}
+.fb-row-interactive .fb-chevron-nudge {
+  transition: transform var(--dur-base) var(--ease-organic), color var(--dur-fast) var(--ease-organic);
+}
+.fb-row-interactive:hover .fb-chevron-nudge {
+  transform: translateX(3px);
+  color: #3b5998;
 }
 
 /* Steel-blue Embossed Section Header (authentic facebook-2011-04 dark navy embossed text) */
@@ -248,9 +379,19 @@
   font-weight: 700;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition:
+    background-color var(--dur-fast) var(--ease-organic),
+    border-color var(--dur-fast) var(--ease-organic),
+    transform var(--dur-fast) var(--ease-organic),
+    box-shadow var(--dur-fast) var(--ease-organic);
 }
 .fb-header-chip-btn:hover {
   background: #ffffff;
+  border-color: #6d84b4;
+  box-shadow: 0 1px 3px rgba(29, 53, 102, 0.14);
+}
+.fb-header-chip-btn:active {
+  transform: translateY(0.5px) scale(0.97);
 }
 
 /* Classic Light Blue-Grey Caret Speech Bubble */
@@ -276,6 +417,7 @@
 /* Classic Facebook Link Blue */
 .fb-link {
   color: #3b5998;
+  transition: color var(--dur-fast) var(--ease-organic);
 }
 
 /* Bottom Segmented Glossy Tab Bar (Android Mobile) */
@@ -286,6 +428,16 @@
   font-weight: 700;
   text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.55);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition:
+    filter var(--dur-fast) var(--ease-organic),
+    box-shadow var(--dur-fast) var(--ease-organic),
+    color var(--dur-fast) var(--ease-organic);
+}
+.fb-seg-tab:hover:not(.fb-seg-tab-active) {
+  filter: brightness(1.07);
+}
+.fb-seg-tab:active {
+  filter: brightness(0.94);
 }
 .fb-seg-tab:last-child {
   border-right: none;
@@ -304,6 +456,37 @@
   font-weight: 800;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.38);
   text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Refined Organic Skeleton Shimmer (Zero Layout Shift) */
+@keyframes fb-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+.fb-skeleton {
+  background: linear-gradient(90deg, #eaeef5 25%, #f5f7fb 50%, #eaeef5 75%);
+  background-size: 200% 100%;
+  animation: fb-shimmer 1.6s var(--ease-organic) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .fb-card-interactive:hover,
+  .fb-back-btn:hover,
+  .fb-row-interactive:hover .fb-chevron-nudge {
+    transform: none !important;
+  }
 }
 
 .safe-top {
@@ -432,4 +615,11 @@
   background: #edeff4;
   font-weight: 700;
   color: #1d3566;
+}
+.moodle-html img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+  border: 1px solid #d8dfea;
+  margin: 0.45em 0;
 }

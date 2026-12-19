@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { open } from "@tauri-apps/plugin-dialog";
+import { SPRING_SNAPPY } from "@/components/MotionPrimitives";
 import {
   ArrowDown,
   ArrowUp,
+  Award,
   BellRing,
   Check,
   Copy,
   Eye,
   EyeOff,
+  FolderLock,
   FolderOpen,
   Globe,
   HardDrive,
@@ -19,6 +23,7 @@ import {
   ShieldCheck,
   Sliders,
   Trash2,
+  UserPlus,
 } from "lucide-react";
 import {
   clearOfflineFiles,
@@ -38,8 +43,13 @@ import { cn, formatBytes } from "@/lib/utils";
 
 interface SettingsViewProps {
   session: Session;
+  savedAccounts: Session[];
   settings: AppSettings;
   onUpdateSettings: (next: AppSettings) => void;
+  onSwitchAccount: (target: Session) => void;
+  onAddAccount: () => void;
+  onRemoveAccount: (target: Session) => void;
+  onOpenPersonalHub: (tab: "files" | "badges") => void;
   onLogout: () => void;
   onAfterClearCache: () => void;
   onToast: (msg: string) => void;
@@ -152,9 +162,11 @@ function DashboardWidgetsSection({
         {settings.dashboardWidgets.map((w, idx) => {
           const meta = WIDGET_META[w.id];
           return (
-            <div
+            <motion.div
               key={w.id}
-              className="flex items-center justify-between gap-3 px-4 py-3"
+              layout="position"
+              transition={SPRING_SNAPPY}
+              className="fb-row-interactive flex items-center justify-between gap-3 px-4 py-3"
             >
               <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
                 <input
@@ -189,7 +201,7 @@ function DashboardWidgetsSection({
                   <ArrowDown className="h-3.5 w-3.5 text-[#3b5998]" />
                 </button>
               </div>
-            </div>
+            </motion.div>
           );
         })}
       </div>
@@ -684,18 +696,149 @@ function DisplayBehaviorSection({
   );
 }
 
-function AccountConnectionSection({
-  session,
-  onLogout,
-  onMoodleRelease,
+function TokenPreviewBar({
+  token,
   onToast,
 }: {
-  session: Session;
-  onLogout: () => void;
-  onMoodleRelease: (release: string) => void;
+  token: string;
   onToast: (msg: string) => void;
 }) {
   const [showToken, setShowToken] = useState(false);
+
+  async function handleCopyToken() {
+    try {
+      await navigator.clipboard.writeText(token);
+      onToast("Token berhasil disalin ke clipboard");
+    } catch {
+      onToast("Gagal menyalin token");
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#d8dfea] bg-[#edeff4] px-3 py-2">
+      <div className="min-w-0">
+        <span className="text-[11px] font-bold text-[#556075]">Moodle Token: </span>
+        <span className="font-mono text-[11px] text-[#1c1e21]">
+          {showToken ? token : "••••••••••••••••••••••••••••••••"}
+        </span>
+      </div>
+      <div className="flex gap-1.5">
+        <button
+          type="button"
+          onClick={() => setShowToken((v) => !v)}
+          className="fb-silver-btn inline-flex items-center gap-1 px-2 py-1 text-[11px]"
+        >
+          {showToken ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+          {showToken ? "Sembunyikan" : "Tampilkan"}
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleCopyToken()}
+          className="fb-silver-btn inline-flex items-center gap-1 px-2 py-1 text-[11px]"
+        >
+          <Copy className="h-3 w-3" />
+          Salin
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SavedAccountsList({
+  session,
+  savedAccounts,
+  onSwitchAccount,
+  onAddAccount,
+  onRemoveAccount,
+}: {
+  session: Session;
+  savedAccounts: Session[];
+  onSwitchAccount: (target: Session) => void;
+  onAddAccount: () => void;
+  onRemoveAccount: (target: Session) => void;
+}) {
+  if (savedAccounts.length === 0) return null;
+  return (
+    <div className="space-y-1.5 rounded border border-[#d8dfea] bg-[#f7f9fc] p-2.5">
+      <div className="flex items-center justify-between">
+        <p className="text-[11px] font-bold text-[#1d3566]">
+          Akun Tersimpan ({savedAccounts.length})
+        </p>
+        <button
+          type="button"
+          onClick={onAddAccount}
+          className="fb-silver-btn inline-flex items-center gap-1 px-2 py-0.5 text-[11px]"
+        >
+          <UserPlus className="h-3 w-3 text-[#3b5998]" />
+          Tambah Akun
+        </button>
+      </div>
+      <div className="divide-y divide-[#d8dfea]">
+        {savedAccounts.map((acc) => {
+          const isCurrent =
+            acc.userid === session.userid && acc.baseUrl === session.baseUrl;
+          return (
+            <div
+              key={`${acc.baseUrl}:${acc.userid}`}
+              className="flex items-center justify-between gap-2 py-1.5"
+            >
+              <div className="min-w-0">
+                <p className="truncate font-bold text-[#1c1e21]">
+                  {acc.fullname} {isCurrent && "(Aktif)"}
+                </p>
+                <p className="truncate text-[10px] text-[#475569]">
+                  NIM {acc.username}
+                </p>
+              </div>
+              {!isCurrent && (
+                <div className="flex shrink-0 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onSwitchAccount(acc)}
+                    className="fb-blue-btn px-2 py-0.5 text-[10px]"
+                  >
+                    Pakai
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRemoveAccount(acc)}
+                    className="fb-silver-btn px-2 py-0.5 text-[10px] text-red-700"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+interface AccountConnectionProps {
+  session: Session;
+  savedAccounts: Session[];
+  onSwitchAccount: (target: Session) => void;
+  onAddAccount: () => void;
+  onRemoveAccount: (target: Session) => void;
+  onOpenPersonalHub: (tab: "files" | "badges") => void;
+  onLogout: () => void;
+  onMoodleRelease: (release: string) => void;
+  onToast: (msg: string) => void;
+}
+
+function AccountConnectionSection({
+  session,
+  savedAccounts,
+  onSwitchAccount,
+  onAddAccount,
+  onRemoveAccount,
+  onOpenPersonalHub,
+  onLogout,
+  onMoodleRelease,
+  onToast,
+}: AccountConnectionProps) {
   const [testingConn, setTestingConn] = useState(false);
 
   async function handleTestConnection() {
@@ -710,15 +853,6 @@ function AccountConnectionSection({
       );
     } finally {
       setTestingConn(false);
-    }
-  }
-
-  async function handleCopyToken() {
-    try {
-      await navigator.clipboard.writeText(session.token);
-      onToast("Token berhasil disalin ke clipboard");
-    } catch {
-      onToast("Gagal menyalin token");
     }
   }
 
@@ -747,32 +881,34 @@ function AccountConnectionSection({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#d8dfea] bg-[#edeff4] px-3 py-2">
-          <div className="min-w-0">
-            <span className="text-[11px] font-bold text-[#556075]">Moodle Token: </span>
-            <span className="font-mono text-[11px] text-[#1c1e21]">
-              {showToken ? session.token : "••••••••••••••••••••••••••••••••"}
-            </span>
-          </div>
-          <div className="flex gap-1.5">
-            <button
-              type="button"
-              onClick={() => setShowToken((v) => !v)}
-              className="fb-silver-btn inline-flex items-center gap-1 px-2 py-1 text-[11px]"
-            >
-              {showToken ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-              {showToken ? "Sembunyikan" : "Tampilkan"}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleCopyToken()}
-              className="fb-silver-btn inline-flex items-center gap-1 px-2 py-1 text-[11px]"
-            >
-              <Copy className="h-3 w-3" />
-              Salin
-            </button>
-          </div>
+        <TokenPreviewBar token={session.token} onToast={onToast} />
+
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => onOpenPersonalHub("files")}
+            className="fb-silver-btn inline-flex items-center gap-1.5 px-2.5 py-1.5"
+          >
+            <FolderLock className="h-3.5 w-3.5 text-[#3b5998]" />
+            Private Files (100 MB)
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenPersonalHub("badges")}
+            className="fb-silver-btn inline-flex items-center gap-1.5 px-2.5 py-1.5"
+          >
+            <Award className="h-3.5 w-3.5 text-[#3b5998]" />
+            Lencana (Badges)
+          </button>
         </div>
+
+        <SavedAccountsList
+          session={session}
+          savedAccounts={savedAccounts}
+          onSwitchAccount={onSwitchAccount}
+          onAddAccount={onAddAccount}
+          onRemoveAccount={onRemoveAccount}
+        />
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <button
@@ -811,7 +947,7 @@ function AboutDiagnosticsSection({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
         <div>
-          <p className="font-bold text-[#1d3566]">Better LMS ITK v0.1.1</p>
+          <p className="font-bold text-[#1d3566]">Better LMS ITK v0.2.0 (Beta)</p>
           <p className="text-[#475569]">
             Client native multi-platform (Tauri v2 + React) untuk E-Learning ITK. Koneksi langsung ke kampus tanpa server perantara.
           </p>
@@ -830,8 +966,13 @@ function AboutDiagnosticsSection({
 
 export function SettingsView({
   session,
+  savedAccounts,
   settings,
   onUpdateSettings,
+  onSwitchAccount,
+  onAddAccount,
+  onRemoveAccount,
+  onOpenPersonalHub,
   onLogout,
   onAfterClearCache,
   onToast,
@@ -860,7 +1001,7 @@ export function SettingsView({
   async function handleCopyDiagnostics() {
     const diag = {
       app: "better-lms-itk",
-      version: "0.1.1",
+      version: "0.2.0",
       server: session.baseUrl,
       moodleRelease: moodleRelease ?? "4.1+",
       hasPrivateToken: Boolean(session.privatetoken),
@@ -904,6 +1045,11 @@ export function SettingsView({
       <DisplayBehaviorSection settings={settings} patch={patch} />
       <AccountConnectionSection
         session={session}
+        savedAccounts={savedAccounts}
+        onSwitchAccount={onSwitchAccount}
+        onAddAccount={onAddAccount}
+        onRemoveAccount={onRemoveAccount}
+        onOpenPersonalHub={onOpenPersonalHub}
         onLogout={onLogout}
         onMoodleRelease={setMoodleRelease}
         onToast={onToast}

@@ -175,3 +175,37 @@ export async function clearApiCache(): Promise<number> {
   }
   return removed;
 }
+
+export async function loadOfflineQueue<T>(): Promise<T[]> {
+  return (await storeGet<T[]>("offlineQueue")) ?? [];
+}
+
+export async function saveOfflineQueue<T>(items: T[]): Promise<void> {
+  await storeSet("offlineQueue", items);
+}
+
+export async function loadSavedAccounts(): Promise<Session[]> {
+  return (await storeGet<Session[]>("savedAccounts")) ?? [];
+}
+
+export async function upsertSavedAccount(session: Session): Promise<Session[]> {
+  const current = await loadSavedAccounts();
+  const filtered = current.filter(
+    (s) => !(s.userid === session.userid && s.baseUrl === session.baseUrl)
+  );
+  const next = [session, ...filtered];
+  await storeSet("savedAccounts", next);
+  return next;
+}
+
+export async function removeSavedAccount(target: {
+  userid: number;
+  baseUrl: string;
+}): Promise<Session[]> {
+  const current = await loadSavedAccounts();
+  const next = current.filter(
+    (s) => !(s.userid === target.userid && s.baseUrl === target.baseUrl)
+  );
+  await storeSet("savedAccounts", next);
+  return next;
+}

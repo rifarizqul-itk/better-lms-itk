@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowUpRight, Plus, Trash2 } from "lucide-react";
+import { SmoothCollapse } from "@/components/MotionPrimitives";
 import type { QuickLink } from "@/lib/types";
 
 interface QuickLinksPanelProps {
@@ -10,123 +11,165 @@ interface QuickLinksPanelProps {
   onRemove: (id: string) => void;
 }
 
-export function QuickLinksPanel({
-  quickLinks,
-  variant,
-  onOpenWeb,
-  onAdd,
-  onRemove,
-}: QuickLinksPanelProps) {
-  const [adding, setAdding] = useState(false);
-  const [title, setTitle] = useState("");
-  const [url, setUrl] = useState("");
+interface QuickLinkDraft {
+  title: string;
+  url: string;
+}
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!title.trim() || !url.trim()) return;
-    const normalized = url.trim().startsWith("http")
-      ? url.trim()
-      : `https://${url.trim()}`;
-    onAdd({ title: title.trim(), url: normalized, type: "url" });
-    setTitle("");
-    setUrl("");
-    setAdding(false);
-  }
+interface QuickLinkViewProps {
+  quickLinks: QuickLink[];
+  formEl: React.ReactNode;
+  onToggleAdd: () => void;
+  onOpenLink: (ql: QuickLink) => void;
+  onDeleteLink: (ql: QuickLink) => void;
+}
 
-  const formEl = adding && (
-    <form
-      onSubmit={handleSubmit}
-      className="mb-2 space-y-1.5 rounded border border-[#b4bcc8] bg-white p-2 shadow-xs"
-    >
-      <input
-        type="text"
-        placeholder="Nama (mis. SIAKAD ITK)"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        className="w-full rounded border border-[#c6cedb] px-2 py-1 text-xs outline-none focus:border-[#3b5998]"
-        required
-      />
-      <input
-        type="text"
-        placeholder="https://..."
-        value={url}
-        onChange={(e) => setUrl(e.target.value)}
-        className="w-full rounded border border-[#c6cedb] px-2 py-1 text-xs outline-none focus:border-[#3b5998]"
-        required
-      />
-      <div className="flex justify-end gap-1.5">
-        <button
-          type="button"
-          onClick={() => setAdding(false)}
-          className="fb-silver-btn px-2 py-0.5 text-[11px]"
-        >
-          Batal
-        </button>
-        <button type="submit" className="fb-blue-btn px-2 py-0.5 text-[11px]">
-          Simpan
-        </button>
-      </div>
-    </form>
-  );
+const ITEM_STYLES = {
+  sidebar: {
+    row: "group flex items-center justify-between rounded px-2 py-1 text-xs transition-colors hover:bg-white/70",
+    link: "fb-link flex min-w-0 items-center gap-1 truncate font-bold hover:underline",
+    label: "truncate",
+    remove: "text-[#5a677d] opacity-0 transition-opacity group-hover:opacity-100 hover:text-red-600",
+  },
+  card: {
+    row: "flex items-center gap-1 rounded border border-[#cfd7e6] bg-[#edeff4] px-2.5 py-1 text-xs",
+    link: "fb-link inline-flex items-center gap-1 font-bold",
+    label: "",
+    remove: "ml-1 text-[#5a677d] hover:text-red-600",
+  },
+} as const;
 
-  if (variant === "sidebar") {
-    return (
-      <div className="mt-auto border-t border-[#c5cedd] px-2.5 py-3">
-        <div className="mb-1.5 flex items-center justify-between px-2">
-          <p className="text-[10px] font-extrabold tracking-wider text-[#5b6b86] uppercase">
-            Quick Links
-          </p>
-          <button
-            type="button"
-            onClick={() => setAdding((v) => !v)}
-            className="fb-link inline-flex items-center gap-0.5 text-[11px] font-bold hover:underline"
-          >
-            <Plus className="h-3 w-3" />
-            Tambah
+function AddQuickLinkForm({
+  isOpen,
+  draft,
+  onChangeDraft,
+  onCancel,
+  onSubmit,
+}: {
+  isOpen: boolean;
+  draft: QuickLinkDraft;
+  onChangeDraft: (next: QuickLinkDraft) => void;
+  onCancel: () => void;
+  onSubmit: (e: React.FormEvent) => void;
+}) {
+  return (
+    <SmoothCollapse isOpen={isOpen}>
+      <form
+        onSubmit={onSubmit}
+        className="mb-2 space-y-1.5 rounded border border-[#b4bcc8] bg-white p-2 shadow-xs"
+      >
+        <input
+          type="text"
+          placeholder="Nama (mis. SIAKAD ITK)"
+          value={draft.title}
+          onChange={(e) => onChangeDraft({ ...draft, title: e.target.value })}
+          className="w-full rounded border border-[#c6cedb] px-2 py-1 text-xs outline-none transition-colors focus:border-[#3b5998]"
+          required
+        />
+        <input
+          type="text"
+          placeholder="https://..."
+          value={draft.url}
+          onChange={(e) => onChangeDraft({ ...draft, url: e.target.value })}
+          className="w-full rounded border border-[#c6cedb] px-2 py-1 text-xs outline-none transition-colors focus:border-[#3b5998]"
+          required
+        />
+        <div className="flex justify-end gap-1.5">
+          <button type="button" onClick={onCancel} className="fb-silver-btn px-2 py-0.5 text-[11px]">
+            Batal
+          </button>
+          <button type="submit" className="fb-blue-btn px-2 py-0.5 text-[11px]">
+            Simpan
           </button>
         </div>
-        {formEl}
-        {quickLinks.length === 0 ? (
-          <p className="px-2 text-[11px] text-[#475569]">
-            Simpan link SIAKAD, Drive, atau forum favoritmu.
-          </p>
-        ) : (
-          <div className="space-y-0.5">
-            {quickLinks.map((ql) => (
-              <div
-                key={ql.id}
-                className="group flex items-center justify-between rounded px-2 py-1 text-xs hover:bg-white/70"
-              >
-                <button
-                  type="button"
-                  onClick={() => ql.url && onOpenWeb(ql.url)}
-                  className="fb-link flex min-w-0 items-center gap-1 truncate font-bold hover:underline"
-                >
-                  <span className="truncate">{ql.title}</span>
-                  <ArrowUpRight className="h-3 w-3 shrink-0" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onRemove(ql.id)}
-                  className="text-[#5a677d] opacity-0 group-hover:opacity-100 hover:text-red-600"
-                >
-                  <Trash2 className="h-3 w-3" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  }
+      </form>
+    </SmoothCollapse>
+  );
+}
 
+function QuickLinkItem({
+  ql,
+  variant,
+  onOpenLink,
+  onDeleteLink,
+}: {
+  ql: QuickLink;
+  variant: "sidebar" | "card";
+  onOpenLink: (ql: QuickLink) => void;
+  onDeleteLink: (ql: QuickLink) => void;
+}) {
+  const styles = ITEM_STYLES[variant];
+  return (
+    <div className={styles.row}>
+      <button type="button" onClick={() => onOpenLink(ql)} className={styles.link}>
+        <span className={styles.label}>{ql.title}</span>
+        <ArrowUpRight className="h-3 w-3 shrink-0" />
+      </button>
+      <button type="button" onClick={() => onDeleteLink(ql)} className={styles.remove}>
+        <Trash2 className="h-3 w-3" />
+      </button>
+    </div>
+  );
+}
+
+function SidebarQuickLinks({
+  quickLinks,
+  formEl,
+  onToggleAdd,
+  onOpenLink,
+  onDeleteLink,
+}: QuickLinkViewProps) {
+  return (
+    <div className="mt-auto border-t border-[#c5cedd] px-2.5 py-3">
+      <div className="mb-1.5 flex items-center justify-between px-2">
+        <p className="text-[10px] font-extrabold tracking-wider text-[#5b6b86] uppercase">
+          Quick Links
+        </p>
+        <button
+          type="button"
+          onClick={onToggleAdd}
+          className="fb-link inline-flex items-center gap-0.5 text-[11px] font-bold hover:underline"
+        >
+          <Plus className="h-3 w-3" />
+          Tambah
+        </button>
+      </div>
+      {formEl}
+      {quickLinks.length === 0 ? (
+        <p className="px-2 text-[11px] text-[#475569]">
+          Simpan link SIAKAD, Drive, atau forum favoritmu.
+        </p>
+      ) : (
+        <div className="space-y-0.5">
+          {quickLinks.map((ql) => (
+            <QuickLinkItem
+              key={ql.id}
+              ql={ql}
+              variant="sidebar"
+              onOpenLink={onOpenLink}
+              onDeleteLink={onDeleteLink}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CardQuickLinks({
+  quickLinks,
+  formEl,
+  onToggleAdd,
+  onOpenLink,
+  onDeleteLink,
+}: QuickLinkViewProps) {
   return (
     <section className="fb-panel overflow-hidden">
       <div className="fb-section-header flex items-center justify-between px-3.5 py-2 text-xs">
         <span>Quick Links</span>
         <button
           type="button"
-          onClick={() => setAdding((v) => !v)}
+          onClick={onToggleAdd}
           className="fb-header-chip-btn inline-flex items-center gap-0.5 px-2 py-0.5 text-[11px]"
         >
           <Plus className="h-3 w-3" />
@@ -142,30 +185,63 @@ export function QuickLinksPanel({
         ) : (
           <div className="flex flex-wrap gap-2">
             {quickLinks.map((ql) => (
-              <div
+              <QuickLinkItem
                 key={ql.id}
-                className="flex items-center gap-1 rounded border border-[#cfd7e6] bg-[#edeff4] px-2.5 py-1 text-xs"
-              >
-                <button
-                  type="button"
-                  onClick={() => ql.url && onOpenWeb(ql.url)}
-                  className="fb-link inline-flex items-center gap-1 font-bold"
-                >
-                  {ql.title}
-                  <ArrowUpRight className="h-3 w-3" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onRemove(ql.id)}
-                  className="ml-1 text-[#5a677d] hover:text-red-600"
-                >
-                  <Trash2 className="h-3 w-3" />
-                </button>
-              </div>
+                ql={ql}
+                variant="card"
+                onOpenLink={onOpenLink}
+                onDeleteLink={onDeleteLink}
+              />
             ))}
           </div>
         )}
       </div>
     </section>
+  );
+}
+
+export function QuickLinksPanel({
+  quickLinks,
+  variant,
+  onOpenWeb,
+  onAdd,
+  onRemove,
+}: QuickLinksPanelProps) {
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState<QuickLinkDraft>({ title: "", url: "" });
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const title = draft.title.trim();
+    const rawUrl = draft.url.trim();
+    if (!title || !rawUrl) return;
+    const url = rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`;
+    onAdd({ title, url, type: "url" });
+    setDraft({ title: "", url: "" });
+    setAdding(false);
+  }
+
+  const viewProps: QuickLinkViewProps = {
+    quickLinks,
+    onToggleAdd: () => setAdding((v) => !v),
+    onOpenLink: (ql) => {
+      if (ql.url) onOpenWeb(ql.url);
+    },
+    onDeleteLink: (ql) => onRemove(ql.id),
+    formEl: (
+      <AddQuickLinkForm
+        isOpen={adding}
+        draft={draft}
+        onChangeDraft={setDraft}
+        onCancel={() => setAdding(false)}
+        onSubmit={handleSubmit}
+      />
+    ),
+  };
+
+  return variant === "sidebar" ? (
+    <SidebarQuickLinks {...viewProps} />
+  ) : (
+    <CardQuickLinks {...viewProps} />
   );
 }

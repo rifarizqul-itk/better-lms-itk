@@ -15,23 +15,25 @@ Client **native multi-platform** (Windows & Android) yang cepat, ringan, dan beb
 
 ---
 
-## Fitur Utama (v0.1.1)
+## Fitur Utama
 
 | Area | Fitur |
 |---|---|
-| **Autentikasi** | Login NIM & Password langsung ke `/login/token.php`, atau tempel Token/JSON manual (mendukung pengguna Google SSO). |
+| **Autentikasi & Multi-Akun** | Login NIM & Password (`/login/token.php`), alur **Google SSO ITK** (`/admin/tool/mobile/launch.php` + callback `betterlms://token=...`), tempel Token/JSON manual, **multi-akun** (tambah/ganti/hapus), serta deteksi `invalidtoken` otomatis dengan banner re-auth non-destruktif. |
 | **Dashboard Modular** | Banner Deadline Urgent, Deadline Mendatang, Ringkasan Progres Semester, Matkul Favorit, Grid Matkul Aktif, dan Quick Links — semua bisa dinyalakan/matikan & diurutkan ulang. |
-| **Mata Kuliah** | Filter `Semester Aktif`, `Favorit`, `Lampau`, `Semua` + pencarian cepat, dikelompokkan otomatis berdasarkan kode semester (mis. `A2627`, `A2526`). |
-| **Detail Matkul** | Tampilan kronologis dengan **Collapse/Expand per section**, **render rich HTML Moodle** (list, bold, heading, tabel, & tautan yang bisa diklik), pencarian materi instan, **download & buka file offline** (PDF/PPT/dokumen), centang *completion* manual, dan modal **Submit Tugas Native**. |
-| **Nilai & Notifikasi** | Rekap nilai seluruh matkul (`gradereport_overview`) + rincian item nilai per matkul, notifikasi E-Learning dengan *mark as read*, dan pengingat OS lokal sebelum deadline. |
-| **Pengaturan** | Kontrol Dashboard Modular, In-App vs External Browser, Auto-Login, jadwal pengingat, manajemen file offline & cache API, ukuran teks & lebar area konten desktop, tes koneksi/token, dan *copy* info diagnostik. |
+| **Mata Kuliah & Katalog** | Filter `Semester Aktif`, `Favorit`, `Lampau`, `Semua` dengan pagination penuh (>60 matkul), pencarian cepat, pengelompokan otomatis per kode semester, serta modal **Cari & Daftar Matkul** (*self-enrollment* dengan *enrolment key*). |
+| **Detail Matkul & Offline** | Section collapsible, render **rich HTML Moodle + gambar internal bertoken**, **activity view logging** (memicu auto-completion), modal native **`mod_folder`** (multi-file), **`mod_page`**, **`mod_book`** (daftar isi & navigasi bab), **`mod_forum`** (baca, buat topik, balas), **`mod_quiz`** (jadwal, skor, riwayat & review attempt), **Peserta & Grup**, **Catatan Matkul**, serta **Batch Download Offline** per matkul/section dengan validasi `timemodified` dan antrean *completion* offline. |
+| **Tugas (`mod_assign`)** | Baca instruksi, unduh lampiran soal & **file feedback dosen**, **komentar submission**, validasi ukuran/ekstensi/tanggal (`cutoffdate`, `extensionduedate`), info **tugas kelompok (`teamsubmission`)**, dan Submit Tugas Native (`draft` / `final`). |
+| **Modul Khusus ITK** | Modal native untuk **Zoom**, **BigBlueButton** (status ruang, tombol gabung, daftar rekaman), **MS Teams**, **Choice** (voting native), **Journal** (editor refleksi), **Checklist**, dan **CustomCert**. |
+| **Kalender, Pesan, Nilai & Notifikasi** | **Kalender Bulanan Penuh** (termasuk buat/hapus event pribadi), **Direct Messaging** (inbox, thread, cari kontak, kirim pesan + *auto-recovery* bug `force_process_messages()` server ITK), **Nilai** (rekap, bobot, rentang, HTML feedback, filter semester), serta **Notifikasi** (tandai semua dibaca, pagination, render HTML penuh, dan pengingat OS lokal). |
+| **Pengaturan & Hub Pribadi** | **Private Files (100 MB)** & **Lencana (Badges)**, kontrol Dashboard Modular, In-App vs External Browser, Auto-Login, jadwal pengingat, manajemen file offline & cache API, ukuran teks & lebar konten desktop, tes koneksi/token, dan *copy* info diagnostik aman. |
 
 ---
 
 ## Tech Stack
 
 - **Desktop & Mobile Shell**: [Tauri v2](https://v2.tauri.app/) (Rust + `reqwest` with `rustls-tls`)
-- **Frontend**: React 19, TypeScript, Vite 6, Tailwind CSS v4, Lucide Icons + Custom Classic 2010–2011 SVG Icons
+- **Frontend**: React 19, TypeScript, Vite 6, Tailwind CSS v4, Motion (`motion/react`), Lucide Icons + Custom Classic 2010–2011 SVG Icons
 - **Plugins**: `tauri-plugin-store`, `tauri-plugin-opener`, `tauri-plugin-dialog`, `tauri-plugin-notification`
 
 ---
@@ -82,6 +84,7 @@ npm run tauri android build
 ## Dokumentasi Tambahan
 
 - [Riset Moodle Web Services API (`kuliah.itk.ac.id`)](docs/moodle-itk-api-research.md)
+- [Analisis Gap Fungsional & Status Implementasi](docs/functional-gap-analysis.md)
 - [Arsitektur Aplikasi](docs/architecture.md)
 - [Panduan Kontribusi](CONTRIBUTING.md)
 

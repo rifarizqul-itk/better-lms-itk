@@ -5,11 +5,34 @@ import path from "path";
 
 const host = process.env.TAURI_DEV_HOST;
 
+const CHUNK_GROUPS: Array<[string, string[]]> = [
+  ["vendor-react", ["/react/", "/react-dom/", "/scheduler/"]],
+  ["vendor-icons", ["/lucide-react/"]],
+  ["vendor-tauri", ["/@tauri-apps/"]],
+  ["vendor-sanitize", ["/dompurify/"]],
+];
+
+function resolveManualChunk(id: string): string | undefined {
+  const normalized = id.replace(/\\/g, "/");
+  if (!normalized.includes("/node_modules/")) return undefined;
+  const match = CHUNK_GROUPS.find(([, patterns]) =>
+    patterns.some((p) => normalized.includes(p))
+  );
+  return match?.[0];
+}
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+    },
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: resolveManualChunk,
+      },
     },
   },
   clearScreen: false,
