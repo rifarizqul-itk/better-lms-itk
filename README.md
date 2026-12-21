@@ -99,4 +99,6 @@ npm run tauri android build
 
 ## Lisensi & Disclaimer
 
-Project ini adalah client pihak ketiga tidak resmi (*unofficial*) yang dibuat oleh mahasiswa untuk meningkatkan pengalaman belajar menggunakan API resmi Moodle Mobile Web Services milik E-Learning ITK. Gunakan secara bertanggung jawab sesuai ketentuan kampus.
+- **Lisensi Proyek:** Copyright © 2026 `rifarizqul-itk`. Proyek ini dilisensikan di bawah **Apache License 2.0 + NO ANTHROPIC License (`LicenseRef-Apache-2.0NA-1.3`)** — lisensi *source-available* khusus berbasis Apache-2.0 (bukan Apache-2.0 standar/OSI) yang menambahkan ketentuan adendum NA-1.3. Lihat berkas [LICENSE](LICENSE) dan [NOTICE](NOTICE) untuk teks lengkapnya.
+- **Merek & Dependensi:** Nama **Better LMS ITK** dan maskot orisinal *Pocket Book Buddy* dilindungi oleh ketentuan *Trademarks* (Bagian 6 lisensi). Seluruh dependensi pihak ketiga tetap tunduk pada lisensi *upstream* masing-masing.
+- **Disclaimer:** Project ini adalah client pihak ketiga tidak resmi (*unofficial*) yang dibuat oleh mahasiswa untuk meningkatkan pengalaman belajar menggunakan API resmi Moodle Mobile Web Services milik E-Learning ITK. Gunakan secara bertanggung jawab sesuai ketentuan kampus.
