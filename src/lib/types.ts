@@ -189,6 +189,7 @@ export interface GradeItem {
   gradeformatted?: string;
   grademin?: number;
   grademax?: number;
+  rangeformatted?: string;
   percentageformatted?: string;
   weightformatted?: string;
   rank?: number | null;
@@ -399,7 +400,7 @@ export interface QuizReviewQuestion {
 }
 
 export interface QuizAttemptReview {
-  grade?: string;
+  grade?: number | string;
   attempt?: QuizAttempt;
   questions: QuizReviewQuestion[];
   additionaldata?: Array<{ id: string; title: string; content: string }>;
@@ -529,14 +530,14 @@ export interface EnrolmentMethod {
   courseid: number;
   type: string;
   name: string;
-  status: string;
+  status: boolean | string;
 }
 
 export interface SelfEnrolInstanceInfo {
   id: number;
   courseid: number;
   name: string;
-  status: boolean;
+  status: boolean | string;
   enrolpassword?: string | null;
 }
 
@@ -547,16 +548,13 @@ export interface OfflineCompletionAction {
   queuedAt: number;
 }
 
-export interface ZoomActivity {
-  id: number;
-  coursemodule: number;
-  name: string;
-  intro?: string;
+export interface ZoomState {
+  available?: boolean;
   start_time?: number;
   duration?: number;
-  join_url?: string;
-  meeting_id?: number;
-  password?: string;
+  haspassword?: boolean;
+  joinbeforehost?: boolean;
+  status?: string;
 }
 
 export interface BbbActivity {
@@ -571,6 +569,9 @@ export interface BbbActivity {
 
 export interface BbbMeetingInfo {
   running?: boolean;
+  statusrunning?: boolean;
+  statusopen?: boolean;
+  statusclosed?: boolean;
   participantcount?: number;
   canjoin?: boolean;
   joinurl?: string;
@@ -636,14 +637,4 @@ export interface UserBadge {
   badgeurl?: string;
   uniquehash?: string;
   courseid?: number;
-}
-
-export interface CourseNote {
-  id: number;
-  courseid: number;
-  userid: number;
-  content: string;
-  created?: number;
-  lastmodified?: number;
-  publishstate?: string;
 }

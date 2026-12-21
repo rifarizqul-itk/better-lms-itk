@@ -34,14 +34,18 @@ function FolderModalHeader({
   title,
   fileCount,
   totalBytes,
+  batchProgress,
+  onDownloadAll,
   onClose,
 }: {
   title: string;
   fileCount: number;
   totalBytes: number;
+  batchProgress: string | null;
+  onDownloadAll: () => void;
   onClose: () => void;
 }) {
-  const sizeSuffix = totalBytes > 0 ? ` · Total ${formatBytes(totalBytes)}` : "";
+  const sizeSuffix = totalBytes > 0 ? ` · ${formatBytes(totalBytes)}` : "";
   return (
     <div className="fb-navbar flex items-start justify-between gap-3 px-4 py-3 text-white">
       <div className="flex min-w-0 items-center gap-2.5">
@@ -55,9 +59,27 @@ function FolderModalHeader({
           </p>
         </div>
       </div>
-      <button type="button" onClick={onClose} className="fb-nav-btn p-1" title="Tutup">
-        <X className="h-3.5 w-3.5" />
-      </button>
+      <div className="flex shrink-0 items-center gap-1.5">
+        {fileCount > 1 && (
+          <button
+            type="button"
+            disabled={Boolean(batchProgress)}
+            onClick={onDownloadAll}
+            title={batchProgress ?? "Unduh Semua"}
+            aria-label={batchProgress ?? "Unduh Semua"}
+            className="fb-nav-btn inline-flex items-center gap-1 px-2 py-1 text-xs disabled:opacity-60 sm:px-2.5"
+          >
+            <Download className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden sm:inline">{batchProgress ?? "Unduh Semua"}</span>
+            {batchProgress && (
+              <span className="sm:hidden">{batchProgress.replace(/^Mengunduh\s*/, "")}</span>
+            )}
+          </button>
+        )}
+        <button type="button" onClick={onClose} className="fb-nav-btn p-1" title="Tutup" aria-label="Tutup">
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
     </div>
   );
 }
@@ -198,12 +220,14 @@ export function FolderModal({
     <ModalShell
       onClose={onClose}
       backdropClassName="safe-top fixed inset-0 z-50 flex items-end justify-center bg-[#1a253b]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
-      panelClassName="safe-bottom flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-lg border border-[#1d315c] bg-white text-[#1c1e21] shadow-2xl sm:rounded-lg"
+      panelClassName="safe-bottom flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-lg border border-[#1d315c] bg-white text-[#1c1e21] shadow-2xl sm:rounded-lg"
     >
         <FolderModalHeader
           title={mod.name}
           fileCount={files.length}
           totalBytes={totalBytes}
+          batchProgress={batchProgress}
+          onDownloadAll={() => void handleDownloadAll()}
           onClose={onClose}
         />
 
@@ -216,23 +240,6 @@ export function FolderModal({
                 token={session.token}
                 onOpenWeb={onOpenWeb}
               />
-            </div>
-          )}
-
-          {files.length > 1 && (
-            <div className="flex items-center justify-between gap-2 rounded-md border border-[#c5cedd] bg-white px-3.5 py-2.5">
-              <span className="text-xs font-bold text-[#1d3566]">
-                Simpan semua materi folder untuk akses offline
-              </span>
-              <button
-                type="button"
-                disabled={Boolean(batchProgress)}
-                onClick={() => void handleDownloadAll()}
-                className="fb-blue-btn inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60"
-              >
-                <Download className="h-3.5 w-3.5" />
-                {batchProgress ?? "Unduh Semua"}
-              </button>
             </div>
           )}
 
@@ -252,7 +259,7 @@ export function FolderModal({
             className="fb-link inline-flex items-center gap-1.5 text-xs font-bold hover:underline"
           >
             <ExternalLink className="h-3.5 w-3.5" />
-            Buka di Web (Auto-Login)
+            Buka di Web
           </button>
           <button type="button" onClick={onClose} className="fb-silver-btn px-3.5 py-1 text-xs">
             Tutup

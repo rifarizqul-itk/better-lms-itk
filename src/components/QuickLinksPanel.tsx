@@ -136,9 +136,7 @@ function SidebarQuickLinks({
       </div>
       {formEl}
       {quickLinks.length === 0 ? (
-        <p className="px-2 text-[11px] text-[#475569]">
-          Simpan link SIAKAD, Drive, atau forum favoritmu.
-        </p>
+        <p className="px-2 text-[11px] text-[#475569]">Belum ada tautan.</p>
       ) : (
         <div className="space-y-0.5">
           {quickLinks.map((ql) => (
@@ -179,9 +177,7 @@ function CardQuickLinks({
       <div className="p-3">
         {formEl}
         {quickLinks.length === 0 ? (
-          <p className="text-xs text-[#475569]">
-            Belum ada Quick Link. Tambahkan link SIAKAD atau folder tugasmu.
-          </p>
+          <p className="text-xs text-[#475569]">Belum ada tautan.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {quickLinks.map((ql) => (

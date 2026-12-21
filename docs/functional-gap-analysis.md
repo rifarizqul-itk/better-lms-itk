@@ -70,7 +70,7 @@ Gap dikelompokkan ke dalam 3 tingkatan prioritas berdasarkan **dampak langsung t
   - `mod_url_view_url` (`urlid`)
   - `mod_page_view_page` (`pageid`)
   - `mod_folder_view_folder` (`folderid`)
-  - `mod_assign_view_assignment` (`assignid`)
+  - `mod_assign_view_assign` (`assignid`) *(catatan: nama fungsi resmi Moodle 4.1 adalah `view_assign`, bukan `view_assignment`)*
   - `core_course_view_course` (`courseid`) — agar daftar "Recently accessed courses" di Moodle ikut terbarui
 - **Catatan Implementasi**: Panggil secara *fire-and-forget* saat user membuka modul, lalu refresh status completion lokal jika modul tersebut bertipe automatic completion.
 
@@ -132,7 +132,7 @@ Gap dikelompokkan ke dalam 3 tingkatan prioritas berdasarkan **dampak langsung t
   - `mod_quiz_get_quizzes_by_courses` (`courseids[]`) — jadwal `timeopen`, `timeclose`, `timelimit`, `attempts` (batas percobaan), `grade`, dan deskripsi `intro`.
   - `mod_quiz_get_user_attempts` (`quizid`, `status=all`) — riwayat percobaan (`inprogress`, `finished`), waktu mulai/selesai, dan skor mentah.
   - `mod_quiz_get_user_best_grade` (`quizid`) — nilai terbaik yang tercatat.
-  - `mod_quiz_get_attempt_access_information` (`quizid`) — alasan jika kuis belum bisa dimulai (`preventaccessreasons`, mis. butuh password atau di luar jadwal).
+  - `mod_quiz_get_quiz_access_information` (`quizid`) — alasan jika kuis belum bisa dimulai (`preventaccessreasons`, `canattempt`, `canreviewmyattempts`, mis. butuh password atau di luar jadwal). *(Jangan tertukar dengan `mod_quiz_get_attempt_access_information`.)*
   - `mod_quiz_get_attempt_review` (`attemptid`) — menampilkan review jawaban & feedback jika dosen mengaktifkan opsi review setelah kuis selesai.
 
 #### 3.8 Direct Messaging / Chat Moodle (`core_message`)
@@ -203,8 +203,8 @@ Gap dikelompokkan ke dalam 3 tingkatan prioritas berdasarkan **dampak langsung t
 Berdasarkan `advancedfeatures` pada `kuliah.itk.ac.id`, seluruh fitur berikut **aktif** di server:
 - **Private Files** (`userquota = 100 MB`): `core_user_get_private_files_info`, `core_files_get_files`, `core_user_add_user_private_files` — penyimpanan cloud pribadi bawaan Moodle.
 - **Badges** (`enablebadges = 1`): `core_badges_get_user_badges` — melihat lencana/pencapaian kursus.
-- **Notes** (`enablenotes = 1`): `core_notes_get_course_notes`, `core_notes_create_notes` — catatan terkait matkul.
-- **Profil & Preferensi**: `core_user_get_users_by_field` (detail profil mahasiswa), `core_message_get_user_notification_preferences` (atur preferensi notifikasi Moodle langsung dari app).
+- **Notes** (`enablenotes = 1`): `core_notes_get_course_notes`, `core_notes_create_notes` — *(terverifikasi khusus Dosen/Admin: akun Mahasiswa ditolak `[nopermissions] (View notes)`, sehingga tidak digunakan di BetterLMS)*.
+- **Profil & Preferensi**: `core_user_get_users_by_field` (detail profil mahasiswa); `core_message_get_user_notification_preferences` *(terverifikasi rusak di server ITK dengan PHP Fatal Error `Call to a member function load_data() on null`, sehingga tidak digunakan)*.
 
 #### 3.16 Autentikasi & Kapabilitas Platform (Windows & Android)
 - **Google OAuth2 / SSO Otomatis**: Saat ini mahasiswa yang akunnya terikat Google SSO harus menyalin token manual. Dapat diotomatisasi lewat alur *Moodle Mobile SSO launch* (`/admin/tool/mobile/launch.php?service=moodle_mobile_app&passport=<random>&urlscheme=...`) dengan menangkap callback deep-link / WebviewWindow di Tauri.
@@ -222,10 +222,15 @@ Bagian ini mendokumentasikan fitur yang **secara sadar tetap menggunakan fallbac
 |---|---|---|
 | **`mod_attendance` (Presensi/Absensi)** | Tidak memiliki `wsfunction` sama sekali di server `kuliah.itk.ac.id` | Wajib fallback ke Web Auto-Login; pertahankan badge `Web` yang jelas |
 | **`mod_publication`** | Tidak memiliki `wsfunction` di server `kuliah.itk.ac.id` | Wajib fallback ke Web Auto-Login |
-| **Pengerjaan Soal `mod_quiz`** | Meskipun ada 18 `wsfunctions`, pengerjaan kuis berisiko tinggi (variasi tipe soal drag-and-drop/formula/plugin, timer ketat, proctoring, *Safe Exam Browser*) | Tampilkan **info & review** secara native (P1), tetapi tombol **"Kerjakan Kuis"** tetap diarahkan ke Web Auto-Login |
+| **`mod_googlemeet`** | Tidak memiliki `wsfunction` di server `kuliah.itk.ac.id` | Wajib fallback ke Web Auto-Login (terdaftar di `WEB_ONLY_MODNAMES`) |
+| **`mod_msteams`** | `mod_msteams_get_msteams_by_courses` gagal `[invalidresponse]` di server ITK | Fallback ke Web Auto-Login |
+| **`mod_zoom`** | Server ITK hanya menyediakan `mod_zoom_get_state` (tanpa `join_url`/`meeting_id`) | Tampilkan jadwal/status real dari `mod_zoom_get_state`, tombol gabung diarahkan ke Web Auto-Login |
+| **Catatan Matkul (`core_notes_*`)** | Capability `moodle/notes:view` & `moodle/notes:manage` hanya untuk Dosen/Admin; akun Mahasiswa ditolak `[nopermissions]` | Tidak ditampilkan di BetterLMS (tidak membuat penyimpanan lokal palsu agar 100% selaras dengan data asli LMS mahasiswa) |
+| **Pengerjaan Soal `mod_quiz`** | Meskipun ada 18 `wsfunctions`, pengerjaan kuis berisiko tinggi (variasi tipe soal drag-and-drop/formula/plugin, timer ketat, proctoring, *Safe Exam Browser*) | Tampilkan **info & review** secara native (P1) menggunakan `mod_quiz_get_quiz_access_information`, tetapi tombol **"Kerjakan di Web"** tetap diarahkan ke Web Auto-Login |
 | **Cooldown Auto-Login (6 menit)** | Pembatasan bawaan Moodle pada `tool_mobile_get_autologin_key` (`autologinkeygenerationlockout`) | Jangan pernah panggil otomatis di background; simpan timestamp cooldown di klien agar bisa memberi estimasi sisa waktu atau fallback mulus |
-| **`core_grades_get_course_grades`** | Dinonaktifkan di server ITK | Tetap gunakan `gradereport_overview_get_course_grades` + `gradereport_user_get_grade_items` |
-| **Error `force_process_messages()` pada `core_message`** | Bug PHP plugin *message output processor* di server `kuliah.itk.ac.id` yang muncul setelah pesan ter-commit ke database | Ditangani lewat *post-commit recovery* di `src/lib/moodleSocial.ts` (verifikasi otomatis pesan terbaru agar UI tetap mulus tanpa error palsu) |
+| **`core_grades_get_course_grades`** | Dinonaktifkan di server ITK | Gunakan `gradereport_overview_get_course_grades` + `gradereport_user_get_grade_items` dengan fallback `gradereport_user_get_grades_table` |
+| **Error `[invalidresponse]` pada `gradereport_user_get_grade_items`** | Gagal pada ~31% matkul (11/35 matkul uji) karena validator skema PHP server ITK menolak respons item nilai tertentu | Fallback otomatis ke `gradereport_user_get_grades_table` (sumber `grade_report_user` Moodle yang sama) + tautan "Buka di Web" untuk verifikasi langsung |
+| **Error `force_process_messages()` & `load_data()` pada `core_message`** | Bug PHP plugin *message/notification output processor* yang korup/null di server `kuliah.itk.ac.id` (`core_message_send_*` melempar `force_process_messages() on null`; `core_message_get_user_notification_preferences` melempar `load_data() on null`) | Pengiriman pesan ditangani lewat *post-commit recovery* di `src/lib/moodleSocial.ts`; preferensi notifikasi tidak dipanggil sampai server ITK diperbaiki |
 
 ---
 
@@ -245,6 +250,10 @@ Seluruh 3 fase penutupan gap telah diimplementasikan dengan menjaga standar **Co
    - [x] Kalender bulanan penuh + buat/hapus event pribadi (`CalendarView.tsx`) & Katalog Matkul / *self-enrollment* (`CourseCatalogModal.tsx`).
    - [x] Batch download materi offline per matkul/section, pengecekan `timemodified` (`moodle_check_cached_files_batch` di Rust), dan antrean *completion* offline (`src/lib/offlineQueue.ts`).
 3. **Fase 3 (`v0.4.0`) — *ITK Ecosystem & Platform Polish*** *(P2 — Selesai)*
-   - [x] Integrasi native kelas daring (`zoom`, `msteams`, `bigbluebuttonbn`) & modul custom ITK (`choice`, `journal`, `checklist`, `customcert`) di `ItkActivityModal.tsx` & `src/lib/moodleEcosystem.ts`.
-   - [x] Private Files (100 MB) & Badges (`PersonalHubModal.tsx`), serta Catatan Matkul (`CourseNotesModal.tsx`).
+   - [x] Integrasi native kelas daring (`zoom` via `mod_zoom_get_state`, `bigbluebuttonbn`, fallback Web untuk `msteams`/`googlemeet`) & modul custom ITK (`choice`, `journal` via `mod_journal_set_text` + fallback Web, `checklist`, `customcert`) di `ItkActivityModal.tsx` & `src/lib/moodleEcosystem.ts`.
+   - [x] Private Files (100 MB) & Badges (`PersonalHubModal.tsx`). *(Catatan: `core_notes_*` dihapus setelah audit live membuktikan mahasiswa ditolak `[nopermissions]` oleh server ITK).*
    - [x] Google SSO launch flow (`LoginView.tsx`), deteksi `invalidtoken` dengan banner re-auth non-destruktif (`App.tsx`), manajemen multi-akun (`storage.ts`, `SettingsView.tsx`), dan pengecekan ulang pengingat deadline saat *visibility change*.
+4. **Rilis `v0.5.0-beta` — *Live API Audit, Mobile/Desktop Polish, Shared HTTP Pool & Original Brand Identity*** *(Selesai)*
+   - [x] Perbaikan hasil audit live `kuliah.itk.ac.id` (`docs/moodle-api-audit-log.md`), fallback `gradereport_user_get_grades_table`, label modul berbahasa Indonesia, dan penyelarasan UX mobile/desktop (bottom-sheet modal, safe-area insets, touch ergonomics).
+   - [x] Shared pooled `reqwest::Client` berbasis `OnceLock` di `src-tauri/src/moodle.rs` untuk efisiensi TCP/TLS *keep-alive*.
+   - [x] Identitas brand orisinal **Pocket Book Buddy** (`BrandMascot.tsx`), paket icon Play Store 512×512, Windows `.ico`, Android Adaptive + Android 13+ Monochrome, serta varian badge `DEV` di CI.

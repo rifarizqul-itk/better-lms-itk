@@ -2,9 +2,8 @@ import { useEffect, useState } from "react";
 import { ModalShell } from "@/components/MotionPrimitives";
 import {
   AlertCircle,
+  ArrowLeft,
   Award,
-  CheckCircle2,
-  Clock,
   ExternalLink,
   Eye,
   HelpCircle,
@@ -121,22 +120,23 @@ function QuizAttemptReviewPanel({
           <p className="text-xs font-bold text-[#1a305e]">
             Review Percobaan #{review.attempt?.attempt ?? "-"}
           </p>
-          {review.grade && (
+          {review.grade !== undefined && review.grade !== null && review.grade !== "" && (
             <p className="text-[11px] text-[#475569]">Nilai: {review.grade}</p>
           )}
         </div>
         <button
           type="button"
           onClick={onBack}
-          className="fb-silver-btn px-2.5 py-1 text-xs"
+          className="fb-silver-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs"
         >
-          Kembali ke Ringkasan
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Ringkasan
         </button>
       </div>
 
       {review.questions.length === 0 ? (
         <p className="rounded border border-[#d8dfea] bg-white p-4 text-center text-xs text-[#475569]">
-          Dosen belum mengaktifkan tampilan soal review untuk percobaan ini.
+          Review soal tidak diaktifkan.
         </p>
       ) : (
         <div className="space-y-2.5">
@@ -187,7 +187,7 @@ function QuizAttemptsSection({
       </p>
       {attempts.length === 0 ? (
         <p className="rounded border border-[#d8dfea] bg-[#f9fafc] p-3 text-xs text-[#475569]">
-          Belum ada percobaan untuk kuis ini.
+          Belum ada percobaan.
         </p>
       ) : (
         <div className="divide-y divide-[#d8dfea] rounded border border-[#d8dfea] bg-white">
@@ -298,14 +298,6 @@ function QuizAccessStatus({
       </div>
     );
   }
-  if (accessInfo?.canattempt) {
-    return (
-      <div className="flex items-center gap-2 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-        <CheckCircle2 className="h-4 w-4 shrink-0" />
-        Kuis tersedia untuk dikerjakan melalui browser Moodle.
-      </div>
-    );
-  }
   return null;
 }
 
@@ -317,7 +309,7 @@ function QuizModalHeader({
   onClose: () => void;
 }) {
   return (
-    <div className="fb-navbar safe-top flex items-center justify-between gap-2 px-4 py-2.5">
+    <div className="fb-navbar flex items-center justify-between gap-2 px-4 py-2.5">
       <div className="flex min-w-0 items-center gap-2 text-white">
         <HelpCircle className="h-4 w-4 shrink-0" />
         <h2 className="truncate text-sm font-bold">{title}</h2>
@@ -346,26 +338,21 @@ function QuizModalFooter({
   onOpenWeb: (url: string) => void;
 }) {
   return (
-    <div className="safe-bottom flex flex-wrap items-center justify-between gap-2 border-t border-[#d8dfea] bg-[#f4f6fa] px-4 py-2.5">
-      <span className="flex items-center gap-1 text-[11px] text-[#475569]">
-        <Clock className="h-3.5 w-3.5" />
-        Pengerjaan soal dilakukan di browser demi keamanan timer.
-      </span>
-      <div className="flex items-center gap-2">
-        <button type="button" onClick={onClose} className="fb-silver-btn px-3 py-1.5 text-xs">
-          Tutup
+    <div className="flex items-center justify-end gap-2 border-t border-[#d8dfea] bg-[#f4f6fa] px-4 py-2.5">
+      <button type="button" onClick={onClose} className="fb-silver-btn px-3 py-1.5 text-xs">
+        Tutup
+      </button>
+      {url && (
+        <button
+          type="button"
+          onClick={() => onOpenWeb(url)}
+          title="Kuis dikerjakan di browser demi keamanan timer"
+          className="fb-blue-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+          {webActionLabel}
         </button>
-        {url && (
-          <button
-            type="button"
-            onClick={() => onOpenWeb(url)}
-            className="fb-blue-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            {webActionLabel}
-          </button>
-        )}
-      </div>
+      )}
     </div>
   );
 }
@@ -506,13 +493,13 @@ export function QuizModal({
   }
 
   const hasInProgress = attempts.some((a) => a.state === "inprogress");
-  const webActionLabel = hasInProgress ? "Lanjutkan Kuis di Web" : "Kerjakan Kuis di Web";
+  const webActionLabel = hasInProgress ? "Lanjutkan di Web" : "Kerjakan di Web";
 
   return (
     <ModalShell
       onClose={onClose}
-      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-5"
-      panelClassName="fb-panel flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden bg-white shadow-xl"
+      backdropClassName="safe-top fixed inset-0 z-50 flex items-end justify-center bg-[#1a253b]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      panelClassName="safe-bottom flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-lg border border-[#1d315c] bg-white text-[#1c1e21] shadow-2xl sm:rounded-lg"
     >
         <QuizModalHeader title={mod.name} onClose={onClose} />
         <div className="flex-1 space-y-4 overflow-y-auto p-4">

@@ -5,6 +5,7 @@ import {
   SlidersHorizontal,
   Star,
 } from "lucide-react";
+import { BrandMascot } from "@/components/BrandMascot";
 import {
   ClassicCalendarIcon,
   ClassicCoursesIcon,
@@ -166,16 +167,7 @@ function UpcomingEventRow({
           </span>
         </div>
       </div>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          openEventTarget(ev, courses, onOpenCourse, onOpenWeb);
-        }}
-        className="fb-silver-btn shrink-0 px-3 py-1.5 text-xs"
-      >
-        Buka
-      </button>
+      <ChevronRight className="fb-chevron-nudge h-4 w-4 shrink-0 text-[#8b9dc3]" />
     </div>
   );
 }
@@ -196,8 +188,8 @@ function UpcomingEventsWidget({
   onOpenWeb: (url: string) => void;
 }) {
   const emptyMessage = urgentShown
-    ? "Semua deadline saat ini sudah tampil di bagian Urgent di atas."
-    : "Tidak ada deadline dalam waktu dekat. Santai dulu!";
+    ? "Semua deadline masuk kategori Urgent."
+    : "Tidak ada deadline mendatang.";
 
   return (
     <section className="fb-panel overflow-hidden">
@@ -217,7 +209,8 @@ function UpcomingEventsWidget({
           </div>
         ) : upcomingEvents.length === 0 ? (
           <div className="p-6 text-center text-xs text-[#475569]">
-            {emptyMessage}
+            <BrandMascot variant="badge" className="mx-auto mb-2 h-11 w-11" />
+            <p>{emptyMessage}</p>
           </div>
         ) : (
           upcomingEvents.map((ev) => (
@@ -274,9 +267,11 @@ function SemesterProgressWidget({
 function PinnedCoursesWidget({
   pinnedCourses,
   onOpenCourse,
+  onGoToCourses,
 }: {
   pinnedCourses: Course[];
   onOpenCourse: (course: Course) => void;
+  onGoToCourses: () => void;
 }) {
   return (
     <section className="fb-panel overflow-hidden">
@@ -286,9 +281,16 @@ function PinnedCoursesWidget({
       </div>
       <div className="p-3.5">
         {pinnedCourses.length === 0 ? (
-          <p className="text-xs text-[#475569]">
-            Belum ada matkul favorit. Klik ikon bintang di menu Mata Kuliah untuk menambahkan.
-          </p>
+          <div className="flex items-center justify-between gap-2 text-xs text-[#475569]">
+            <span>Belum ada matkul favorit.</span>
+            <button
+              type="button"
+              onClick={onGoToCourses}
+              className="fb-silver-btn shrink-0 px-2.5 py-1 text-[11px]"
+            >
+              Pilih Matkul
+            </button>
+          </div>
         ) : (
           <div className="flex flex-wrap gap-2">
             {pinnedCourses.map((c) => (
@@ -446,6 +448,7 @@ export function DashboardView({
         key="pinnedCourses"
         pinnedCourses={pinnedCourses}
         onOpenCourse={onOpenCourse}
+        onGoToCourses={onGoToCourses}
       />
     ),
     activeCourses: () => (
@@ -478,24 +481,21 @@ export function DashboardView({
           className="fb-silver-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px]"
         >
           <SlidersHorizontal className="h-3 w-3 text-[#3b5998]" />
-          Atur Widget Dashboard
+          Atur Widget
         </button>
       </div>
 
       {enabledWidgets.length === 0 ? (
         <div className="fb-panel p-8 text-center">
           <p className="text-sm font-bold text-[#1d3566]">
-            Semua widget Dashboard sedang disembunyikan.
-          </p>
-          <p className="mt-1 text-xs text-[#475569]">
-            Aktifkan kembali widget yang kamu butuhkan lewat menu Settings.
+            Semua widget disembunyikan
           </p>
           <button
             type="button"
             onClick={onOpenSettings}
             className="fb-blue-btn mt-3 px-4 py-1.5 text-xs"
           >
-            Buka Pengaturan Dashboard
+            Atur Widget
           </button>
         </div>
       ) : (

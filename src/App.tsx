@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { AlertTriangle, Bell, ExternalLink, RefreshCw, Settings, Star } from "lucide-react";
+import { BrandMascot } from "@/components/BrandMascot";
 import { CalendarView } from "@/components/CalendarView";
 import {
   ClassicCalendarIcon,
@@ -248,7 +249,7 @@ function TopBarActions({
         className="fb-nav-btn inline-flex items-center gap-1 px-2.5 py-1.5 disabled:opacity-70"
       >
         <RefreshCw className={cn("h-3.5 w-3.5", isSyncing && "animate-spin")} />
-        <span className="hidden sm:inline">Sync</span>
+        <span className="hidden sm:inline">Sinkron</span>
       </button>
 
       <button
@@ -268,13 +269,14 @@ function TopBarActions({
           onNavigate(nav === "settings" ? "dashboard" : "settings");
         }}
         title="Pengaturan"
+        aria-label="Pengaturan"
         className={cn(
-          "fb-nav-btn inline-flex items-center gap-1 px-2.5 py-1.5",
+          "fb-nav-btn inline-flex items-center gap-1 px-2 py-1.5 md:hidden",
           settingsActive && "brightness-125"
         )}
       >
         <Settings className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Settings</span>
+        <span className="hidden sm:inline">Pengaturan</span>
       </button>
     </div>
   );
@@ -335,9 +337,10 @@ function AppTopBar({
                   onSelectCourse(null);
                   onNavigate("dashboard");
                 }}
-                className="fb-wordmark shrink-0 text-xl"
+                className="fb-wordmark inline-flex shrink-0 items-center gap-1.5 text-xl"
               >
-                betterlms
+                <BrandMascot variant="character" className="h-6 w-6" />
+                <span>betterlms</span>
               </motion.button>
             )}
           </AnimatePresence>
@@ -380,10 +383,12 @@ function SidebarPinnedCourses({
   pinnedCourses,
   selectedCourse,
   onSelectCourse,
+  onGoToCourses,
 }: {
   pinnedCourses: Course[];
   selectedCourse: Course | null;
   onSelectCourse: (course: Course | null) => void;
+  onGoToCourses: () => void;
 }) {
   return (
     <div className="border-t border-[#c5cedd] px-2.5 py-3">
@@ -392,9 +397,16 @@ function SidebarPinnedCourses({
         Matkul Favorit ({pinnedCourses.length})
       </p>
       {pinnedCourses.length === 0 ? (
-        <p className="px-2 text-[11px] leading-relaxed text-[#475569]">
-          Klik ikon bintang di menu <strong>Mata Kuliah</strong> untuk pin matkul di sini.
-        </p>
+        <div className="flex items-center justify-between gap-1 px-2 text-[11px] text-[#475569]">
+          <span>Belum ada favorit.</span>
+          <button
+            type="button"
+            onClick={onGoToCourses}
+            className="fb-link shrink-0 font-bold hover:underline"
+          >
+            Pilih &rarr;
+          </button>
+        </div>
       ) : (
         <div className="space-y-0.5">
           {pinnedCourses.map((course) => {
@@ -534,6 +546,7 @@ function DesktopSidebar({
         pinnedCourses={pinnedCourses}
         selectedCourse={selectedCourse}
         onSelectCourse={onSelectCourse}
+        onGoToCourses={() => selectTab("courses")}
       />
 
       <QuickLinksPanel
@@ -713,17 +726,18 @@ function getContextualWebUrl(session: Session, selectedCourse: Course | null) {
 function BootSplash() {
   return (
     <div
-      className="flex h-screen items-center justify-center"
+      className="flex h-dvh items-center justify-center"
       style={{ background: "linear-gradient(180deg, #5c76ab 0%, #3b5998 100%)" }}
     >
-      <motion.span
+      <motion.div
         initial={{ opacity: 0, scale: 0.92 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={SPRING_FLUID}
-        className="fb-wordmark text-2xl"
+        className="flex flex-col items-center gap-2.5"
       >
-        betterlms
-      </motion.span>
+        <BrandMascot variant="character" className="h-16 w-16" label="Better LMS ITK" />
+        <span className="fb-wordmark text-2xl">betterlms</span>
+      </motion.div>
     </div>
   );
 }
@@ -949,8 +963,8 @@ export function App() {
         initialUsername={authOverlay === "reauth" ? session.username : ""}
         reasonBanner={
           authOverlay === "reauth"
-            ? "Sesi token Moodle Anda tidak valid atau kedaluwarsa. Login ulang untuk melanjutkan tanpa menghapus pengaturan & file offline lokal."
-            : "Tambahkan akun E-Learning ITK baru untuk beralih cepat antar akun."
+            ? "Sesi berakhir. Login ulang — pengaturan & file offline tetap aman."
+            : "Masuk dengan akun lain."
         }
         onSuccess={handleLoginSuccess}
         onCancel={() => setAuthOverlay(null)}
@@ -979,7 +993,7 @@ export function App() {
   return (
     <div
       className={cn(
-        "flex h-screen flex-col bg-[#e5eaf1] text-[#1c1e21]",
+        "flex h-dvh flex-col bg-[#e5eaf1] text-[#1c1e21]",
         FONT_SIZE_CLASSES[settings.fontSize]
       )}
     >
@@ -1025,7 +1039,7 @@ export function App() {
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-400 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
                 <span className="flex items-center gap-2 font-medium">
                   <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-                  Sesi token Moodle kedaluwarsa/tidak valid. Pengaturan &amp; file offline tetap aman.
+                  Sesi berakhir. Login ulang — pengaturan &amp; file offline tetap aman.
                 </span>
                 <button
                   type="button"

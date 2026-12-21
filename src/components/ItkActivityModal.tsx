@@ -18,8 +18,8 @@ import {
   getChoiceOptions,
   getCourseBbbActivities,
   getCourseChoices,
-  getCourseZooms,
   getJournalEntry,
+  getZoomState,
   saveJournalEntry,
   submitChoiceResponse,
 } from "@/lib/moodleEcosystem";
@@ -32,7 +32,7 @@ import type {
   CourseModule,
   JournalEntry,
   Session,
-  ZoomActivity,
+  ZoomState,
 } from "@/lib/types";
 import { formatDateTime, stripHtml } from "@/lib/utils";
 import { MoodleHtml } from "./MoodleHtml";
@@ -48,13 +48,20 @@ interface ItkActivityModalProps {
 
 function ZoomBody({
   zoom,
+  mod,
+  fallbackUrl,
   session,
   onOpenWeb,
 }: {
-  zoom: ZoomActivity;
+  zoom: ZoomState;
+  mod: CourseModule;
+  fallbackUrl: string;
   session: Session;
   onOpenWeb: (url: string) => void;
 }) {
+  const statusLabel =
+    zoom.status?.trim() || (zoom.available ? "Tersedia" : "Belum tersedia / Selesai");
+
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2 text-xs">
@@ -72,17 +79,21 @@ function ZoomBody({
         </div>
       </div>
 
-      {(zoom.meeting_id || zoom.password) && (
-        <div className="rounded border border-[#c3cde0] bg-[#edf2fa] px-3 py-2 text-xs text-[#1a305e]">
-          {zoom.meeting_id && <p>Meeting ID: <strong>{zoom.meeting_id}</strong></p>}
-          {zoom.password && <p>Passcode: <strong>{zoom.password}</strong></p>}
-        </div>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#c3cde0] bg-[#edf2fa] px-3 py-2 text-xs text-[#1a305e]">
+        <span>
+          Status: <strong>{statusLabel}</strong>
+        </span>
+        {typeof zoom.haspassword === "boolean" && (
+          <span className="text-[11px] text-[#475569]">
+            Passcode: <strong>{zoom.haspassword ? "Diperlukan" : "Tidak"}</strong>
+          </span>
+        )}
+      </div>
 
-      {zoom.intro && (
+      {mod.description && (
         <div className="rounded border border-[#d8dfea] bg-white p-3 text-xs">
           <MoodleHtml
-            html={zoom.intro}
+            html={mod.description}
             baseUrl={session.baseUrl}
             token={session.token}
             onOpenWeb={onOpenWeb}
@@ -90,16 +101,14 @@ function ZoomBody({
         </div>
       )}
 
-      {zoom.join_url && (
-        <button
-          type="button"
-          onClick={() => onOpenWeb(zoom.join_url!)}
-          className="fb-blue-btn inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs"
-        >
-          <Video className="h-4 w-4" />
-          Gabung Zoom Meeting Sekarang
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => onOpenWeb(fallbackUrl)}
+        className="fb-blue-btn inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs"
+      >
+        <Video className="h-4 w-4" />
+        Gabung Zoom
+      </button>
     </div>
   );
 }
@@ -155,11 +164,12 @@ function BbbRecordingsList({
 }
 
 function BbbStatusCard({ info }: { info: BbbMeetingInfo | null }) {
+  const isRunning = Boolean(info?.statusrunning ?? info?.running);
   return (
     <div className="flex items-center justify-between rounded border border-[#c3cde0] bg-[#edf2fa] px-3 py-2.5 text-xs">
       <div>
         <p className="font-bold text-[#1a305e]">
-          Status Ruang: {info?.running ? "Sedang Berlangsung" : "Belum Dimulai / Tutup"}
+          Status Ruang: {isRunning ? "Sedang Berlangsung" : "Belum Dimulai / Tutup"}
         </p>
         {info?.statusmessage && (
           <p className="text-[11px] text-[#475569]">{info.statusmessage}</p>
@@ -296,17 +306,40 @@ function ChoiceBody({
 
 function JournalBody({
   entry,
+  error,
   text,
   saving,
+  fallbackUrl,
   onChangeText,
   onSave,
+  onOpenWeb,
 }: {
   entry: JournalEntry | null;
+  error: string | null;
   text: string;
   saving: boolean;
+  fallbackUrl: string;
   onChangeText: (v: string) => void;
   onSave: () => void;
+  onOpenWeb: (url: string) => void;
 }) {
+  if (error) {
+    return (
+      <div className="space-y-2.5 rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+        <p className="font-bold">Jurnal tidak dapat dimuat langsung.</p>
+        <p className="text-[11px]">{error}</p>
+        <button
+          type="button"
+          onClick={() => onOpenWeb(fallbackUrl)}
+          className="fb-blue-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+          Buka di Web
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3">
       {entry?.entrycomment && (
@@ -353,13 +386,14 @@ function getHeaderMeta(modname: string): { label: string; Icon: typeof Video } {
 }
 
 interface ItkActivityPayload {
-  zoom?: ZoomActivity | null;
+  zoom?: ZoomState | null;
   bbb?: BbbActivity | null;
   bbbInfo?: BbbMeetingInfo | null;
   bbbRecordings?: BbbRecording[];
   choice?: ChoiceActivity | null;
   choiceOptions?: ChoiceOption[];
   journalEntry?: JournalEntry | null;
+  journalError?: string | null;
 }
 
 function matchesMod<T extends { coursemodule?: number; id: number }>(
@@ -369,9 +403,9 @@ function matchesMod<T extends { coursemodule?: number; id: number }>(
   return item.coursemodule === mod.id || item.id === mod.instance;
 }
 
-async function fetchZoomPayload(session: Session, courseId: number, mod: CourseModule): Promise<ItkActivityPayload> {
-  const list = await getCourseZooms(session, courseId).catch(() => []);
-  return { zoom: list.find((z) => matchesMod(z, mod)) ?? null };
+async function fetchZoomPayload(session: Session, mod: CourseModule): Promise<ItkActivityPayload> {
+  const zoom = await getZoomState(session, mod.id).catch(() => null);
+  return { zoom };
 }
 
 async function fetchBbbPayload(session: Session, courseId: number, mod: CourseModule): Promise<ItkActivityPayload> {
@@ -394,9 +428,15 @@ async function fetchChoicePayload(session: Session, courseId: number, mod: Cours
 }
 
 async function fetchJournalPayload(session: Session, mod: CourseModule): Promise<ItkActivityPayload> {
-  if (!mod.instance) return { journalEntry: null };
-  const journalEntry = await getJournalEntry(session, mod.instance).catch(() => null);
-  return { journalEntry };
+  try {
+    const journalEntry = await getJournalEntry(session, mod.id);
+    return { journalEntry, journalError: null };
+  } catch (err) {
+    return {
+      journalEntry: null,
+      journalError: err instanceof Error ? err.message : String(err),
+    };
+  }
 }
 
 const EMPTY_ITK_PAYLOAD: Required<ItkActivityPayload> = {
@@ -407,6 +447,7 @@ const EMPTY_ITK_PAYLOAD: Required<ItkActivityPayload> = {
   choice: null,
   choiceOptions: [],
   journalEntry: null,
+  journalError: null,
 };
 
 async function fetchItkActivityPayload(
@@ -415,7 +456,7 @@ async function fetchItkActivityPayload(
   mod: CourseModule
 ): Promise<Required<ItkActivityPayload>> {
   let partial: ItkActivityPayload = {};
-  if (mod.modname === "zoom") partial = await fetchZoomPayload(session, courseId, mod);
+  if (mod.modname === "zoom") partial = await fetchZoomPayload(session, mod);
   else if (mod.modname === "bigbluebuttonbn") partial = await fetchBbbPayload(session, courseId, mod);
   else if (mod.modname === "choice") partial = await fetchChoicePayload(session, courseId, mod);
   else if (mod.modname === "journal") partial = await fetchJournalPayload(session, mod);
@@ -435,7 +476,7 @@ export function ItkActivityModal({
   onToast,
 }: ItkActivityModalProps) {
   const [loading, setLoading] = useState(true);
-  const [zoom, setZoom] = useState<ZoomActivity | null>(null);
+  const [zoom, setZoom] = useState<ZoomState | null>(null);
   const [bbb, setBbb] = useState<BbbActivity | null>(null);
   const [bbbInfo, setBbbInfo] = useState<BbbMeetingInfo | null>(null);
   const [bbbRecordings, setBbbRecordings] = useState<BbbRecording[]>([]);
@@ -443,6 +484,7 @@ export function ItkActivityModal({
   const [choiceOptions, setChoiceOptions] = useState<ChoiceOption[]>([]);
   const [selectedChoiceIds, setSelectedChoiceIds] = useState<number[]>([]);
   const [journalEntry, setJournalEntry] = useState<JournalEntry | null>(null);
+  const [journalError, setJournalError] = useState<string | null>(null);
   const [journalText, setJournalText] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -461,6 +503,7 @@ export function ItkActivityModal({
         setChoiceOptions(data.choiceOptions);
         setSelectedChoiceIds(getCheckedChoiceIds(data.choiceOptions));
         setJournalEntry(data.journalEntry);
+        setJournalError(data.journalError);
         setJournalText(stripHtml(data.journalEntry?.text ?? ""));
       } finally {
         if (!cancelled) setLoading(false);
@@ -501,11 +544,11 @@ export function ItkActivityModal({
   }
 
   async function handleSaveJournal() {
-    if (!mod.instance || !journalText.trim()) return;
+    if (!journalText.trim()) return;
     setSaving(true);
     try {
       await saveJournalEntry(session, {
-        journalId: mod.instance,
+        cmid: mod.id,
         text: journalText.trim(),
       });
       onToast("Jurnal berhasil disimpan ke Moodle!");
@@ -519,14 +562,17 @@ export function ItkActivityModal({
   const { label, Icon } = getHeaderMeta(mod.modname);
   const fallbackUrl = mod.url || `${session.baseUrl}/mod/${mod.modname}/view.php?id=${mod.id}`;
   const hasNativeContent = Boolean(zoom || bbb || choice || mod.modname === "journal");
+  const hasBodyWebCta = Boolean(
+    !hasNativeContent || zoom || bbbInfo?.joinurl || (mod.modname === "journal" && journalError)
+  );
 
   return (
     <ModalShell
       onClose={onClose}
-      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-5"
-      panelClassName="fb-panel flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden bg-white shadow-xl"
+      backdropClassName="safe-top fixed inset-0 z-50 flex items-end justify-center bg-[#1a253b]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      panelClassName="safe-bottom flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-lg border border-[#1d315c] bg-white text-[#1c1e21] shadow-2xl sm:rounded-lg"
     >
-        <div className="fb-navbar safe-top flex items-center justify-between gap-2 px-4 py-2.5 text-white">
+        <div className="fb-navbar flex items-center justify-between gap-2 px-4 py-2.5 text-white">
           <div className="flex min-w-0 items-center gap-2">
             <Icon className="h-4 w-4 shrink-0" />
             <div className="min-w-0">
@@ -552,7 +598,15 @@ export function ItkActivityModal({
             </div>
           ) : (
             <>
-              {zoom && <ZoomBody zoom={zoom} session={session} onOpenWeb={onOpenWeb} />}
+              {zoom && (
+                <ZoomBody
+                  zoom={zoom}
+                  mod={mod}
+                  fallbackUrl={fallbackUrl}
+                  session={session}
+                  onOpenWeb={onOpenWeb}
+                />
+              )}
               {bbb && (
                 <BbbBody
                   bbb={bbb}
@@ -577,10 +631,13 @@ export function ItkActivityModal({
               {mod.modname === "journal" && (
                 <JournalBody
                   entry={journalEntry}
+                  error={journalError}
                   text={journalText}
                   saving={saving}
+                  fallbackUrl={fallbackUrl}
                   onChangeText={setJournalText}
                   onSave={() => void handleSaveJournal()}
+                  onOpenWeb={onOpenWeb}
                 />
               )}
               {!hasNativeContent && (
@@ -595,24 +652,33 @@ export function ItkActivityModal({
                       />
                     </div>
                   )}
-                  <p>
-                    Buka aktivitas <strong>{label}</strong> ini langsung di browser Moodle dengan auto-login.
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onOpenWeb(fallbackUrl)}
+                    className="fb-blue-btn inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Buka {label} di Web
+                  </button>
                 </div>
               )}
             </>
           )}
         </div>
 
-        <div className="safe-bottom flex items-center justify-between border-t border-[#d8dfea] bg-[#f4f6fa] px-4 py-2.5">
-          <button
-            type="button"
-            onClick={() => onOpenWeb(fallbackUrl)}
-            className="fb-link inline-flex items-center gap-1.5 text-xs font-bold hover:underline"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            Buka di Web (Auto-Login)
-          </button>
+        <div className="flex items-center justify-between border-t border-[#d8dfea] bg-[#f4f6fa] px-4 py-2.5">
+          {!hasBodyWebCta ? (
+            <button
+              type="button"
+              onClick={() => onOpenWeb(fallbackUrl)}
+              className="fb-link inline-flex items-center gap-1.5 text-xs font-bold hover:underline"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Buka di Web
+            </button>
+          ) : (
+            <span />
+          )}
           <button type="button" onClick={onClose} className="fb-silver-btn px-3 py-1 text-xs">
             Tutup
           </button>

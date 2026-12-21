@@ -46,7 +46,22 @@ const MONTH_NAMES = [
   "Desember",
 ];
 
-const WEEKDAY_LABELS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+const DAYNO_LABELS: Record<number, string> = {
+  0: "Min",
+  1: "Sen",
+  2: "Sel",
+  3: "Rab",
+  4: "Kam",
+  5: "Jum",
+  6: "Sab",
+};
+
+const DEFAULT_WEEKDAY_LABELS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+
+function resolveWeekdayLabels(daynames?: CalendarMonthView["daynames"]): string[] {
+  if (!daynames || daynames.length !== 7) return DEFAULT_WEEKDAY_LABELS;
+  return daynames.map((d) => DAYNO_LABELS[d.dayno] ?? d.shortname);
+}
 
 function formatEventTypeBadge(eventtype: string): string {
   const map: Record<string, string> = {
@@ -79,7 +94,7 @@ function AddEventForm({
   return (
     <div className="space-y-2.5 border-b border-[#cfd7e6] bg-[#edf2fa] p-3.5">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-bold text-[#1a305e]">Tambah Event Pribadi (Sinkron ke Moodle)</p>
+        <p className="text-xs font-bold text-[#1a305e]">Event Baru</p>
         <button
           type="button"
           onClick={onCancel}
@@ -128,7 +143,7 @@ function AddEventForm({
           className="fb-blue-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60"
         >
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-          Simpan Event
+          Simpan
         </button>
       </div>
     </div>
@@ -241,7 +256,7 @@ function DayEventsList({
         >
           {events.length === 0 ? (
             <p className="p-6 text-center text-xs text-[#475569]">
-              Tidak ada agenda atau deadline pada tanggal ini.
+              Tidak ada agenda.
             </p>
           ) : (
             <div className="divide-y divide-[#d8dfea]">
@@ -291,6 +306,11 @@ export function CalendarView({ session, onOpenWeb, onToast }: CalendarViewProps)
   useEffect(() => {
     void loadMonth();
   }, [loadMonth]);
+
+  const weekdayLabels = useMemo(
+    () => resolveWeekdayLabels(monthData?.daynames),
+    [monthData]
+  );
 
   const allDays = useMemo(() => {
     const map = new Map<number, CalendarDayCell>();
@@ -413,7 +433,7 @@ export function CalendarView({ session, onOpenWeb, onToast }: CalendarViewProps)
 
         <div className="p-3">
           <div className="mb-1.5 grid grid-cols-7 text-center text-[11px] font-bold text-[#475569]">
-            {WEEKDAY_LABELS.map((d) => (
+            {weekdayLabels.map((d) => (
               <div key={d} className="py-1">
                 {d}
               </div>
@@ -423,7 +443,7 @@ export function CalendarView({ session, onOpenWeb, onToast }: CalendarViewProps)
           {loading && !monthData ? (
             <div className="flex items-center justify-center gap-2 py-12 text-xs text-[#475569]">
               <Loader2 className="h-4 w-4 animate-spin text-[#3b5998]" />
-              Memuat kalender akademik...
+              Memuat...
             </div>
           ) : (
             <div className="space-y-1">

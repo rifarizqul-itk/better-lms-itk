@@ -445,7 +445,7 @@ function FilePickerSection({
     <div>
       {hasExistingDraftFiles && (
         <p className="mb-2 rounded border border-[#e6c67c] bg-[#fff8e1] px-2.5 py-1.5 text-[11px] text-[#7a4f00]">
-          Mengunggah file baru akan menggantikan daftar file pada draft saat ini. Untuk langsung mengumpulkan draft yang sudah ada, klik <strong>Kumpulkan Tugas</strong> tanpa memilih file baru.
+          File baru menggantikan draft saat ini. Kosongkan jika langsung mengumpulkan draft.
         </p>
       )}
 
@@ -455,7 +455,7 @@ function FilePickerSection({
         className="flex w-full items-center justify-center gap-2 rounded-md border-2 border-dashed border-[#9aa8c2] bg-[#f7f9fc] py-3 text-xs font-bold text-[#3b5998] transition hover:border-[#3b5998] hover:bg-[#edeff4]"
       >
         <FileUp className="h-4 w-4" />
-        Pilih File dari Perangkat
+        Pilih File
       </button>
 
       {selectedFiles.length > 0 && (
@@ -501,7 +501,7 @@ function SubmissionActionsBar({
     return (
       <div className="space-y-2 rounded border border-[#e6c67c] bg-[#fff8e1] p-3 text-xs">
         <p className="font-bold text-[#7a4f00]">
-          Yakin ingin mengumpulkan tugas ini secara final? Pastikan file sudah benar.
+          Kumpulkan tugas secara final?
         </p>
         <div className="flex gap-2">
           <button
@@ -585,7 +585,7 @@ function SubmissionFormCard({
     <div className="space-y-3 rounded-md border border-[#c5cedd] bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-[11px] font-extrabold tracking-wide text-[#3b5998] uppercase">
-          Kumpul Tugas Langsung
+          Pengumpulan
         </h3>
         <span className="text-[11px] font-medium text-[#475569]">
           Maks {config.maxFiles} file &middot; {formatBytes(config.maxBytes)}
@@ -605,13 +605,13 @@ function SubmissionFormCard({
       {config.onlineTextEnabled && (
         <div>
           <label className="mb-1 block text-xs font-bold text-[#475569]">
-            Teks Pengumpulan
+            Teks Online
           </label>
           <textarea
             rows={4}
             value={onlineText}
             onChange={(e) => onChangeOnlineText(e.target.value)}
-            placeholder="Tulis jawaban atau catatan pengumpulan..."
+            placeholder="Tulis jawaban..."
             className="w-full rounded border border-[#b4bcc8] bg-white p-2.5 text-xs text-[#1c1e21] placeholder-[#5a677d] outline-none focus:border-[#3b5998]"
           />
         </div>
@@ -651,7 +651,7 @@ function AssignmentFooterBar({
         className="fb-link inline-flex items-center gap-1.5 text-xs font-bold hover:underline"
       >
         <ExternalLink className="h-3.5 w-3.5" />
-        Buka di Web (Auto-Login)
+        Buka di Web
       </button>
       <button type="button" onClick={onClose} className="fb-silver-btn px-3.5 py-1 text-xs">
         Tutup
@@ -805,7 +805,7 @@ export function AssignmentModal({
     <ModalShell
       onClose={onClose}
       backdropClassName="safe-top fixed inset-0 z-50 flex items-end justify-center bg-[#1a253b]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
-      panelClassName="safe-bottom flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-lg border border-[#1d315c] bg-white text-[#1c1e21] shadow-2xl sm:rounded-lg"
+      panelClassName="safe-bottom flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-lg border border-[#1d315c] bg-white text-[#1c1e21] shadow-2xl sm:rounded-lg"
     >
         <AssignmentModalHeader
           assignment={assignment}

@@ -64,7 +64,7 @@ export async function getQuizAccessInfo(
 ): Promise<QuizAccessInfo> {
   return moodleCall<QuizAccessInfo>(
     session,
-    "mod_quiz_get_attempt_access_information",
+    "mod_quiz_get_quiz_access_information",
     { quizid: quizId }
   );
 }
@@ -129,35 +129,52 @@ export async function getCourseCategories(
   return Array.isArray(res) ? res : [];
 }
 
-function buildCatalogSearchParams(req: {
-  query: string;
-  categoryId?: number;
-  page?: number;
-  perpage?: number;
-}): Record<string, string | number> {
-  const trimmed = req.query.trim();
-  const byCategory = Boolean(req.categoryId && req.categoryId > 0 && !trimmed);
-  return {
-    criterianame: byCategory ? "category" : "search",
-    criteriavalue: byCategory ? String(req.categoryId) : trimmed,
-    page: req.page ?? 0,
-    perpage: req.perpage ?? 20,
-  };
+async function fetchCoursesByCategory(
+  session: Session,
+  categoryId: number
+): Promise<{ total: number; courses: CatalogCourse[] }> {
+  const res = await moodleCall<{ courses?: CatalogCourse[] }>(
+    session,
+    "core_course_get_courses_by_field",
+    { field: "category", value: String(categoryId) }
+  );
+  const courses = res?.courses ?? [];
+  return { total: courses.length, courses };
+}
+
+function filterCatalogByCategory(
+  res: { total?: number; courses?: CatalogCourse[] },
+  categoryId: number
+): { total: number; courses: CatalogCourse[] } {
+  const raw = res?.courses ?? [];
+  if (categoryId <= 0) {
+    return { total: res?.total ?? raw.length, courses: raw };
+  }
+  const courses = raw.filter((c) => c.categoryid === categoryId);
+  return { total: courses.length, courses };
 }
 
 export async function searchCatalogCourses(
   session: Session,
   req: { query: string; categoryId?: number; page?: number; perpage?: number }
 ): Promise<{ total: number; courses: CatalogCourse[] }> {
+  const trimmed = req.query.trim();
+  const categoryId = req.categoryId ?? 0;
+  if (categoryId > 0 && !trimmed) {
+    return fetchCoursesByCategory(session, categoryId);
+  }
+
   const res = await moodleCall<{ total?: number; courses?: CatalogCourse[] }>(
     session,
     "core_course_search_courses",
-    buildCatalogSearchParams(req)
+    {
+      criterianame: "search",
+      criteriavalue: trimmed,
+      page: req.page ?? 0,
+      perpage: req.perpage ?? 20,
+    }
   );
-  const raw = res?.courses ?? [];
-  const hasCatFilter = Boolean(req.categoryId && req.categoryId > 0 && req.query.trim());
-  const courses = hasCatFilter ? raw.filter((c) => c.categoryid === req.categoryId) : raw;
-  return { total: res?.total ?? courses.length, courses };
+  return filterCatalogByCategory(res, categoryId);
 }
 
 export const getCourseEnrolmentMethods = (session: Session, courseId: number) =>

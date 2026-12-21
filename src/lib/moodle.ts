@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { loadSettings } from "./storage";
+import { stripHtml } from "./utils";
 import type {
   Assignment,
   CalendarEvent,
@@ -293,17 +294,113 @@ export async function getGradeOverview(
   return res?.grades ?? [];
 }
 
-export async function getCourseGradeItems(
+interface GradeTableCell {
+  class?: string;
+  content?: string;
+}
+
+interface GradeTableRow {
+  itemname?: GradeTableCell;
+  weight?: GradeTableCell;
+  grade?: GradeTableCell;
+  range?: GradeTableCell;
+  percentage?: GradeTableCell;
+  rank?: GradeTableCell;
+  feedback?: GradeTableCell;
+}
+
+function parseGradeRank(raw?: string): { rank?: number; numusers?: number } {
+  const clean = stripHtml(raw);
+  const match = clean.match(/^(\d+)\s*\/\s*(\d+)$/);
+  return match ? { rank: Number(match[1]), numusers: Number(match[2]) } : {};
+}
+
+function parseGradeRange(
+  raw?: string
+): { grademin?: number; grademax?: number; rangeformatted?: string } {
+  const clean = stripHtml(raw);
+  if (!clean || clean === "-") return {};
+  const match = clean.match(/^(-?\d+(?:\.\d+)?)\s*[–-]\s*(-?\d+(?:\.\d+)?)$/);
+  if (!match) return { rangeformatted: clean };
+  return {
+    grademin: Number(match[1]),
+    grademax: Number(match[2]),
+    rangeformatted: clean,
+  };
+}
+
+function isGradeDataRow(row: GradeTableRow): boolean {
+  if (!row || typeof row !== "object") return false;
+  if (Array.isArray(row)) return false;
+  return Boolean(row.itemname && row.grade);
+}
+
+function isTotalGradeCell(cell: GradeTableCell): boolean {
+  const cls = cell.class ?? "";
+  return cls.includes("baggt") || cls.includes("baggb");
+}
+
+function extractOptionalCellText(cell?: GradeTableCell): string | undefined {
+  const text = stripHtml(cell?.content);
+  return text || undefined;
+}
+
+function extractTableFeedback(cell?: GradeTableCell): string | undefined {
+  const raw = cell?.content;
+  return raw && stripHtml(raw) ? raw : undefined;
+}
+
+function mapGradeTableRow(entry: { row: GradeTableRow; idx: number }): GradeItem | null {
+  const { row, idx } = entry;
+  if (!isGradeDataRow(row)) return null;
+  const itemname = row.itemname!;
+  const grade = row.grade!;
+  return {
+    id: -(idx + 1),
+    itemname: extractOptionalCellText(itemname) ?? null,
+    itemtype: isTotalGradeCell(itemname) ? "course" : "mod",
+    gradeformatted: extractOptionalCellText(grade) ?? "-",
+    weightformatted: extractOptionalCellText(row.weight),
+    percentageformatted: extractOptionalCellText(row.percentage),
+    ...parseGradeRange(row.range?.content),
+    ...parseGradeRank(row.rank?.content),
+    feedback: extractTableFeedback(row.feedback),
+  };
+}
+
+async function getCourseGradeItemsFromTable(
   session: Session,
   courseId: number
 ): Promise<GradeItem[]> {
   const res = await moodleCall<{
-    usergrades?: Array<{ gradeitems: GradeItem[] }>;
-  }>(session, "gradereport_user_get_grade_items", {
+    tables?: Array<{ tabledata?: GradeTableRow[] }>;
+  }>(session, "gradereport_user_get_grades_table", {
     courseid: courseId,
     userid: session.userid,
   });
-  return res?.usergrades?.[0]?.gradeitems ?? [];
+  const rows = res?.tables?.[0]?.tabledata ?? [];
+  return rows
+    .map((row, idx) => mapGradeTableRow({ row, idx }))
+    .filter((item): item is GradeItem => item !== null);
+}
+
+export async function getCourseGradeItems(
+  session: Session,
+  courseId: number
+): Promise<GradeItem[]> {
+  try {
+    const res = await moodleCall<{
+      usergrades?: Array<{ gradeitems: GradeItem[] }>;
+    }>(session, "gradereport_user_get_grade_items", {
+      courseid: courseId,
+      userid: session.userid,
+    });
+    return res?.usergrades?.[0]?.gradeitems ?? [];
+  } catch {
+    // Fallback to gradereport_user_get_grades_table (same Moodle grade_report_user source)
+    // when server throws invalid_response_exception on specific courses
+    return getCourseGradeItemsFromTable(session, courseId);
+  }
 }
 
 export async function getNotifications(

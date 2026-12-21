@@ -1,17 +1,17 @@
 import { moodleCall } from "./moodle";
+import { stripHtml } from "./utils";
 import type {
   BbbActivity,
   BbbMeetingInfo,
   BbbRecording,
   ChoiceActivity,
   ChoiceOption,
-  CourseNote,
   JournalEntry,
   PrivateFileItem,
   PrivateFilesInfo,
   Session,
   UserBadge,
-  ZoomActivity,
+  ZoomState,
 } from "./types";
 
 // ─── Online Classes (Zoom, MS Teams, BigBlueButton) ─────────────────────────
@@ -29,12 +29,14 @@ async function fetchNamedList<T>(
   return Array.isArray(list) ? list : [];
 }
 
-export const getCourseZooms = (session: Session, courseId: number) =>
-  fetchNamedList<ZoomActivity>(session, {
-    wsfunction: "mod_zoom_get_zoom_by_courses",
-    params: { "courseids[0]": courseId },
-    field: "zooms",
+export async function getZoomState(
+  session: Session,
+  cmid: number
+): Promise<ZoomState> {
+  return moodleCall<ZoomState>(session, "mod_zoom_get_state", {
+    zoomid: cmid,
   });
+}
 
 export const getCourseBbbActivities = (session: Session, courseId: number) =>
   fetchNamedList<BbbActivity>(session, {
@@ -53,12 +55,39 @@ export async function getBbbMeetingInfo(
   });
 }
 
-export const getBbbRecordings = (session: Session, bbbId: number) =>
-  fetchNamedList<BbbRecording>(session, {
-    wsfunction: "mod_bigbluebuttonbn_get_recordings",
-    params: { bigbluebuttonbnid: bbbId },
-    field: "recordings",
+function parseBbbTableRecordings(rawData?: string): BbbRecording[] {
+  if (!rawData) return [];
+  try {
+    const parsed = JSON.parse(rawData) as Array<Record<string, unknown>>;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((row, idx) => {
+      const playbackHtml = String(row.playback ?? "");
+      const hrefMatch = playbackHtml.match(/href=["']([^"']+)["']/i);
+      return {
+        recordingid: String(row.recordingid ?? row.id ?? idx),
+        name: stripHtml(String(row.recording ?? row.name ?? `Rekaman #${idx + 1}`)),
+        date: row.date ? stripHtml(String(row.date)) : undefined,
+        playbacks: hrefMatch ? [{ type: "presentation", url: hrefMatch[1] }] : [],
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function getBbbRecordings(
+  session: Session,
+  bbbId: number
+): Promise<BbbRecording[]> {
+  const res = await moodleCall<{
+    recordings?: BbbRecording[];
+    tabledata?: { data?: string };
+  }>(session, "mod_bigbluebuttonbn_get_recordings", {
+    bigbluebuttonbnid: bbbId,
   });
+  if (Array.isArray(res?.recordings)) return res.recordings;
+  return parseBbbTableRecordings(res?.tabledata?.data);
+}
 
 // ─── ITK & Moodle Extra Activities (Choice, Journal) ────────────────────────
 
@@ -89,27 +118,27 @@ export async function submitChoiceResponse(
 
 export async function getJournalEntry(
   session: Session,
-  journalId: number
+  cmid: number
 ): Promise<JournalEntry | null> {
   const res = await moodleCall<{ entry?: JournalEntry }>(
     session,
     "mod_journal_get_entry",
-    { journalid: journalId }
+    { journalid: cmid }
   );
   return res?.entry ?? null;
 }
 
 export async function saveJournalEntry(
   session: Session,
-  req: { journalId: number; text: string }
+  req: { cmid: number; text: string }
 ): Promise<void> {
-  await moodleCall(session, "mod_journal_set_entry", {
-    journalid: req.journalId,
+  await moodleCall(session, "mod_journal_set_text", {
+    journalid: req.cmid,
     text: req.text,
   });
 }
 
-// ─── Private Files, Badges & Course Notes ───────────────────────────────────
+// ─── Private Files & Badges ─────────────────────────────────────────────────
 
 export async function getPrivateFilesInfo(
   session: Session
@@ -157,36 +186,4 @@ export async function getUserBadges(session: Session): Promise<UserBadge[]> {
     { userid: session.userid, page: 0, perpage: 50 }
   );
   return res?.badges ?? [];
-}
-
-export async function getCourseNotes(
-  session: Session,
-  courseId: number
-): Promise<CourseNote[]> {
-  const res = await moodleCall<{
-    personalnotes?: CourseNote[];
-    coursenotes?: CourseNote[];
-    sitenotes?: CourseNote[];
-  }>(session, "core_notes_get_course_notes", {
-    courseid: courseId,
-    userid: session.userid,
-  });
-  return [
-    ...(res?.personalnotes ?? []),
-    ...(res?.coursenotes ?? []),
-    ...(res?.sitenotes ?? []),
-  ];
-}
-
-export async function createCourseNote(
-  session: Session,
-  req: { courseId: number; text: string }
-): Promise<void> {
-  await moodleCall(session, "core_notes_create_notes", {
-    "notes[0][userid]": session.userid,
-    "notes[0][publishstate]": "personal",
-    "notes[0][courseid]": req.courseId,
-    "notes[0][text]": req.text,
-    "notes[0][format]": 1,
-  });
 }

@@ -3,6 +3,8 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   BookOpen,
   CheckCircle2,
+  ChevronsDownUp,
+  ChevronsUpDown,
   Circle,
   ClipboardCheck,
   Download,
@@ -14,7 +16,6 @@ import {
   Loader2,
   MessageSquare,
   Search,
-  StickyNote,
   Users,
   Video,
 } from "lucide-react";
@@ -45,7 +46,6 @@ import {
 } from "@/components/MotionPrimitives";
 import { cn, formatBytes, stripHtml } from "@/lib/utils";
 import { AssignmentModal } from "./AssignmentModal";
-import { CourseNotesModal } from "./CourseNotesModal";
 import { FolderModal } from "./FolderModal";
 import { ForumModal } from "./ForumModal";
 import { ItkActivityModal } from "./ItkActivityModal";
@@ -82,7 +82,7 @@ const MODULE_ICON_MAP: Record<string, typeof ExternalLink> = {
   bigbluebuttonbn: Video,
 };
 
-const WEB_ONLY_MODNAMES = new Set(["attendance", "publication"]);
+const WEB_ONLY_MODNAMES = new Set(["attendance", "publication", "googlemeet"]);
 const ITK_ACTIVITY_MODNAMES = new Set([
   "zoom",
   "msteams",
@@ -190,7 +190,6 @@ function CourseHeaderPanel({
   onChangeSearch,
   onToggleAllSections,
   onOpenParticipants,
-  onOpenNotes,
   onBatchDownloadCourse,
 }: {
   course: Course;
@@ -201,7 +200,6 @@ function CourseHeaderPanel({
   onChangeSearch: (value: string) => void;
   onToggleAllSections: () => void;
   onOpenParticipants: () => void;
-  onOpenNotes: () => void;
   onBatchDownloadCourse: () => void;
 }) {
   const progress = Math.min(100, Math.max(0, Math.round(course.progress ?? 0)));
@@ -231,14 +229,6 @@ function CourseHeaderPanel({
             <Users className="h-3.5 w-3.5 text-[#3b5998]" />
             Peserta & Grup
           </button>
-          <button
-            type="button"
-            onClick={onOpenNotes}
-            className="fb-silver-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
-          >
-            <StickyNote className="h-3.5 w-3.5 text-[#3b5998]" />
-            Catatan
-          </button>
           {downloadableCount > 0 && (
             <button
               type="button"
@@ -264,16 +254,22 @@ function CourseHeaderPanel({
             type="text"
             value={searchQuery}
             onChange={(e) => onChangeSearch(e.target.value)}
-            placeholder="Cari materi, PDF, tugas, atau pertemuan..."
+            placeholder="Cari materi..."
             className="w-full bg-transparent text-xs text-[#1c1e21] placeholder-[#5a677d] outline-none"
           />
         </div>
         <button
           type="button"
           onClick={onToggleAllSections}
-          className="fb-silver-btn shrink-0 px-3 py-1.5 text-xs"
+          title={allCollapsed ? "Buka semua topik" : "Lipat semua topik"}
+          className="fb-silver-btn inline-flex shrink-0 items-center gap-1 px-2.5 py-1.5 text-xs"
         >
-          {allCollapsed ? "Buka Semua" : "Tutup Semua"}
+          {allCollapsed ? (
+            <ChevronsUpDown className="h-3.5 w-3.5 text-[#3b5998]" />
+          ) : (
+            <ChevronsDownUp className="h-3.5 w-3.5 text-[#3b5998]" />
+          )}
+          {allCollapsed ? "Buka" : "Lipat"}
         </button>
       </div>
     </div>
@@ -406,9 +402,44 @@ function formatModuleDetailMetric(mod: CourseModule): string | null {
   return file && file.filesize > 0 ? formatBytes(file.filesize) : null;
 }
 
+const MODULE_LABELS: Record<string, string> = {
+  assign: "Tugas",
+  resource: "File",
+  page: "Halaman",
+  book: "Buku",
+  folder: "Folder",
+  url: "Tautan",
+  forum: "Forum",
+  quiz: "Kuis",
+  attendance: "Absensi",
+  choice: "Polling",
+  journal: "Jurnal",
+  checklist: "Checklist",
+  customcert: "Sertifikat",
+  publication: "Publikasi",
+  zoom: "Zoom",
+  msteams: "Teams",
+  bigbluebuttonbn: "BBB",
+  googlemeet: "Meet",
+  lesson: "Pelajaran",
+  glossary: "Glosarium",
+  wiki: "Wiki",
+  workshop: "Workshop",
+  feedback: "Survei",
+  survey: "Survei",
+  chat: "Obrolan",
+  lti: "Eksternal",
+  scorm: "SCORM",
+  h5pactivity: "H5P",
+};
+
+function formatModuleTypeLabel(modname: string): string {
+  return MODULE_LABELS[modname] ?? modname;
+}
+
 function getModuleMetaLabel(spec: { mod: CourseModule; isDownloading: boolean }): string {
   const parts = [
-    spec.mod.modname,
+    formatModuleTypeLabel(spec.mod.modname),
     formatModuleDetailMetric(spec.mod),
     spec.isDownloading ? "Mengunduh..." : null,
   ];
@@ -476,7 +507,7 @@ function CourseModuleRow({
           <p className="fb-link truncate text-sm font-bold hover:underline">
             {mod.name}
           </p>
-          <p className="text-[11px] capitalize text-[#475569]">
+          <p className="text-[11px] text-[#475569]">
             {getModuleMetaLabel({ mod, isDownloading })}
           </p>
         </div>
@@ -597,7 +628,6 @@ type ActiveModalState =
   | { kind: "quiz"; mod: CourseModule }
   | { kind: "itk"; mod: CourseModule }
   | { kind: "participants" }
-  | { kind: "notes" }
   | null;
 
 interface CourseModalHostProps {
@@ -625,27 +655,13 @@ function renderCourseMetaModal(modal: ActiveModalState, ctx: ModalContext) {
       />
     );
   }
-  if (modal?.kind === "notes") {
-    return (
-      <CourseNotesModal
-        key="notes"
-        session={ctx.session}
-        courseId={ctx.course.id}
-        courseName={ctx.course.fullname}
-        onClose={ctx.onClose}
-        onToast={ctx.onToast}
-      />
-    );
-  }
   return null;
 }
 
 function isMetaModal(
   modal: ActiveModalState
-): modal is Extract<ActiveModalState, { kind: "participants" | "notes" }> | null {
-  if (!modal) return true;
-  if (modal.kind === "participants") return true;
-  return modal.kind === "notes";
+): modal is Extract<ActiveModalState, { kind: "participants" }> | null {
+  return !modal || modal.kind === "participants";
 }
 
 function renderCourseModuleModal(modal: ActiveModalState, ctx: ModalContext) {
@@ -943,7 +959,6 @@ export function CourseDetailView({
         onChangeSearch={setSearchQuery}
         onToggleAllSections={handleToggleAllSections}
         onOpenParticipants={() => setActiveModal({ kind: "participants" })}
-        onOpenNotes={() => setActiveModal({ kind: "notes" })}
         onBatchDownloadCourse={() =>
           void runBatchDownload(allDownloadables, "mata kuliah")
         }

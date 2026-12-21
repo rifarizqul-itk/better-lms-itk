@@ -29,6 +29,16 @@ interface ActiveEnrolPrompt {
   needsPassword: boolean;
 }
 
+function getClosedEnrolReason(status: boolean | string): string | null {
+  if (status === true) return null;
+  if (typeof status === "string" && status.trim()) return status;
+  return "Pendaftaran mandiri saat ini ditutup untuk mata kuliah ini.";
+}
+
+function requiresEnrolPassword(enrolpassword?: string | null): boolean {
+  return Boolean(enrolpassword && enrolpassword.toLowerCase() !== "false");
+}
+
 function SelfEnrolDialog({
   prompt,
   password,
@@ -59,13 +69,13 @@ function SelfEnrolDialog({
         <div className="space-y-1">
           <label className="flex items-center gap-1 text-[11px] font-bold text-[#1a305e]">
             <KeyRound className="h-3.5 w-3.5" />
-            Enrollment Key (Password Matkul)
+            Enrollment Key
           </label>
           <input
             type="text"
             value={password}
             onChange={(e) => onChangePassword(e.target.value)}
-            placeholder="Masukkan enrollment key dari dosen..."
+            placeholder="Masukkan enrollment key..."
             className="w-full rounded border border-[#b4bcc8] bg-white px-2.5 py-1.5 text-xs text-[#1c1e21] outline-none focus:border-[#3b5998]"
           />
         </div>
@@ -90,7 +100,7 @@ function SelfEnrolDialog({
           ) : (
             <CheckCircle2 className="h-3.5 w-3.5" />
           )}
-          Konfirmasi Daftar
+          Daftar
         </button>
       </div>
     </div>
@@ -202,10 +212,16 @@ export function CourseCatalogModal({
         return;
       }
       const info = await getSelfEnrolInstanceInfo(session, selfMethod.id);
-      const needsPassword = Boolean(
-        info.enrolpassword && info.enrolpassword.toLowerCase() !== "false"
-      );
-      setEnrolPrompt({ course, instance: info, needsPassword });
+      const closedReason = getClosedEnrolReason(info.status);
+      if (closedReason) {
+        onToast(closedReason);
+        return;
+      }
+      setEnrolPrompt({
+        course,
+        instance: info,
+        needsPassword: requiresEnrolPassword(info.enrolpassword),
+      });
     } catch (err) {
       onToast(
         `Tidak bisa cek pendaftaran: ${err instanceof Error ? err.message : String(err)}`
@@ -245,10 +261,10 @@ export function CourseCatalogModal({
   return (
     <ModalShell
       onClose={onClose}
-      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-5"
-      panelClassName="fb-panel flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden bg-white shadow-xl"
+      backdropClassName="safe-top fixed inset-0 z-50 flex items-end justify-center bg-[#1a253b]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      panelClassName="safe-bottom flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-lg border border-[#1d315c] bg-white text-[#1c1e21] shadow-2xl sm:rounded-lg"
     >
-        <div className="fb-navbar safe-top flex items-center justify-between gap-2 px-4 py-2.5">
+        <div className="fb-navbar flex items-center justify-between gap-2 px-4 py-2.5">
           <div className="flex items-center gap-2 text-white">
             <BookPlus className="h-4 w-4 shrink-0" />
             <h2 className="text-sm font-bold">Cari & Daftar Mata Kuliah</h2>
@@ -274,7 +290,7 @@ export function CourseCatalogModal({
                 onKeyDown={(e) => {
                   if (e.key === "Enter") void handleSearch();
                 }}
-                placeholder="Nama mata kuliah atau kode MK (mis. Pemrograman Web)..."
+                placeholder="Cari mata kuliah atau kode..."
                 className="w-full bg-transparent text-xs text-[#1c1e21] placeholder-[#5a677d] outline-none"
               />
             </div>
@@ -322,12 +338,13 @@ export function CourseCatalogModal({
               Mencari di katalog E-Learning ITK...
             </div>
           ) : !hasSearched ? (
-            <p className="py-10 text-center text-xs text-[#475569]">
-              Ketik nama mata kuliah atau pilih kategori semester lalu klik <strong>Cari</strong>.
-            </p>
+            <div className="flex flex-col items-center justify-center gap-2 py-10 text-center text-xs text-[#475569]">
+              <Search className="h-6 w-6 text-[#8b9dc3]" />
+              <span>Cari mata kuliah atau pilih kategori</span>
+            </div>
           ) : results.length === 0 ? (
             <p className="py-10 text-center text-xs text-[#475569]">
-              Tidak ditemukan mata kuliah yang cocok.
+              Tidak ditemukan.
             </p>
           ) : (
             <>

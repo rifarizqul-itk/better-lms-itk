@@ -6,7 +6,7 @@ Terima kasih sudah tertarik berkontribusi ke **Better LMS ITK**! Baik laporan bu
 
 ## Melaporkan Bug
 
-1. Buka aplikasi → masuk ke menu **Pengaturan (Settings)** → gulir ke **Tentang & Diagnostik** → klik **Salin Info Diagnostik**.
+1. Buka aplikasi → masuk ke menu **Pengaturan** → gulir ke **Tentang & Diagnostik** → klik **Salin Diagnostik**.
    - Info diagnostik ini **aman dibagikan** (tidak mengandung token, password, maupun NIM).
 2. Buka GitHub Issue baru dan sertakan:
    - Langkah reproduksi bug
@@ -46,9 +46,11 @@ cargo check --manifest-path src-tauri/Cargo.toml
    - Jangan pernah menaruh token, password, atau `env.local` di dalam commit atau screenshot PR.
    - Selalu gunakan `docs/moodle-itk-api-research.md` sebagai referensi `wsfunctions` yang aktif di `kuliah.itk.ac.id`.
    - Gunakan komponen `src/components/MoodleHtml.tsx` saat merender konten HTML dari Moodle — jangan memakai `dangerouslySetInnerHTML` langsung tanpa sanitasi.
-4. **Android Safe-Area & Responsivitas Desktop**:
-   - Pertahankan utility `.safe-top` / `.safe-bottom` (dan background solid pada bar menempel bawah) pada header, bottom navigation, halaman penuh, dan modal agar aman dari cutout kamera dan gesture bar Android.
-   - Lebar area konten desktop dikontrol secara terpusat melalui `settings.contentWidth` di `src/App.tsx`.
+4. **Responsivitas Multi-Platform (Desktop & Mobile Tauri v2) & Copywriting UI**:
+   - Gunakan `100dvh` (`h-dvh`), `interactive-widget=resizes-content`, serta isolasi scroll (`overscroll-behavior-y: contain`) agar WebView mobile tidak mengalami *rubber-banding* atau terpotong keyboard virtual.
+   - Seluruh modal wajib menggunakan pola **bottom-sheet di mobile** (`items-end rounded-t-lg max-h-[90dvh] sm:items-center sm:p-4 sm:rounded-lg`) dengan `.safe-top` pada backdrop dan `.safe-bottom` pada panel (bukan `.safe-top` di dalam header modal).
+   - Jaga copywriting UI tetap ringkas dalam Bahasa Indonesia tanpa subjudul tautologis, instruksi pasif, jargon internal (`privatetoken`, `(Auto-Login)`), maupun `modname` mentah Moodle.
+   - Lebar area konten desktop dikontrol melalui `settings.contentWidth` di `src/App.tsx` (disembunyikan di mobile).
 5. **Kualitas Kode (CodeScene)**:
    - Repository menggunakan quality gate `pay_down_tech_debt` di `.codescene/custom-quality-gates.json`. Pecah komponen React atau fungsi besar menjadi sub-komponen/helper kecil agar skor Code Health tetap berada di zona Green/Optimal (`9.0–10.0`).
 

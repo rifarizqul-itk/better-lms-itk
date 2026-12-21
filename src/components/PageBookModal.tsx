@@ -110,7 +110,7 @@ async function fetchPageData(
   const pages = await getCoursePages(session, { courseId });
   const found = pages.find((p) => p.coursemodule === mod.id || p.id === mod.instance);
   if (!found) {
-    return { html: "", error: "Konten halaman tidak ditemukan. Coba buka di Web." };
+    return { html: "", error: "Konten tidak tersedia." };
   }
   return { html: found.content || "", intro: found.intro, pageId: found.id };
 }
@@ -174,7 +174,7 @@ function PageBookFooter({
         className="fb-link inline-flex items-center gap-1.5 text-xs font-bold hover:underline"
       >
         <ExternalLink className="h-3.5 w-3.5" />
-        Buka di Web (Auto-Login)
+        Buka di Web
       </button>
       <button type="button" onClick={onClose} className="fb-silver-btn px-3.5 py-1 text-xs">
         Tutup
@@ -238,7 +238,7 @@ function BookChapterPager({
         className="fb-silver-btn inline-flex items-center gap-1 px-3 py-1.5 text-xs disabled:opacity-40"
       >
         <ChevronLeft className="h-3.5 w-3.5" />
-        Bab Sebelumnya
+        Sebelumnya
       </button>
       <button
         type="button"
@@ -246,7 +246,7 @@ function BookChapterPager({
         onClick={() => onChange(Math.min(total - 1, activeIdx + 1))}
         className="fb-silver-btn inline-flex items-center gap-1 px-3 py-1.5 text-xs disabled:opacity-40"
       >
-        Bab Berikutnya
+        Berikutnya
         <ChevronRight className="h-3.5 w-3.5" />
       </button>
     </div>
@@ -424,7 +424,7 @@ function useBookChapterEffect(spec: {
     let active = true;
     const source = resolveChapterSource(spec.chapters, spec.activeChapterIdx, spec.mod.contents);
     if (!source) {
-      spec.setError("Bab buku tidak tersedia secara offline. Silakan buka di Web.");
+      spec.setError("Bab ini hanya tersedia di Web.");
       spec.setLoading(false);
       return;
     }
@@ -527,7 +527,7 @@ export function PageBookModal({
     <ModalShell
       onClose={onClose}
       backdropClassName="safe-top fixed inset-0 z-50 flex items-end justify-center bg-[#1a253b]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
-      panelClassName="safe-bottom flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-lg border border-[#1d315c] bg-white text-[#1c1e21] shadow-2xl sm:rounded-lg"
+      panelClassName="safe-bottom flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-lg border border-[#1d315c] bg-white text-[#1c1e21] shadow-2xl sm:rounded-lg"
     >
         <PageBookHeader
           isBook={isBook}

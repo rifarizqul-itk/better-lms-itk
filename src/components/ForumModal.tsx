@@ -418,7 +418,7 @@ function ForumDiscussionsList({
   if (discussions.length === 0) {
     return (
       <div className="rounded-md border border-[#d8dfea] bg-white p-8 text-center text-xs text-[#475569]">
-        Belum ada topik diskusi atau pengumuman di forum ini.
+        Belum ada diskusi.
       </div>
     );
   }
@@ -490,7 +490,7 @@ function ForumPostsThread({
   if (posts.length === 0) {
     return (
       <div className="rounded-md border border-[#d8dfea] bg-white p-6 text-center text-xs text-[#475569]">
-        Tidak ada postingan yang dapat ditampilkan.
+        Belum ada postingan.
       </div>
     );
   }
@@ -540,10 +540,10 @@ function ForumModalHeader({
     ? activeDiscussion.subject || activeDiscussion.name
     : modName;
   const subtitle = activeDiscussion
-    ? `${postCount} postingan dalam topik`
+    ? `${postCount} postingan`
     : forumType === "news"
-      ? "Pengumuman Mata Kuliah"
-      : `Forum Diskusi (${discussionCount} topik)`;
+      ? "Pengumuman"
+      : `${discussionCount} topik`;
 
   return (
     <div className="fb-navbar flex items-start justify-between gap-3 px-4 py-3 text-white">
@@ -591,7 +591,7 @@ function ForumModalFooter({
         className="fb-link inline-flex items-center gap-1.5 text-xs font-bold hover:underline"
       >
         <ExternalLink className="h-3.5 w-3.5" />
-        Buka di Web (Auto-Login)
+        Buka di Web
       </button>
       <button type="button" onClick={onClose} className="fb-silver-btn px-3.5 py-1 text-xs">
         Tutup
@@ -766,7 +766,7 @@ export function ForumModal({
     <ModalShell
       onClose={onClose}
       backdropClassName="safe-top fixed inset-0 z-50 flex items-end justify-center bg-[#1a253b]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
-      panelClassName="safe-bottom flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-lg border border-[#1d315c] bg-white text-[#1c1e21] shadow-2xl sm:rounded-lg"
+      panelClassName="safe-bottom flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-lg border border-[#1d315c] bg-white text-[#1c1e21] shadow-2xl sm:rounded-lg"
     >
         <ForumModalHeader
           modName={mod.name}
@@ -803,7 +803,7 @@ export function ForumModal({
                     className="fb-blue-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Buat Diskusi Baru
+                    Topik Baru
                   </button>
                 </div>
               )}

@@ -1,6 +1,12 @@
-# Better LMS ITK
+<p align="center">
+  <img src="docs/assets/betterlms-brand-icon.png" alt="Better LMS ITK — Pocket Book Buddy" width="112" height="112" />
+</p>
 
-Client **native multi-platform** (Windows & Android) yang cepat, ringan, dan bebas *auto-logout* untuk **E-Learning Institut Teknologi Kalimantan (`kuliah.itk.ac.id`)** — dibalut gaya visual **Classic 2010–2011 Skeuomorphic Light** dengan UX LMS yang fokus pada produktivitas mahasiswa.
+<h1 align="center">Better LMS ITK</h1>
+
+<p align="center">
+  Client <strong>native multi-platform</strong> (Windows &amp; Android) yang cepat, ringan, dan bebas <em>auto-logout</em> untuk <strong>E-Learning Institut Teknologi Kalimantan (<code>kuliah.itk.ac.id</code>)</strong> — dibalut gaya visual <strong>Classic 2010–2011 Skeuomorphic Light</strong> dengan maskot orisinal <em>Pocket Book Buddy</em> dan UX LMS yang fokus pada produktivitas mahasiswa.
+</p>
 
 ---
 
@@ -22,11 +28,11 @@ Client **native multi-platform** (Windows & Android) yang cepat, ringan, dan beb
 | **Autentikasi & Multi-Akun** | Login NIM & Password (`/login/token.php`), alur **Google SSO ITK** (`/admin/tool/mobile/launch.php` + callback `betterlms://token=...`), tempel Token/JSON manual, **multi-akun** (tambah/ganti/hapus), serta deteksi `invalidtoken` otomatis dengan banner re-auth non-destruktif. |
 | **Dashboard Modular** | Banner Deadline Urgent, Deadline Mendatang, Ringkasan Progres Semester, Matkul Favorit, Grid Matkul Aktif, dan Quick Links — semua bisa dinyalakan/matikan & diurutkan ulang. |
 | **Mata Kuliah & Katalog** | Filter `Semester Aktif`, `Favorit`, `Lampau`, `Semua` dengan pagination penuh (>60 matkul), pencarian cepat, pengelompokan otomatis per kode semester, serta modal **Cari & Daftar Matkul** (*self-enrollment* dengan *enrolment key*). |
-| **Detail Matkul & Offline** | Section collapsible, render **rich HTML Moodle + gambar internal bertoken**, **activity view logging** (memicu auto-completion), modal native **`mod_folder`** (multi-file), **`mod_page`**, **`mod_book`** (daftar isi & navigasi bab), **`mod_forum`** (baca, buat topik, balas), **`mod_quiz`** (jadwal, skor, riwayat & review attempt), **Peserta & Grup**, **Catatan Matkul**, serta **Batch Download Offline** per matkul/section dengan validasi `timemodified` dan antrean *completion* offline. |
+| **Detail Matkul & Offline** | Section collapsible, render **rich HTML Moodle + gambar internal bertoken**, **activity view logging** (memicu auto-completion), modal native **`mod_folder`** (multi-file), **`mod_page`**, **`mod_book`** (daftar isi & navigasi bab), **`mod_forum`** (baca, buat topik, balas), **`mod_quiz`** (jadwal, skor, riwayat & review attempt), **Peserta & Grup**, serta **Batch Download Offline** per matkul/section dengan validasi `timemodified` dan antrean *completion* offline. |
 | **Tugas (`mod_assign`)** | Baca instruksi, unduh lampiran soal & **file feedback dosen**, **komentar submission**, validasi ukuran/ekstensi/tanggal (`cutoffdate`, `extensionduedate`), info **tugas kelompok (`teamsubmission`)**, dan Submit Tugas Native (`draft` / `final`). |
-| **Modul Khusus ITK** | Modal native untuk **Zoom**, **BigBlueButton** (status ruang, tombol gabung, daftar rekaman), **MS Teams**, **Choice** (voting native), **Journal** (editor refleksi), **Checklist**, dan **CustomCert**. |
-| **Kalender, Pesan, Nilai & Notifikasi** | **Kalender Bulanan Penuh** (termasuk buat/hapus event pribadi), **Direct Messaging** (inbox, thread, cari kontak, kirim pesan + *auto-recovery* bug `force_process_messages()` server ITK), **Nilai** (rekap, bobot, rentang, HTML feedback, filter semester), serta **Notifikasi** (tandai semua dibaca, pagination, render HTML penuh, dan pengingat OS lokal). |
-| **Pengaturan & Hub Pribadi** | **Private Files (100 MB)** & **Lencana (Badges)**, kontrol Dashboard Modular, In-App vs External Browser, Auto-Login, jadwal pengingat, manajemen file offline & cache API, ukuran teks & lebar konten desktop, tes koneksi/token, dan *copy* info diagnostik aman. |
+| **Modul Khusus ITK** | Modal native untuk **Zoom** (jadwal & status via `mod_zoom_get_state` + gabung via Web Auto-Login), **BigBlueButton** (status ruang, tombol gabung, daftar rekaman), **Choice** (voting native), **Journal** (editor refleksi + fallback Web), **Checklist**, dan **CustomCert**, serta fallback Web Auto-Login untuk **Attendance**, **Publication**, **MS Teams**, dan **Google Meet**. |
+| **Kalender, Pesan, Nilai & Notifikasi** | **Kalender Bulanan Penuh** (termasuk buat/hapus event pribadi), **Direct Messaging** (inbox, thread, cari kontak, kirim pesan + *auto-recovery* bug `force_process_messages()` server ITK), **Nilai** (rekap, bobot, rentang, HTML feedback, filter semester, *fallback* `gradereport_user_get_grades_table`, & tautan verifikasi ke web), serta **Notifikasi** (tandai semua dibaca, pagination, render HTML penuh, dan pengingat OS lokal). |
+| **Pengaturan & Hub Pribadi** | **Private Files** (kuota 100 MB) & **Badges**, kontrol Widget Dashboard, In-App vs Browser OS, Auto-Login, jadwal pengingat, manajemen file offline & cache data, ukuran teks & lebar konten desktop, preview token (icon-only + peringatan kerahasiaan), tes koneksi, dan **Salin Diagnostik** aman. |
 
 ---
 
@@ -77,13 +83,14 @@ npm run tauri android build
 - **Password tidak disimpan**: Password hanya dipakai sekali saat menukar token di `/login/token.php`, setelah itu hanya `token` & `privatetoken` yang disimpan di penyimpanan lokal aplikasi.
 - **Auto-Login Cooldown**: Moodle secara bawaan membatasi `tool_mobile_get_autologin_key` menjadi 1× per 6 menit. Jika terkena cooldown, aplikasi otomatis membuka URL target secara normal.
 - **Sanitasi HTML Moodle**: Konten HTML dari deskripsi/label matkul dan instruksi tugas disanitasi di `src/components/MoodleHtml.tsx` memakai `DOMParser` *allowlist* (menghapus `<script>`, `<iframe>`, dan protokol non-`http`/`https`/`mailto`), serta membuka tautan melalui handler `onOpenWeb`.
-- **Info Diagnostik Aman**: Tombol *Salin Info Diagnostik* di halaman Pengaturan tidak pernah menyertakan token, NIM, maupun data pribadi.
+- **Info Diagnostik Aman**: Tombol *Salin Diagnostik* di halaman Pengaturan tidak pernah menyertakan token, NIM, maupun data pribadi.
 
 ---
 
 ## Dokumentasi Tambahan
 
 - [Riset Moodle Web Services API (`kuliah.itk.ac.id`)](docs/moodle-itk-api-research.md)
+- [Log Audit & Perbaikan API Moodle](docs/moodle-api-audit-log.md)
 - [Analisis Gap Fungsional & Status Implementasi](docs/functional-gap-analysis.md)
 - [Arsitektur Aplikasi](docs/architecture.md)
 - [Panduan Kontribusi](CONTRIBUTING.md)

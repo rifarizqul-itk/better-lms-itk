@@ -20,7 +20,7 @@
 | **`typeoflogin`** | `1` (In-app login) | Login username/password di dalam app diizinkan resmi |
 | **Identity Providers** | Google OAuth2 (`auth/oauth2/login.php?id=7`) | Beberapa mahasiswa mungkin terbiasa login via Google SSO; perlu sediakan fallback **Paste Token Manual** (atau OAuth launch flow) |
 | **`downloadfiles` / `uploadfiles`** | `1` / `1` | Download materi & upload tugas native aktif |
-| **`usermaxuploadfilesize`** | `268435456` (**256 MB**) | Batas maksimal upload per file |
+| **`usermaxuploadfilesize`** | `5242880` (**5 MB**) *(sebelumnya 256 MB)* | Batas maksimal upload per file — selalu baca dinamis dari `core_webservice_get_site_info` |
 | **`userquota`** | `104857600` (**100 MB**) | Kuota private files |
 | **`limitconcurrentlogins`** | `0` (unlimited) | Sesi app **tidak** akan menendang sesi browser web user |
 
@@ -42,23 +42,34 @@
 
 2. **Modul Custom / Third-Party yang Terpasang di ITK**
    - **Punya API (bisa ditangani native/sebagian)**:
-     - `mod_bigbluebuttonbn` (10 fn), `mod_msteams` (2 fn), `mod_zoom` (2 fn) — link kelas daring
-     - `mod_h5pactivity` (7 fn), `mod_checklist` (1 fn), `mod_journal` (2 fn), `mod_customcert` (1 fn), `mod_externalcontent` (2 fn)
+     - `mod_bigbluebuttonbn` (10 fn), `mod_zoom` (2 fn: `mod_zoom_get_state` — param `zoomid` memakai `cmid` & hanya mengembalikan metadata jadwal/status tanpa `join_url`, `mod_zoom_grade_item_update`), `mod_msteams` (2 fn — `mod_msteams_get_msteams_by_courses` saat ini error `[invalidresponse]` di server)
+     - `mod_h5pactivity` (7 fn), `mod_checklist` (1 fn), `mod_journal` (2 fn: `mod_journal_get_entry`, `mod_journal_set_text` — bukan `set_entry`), `mod_customcert` (1 fn), `mod_externalcontent` (2 fn)
    - **TIDAK punya `wsfunction` (wajib fallback ke Web Auto-Login)**:
      - `attendance` (`mod_attendance` — presensi/absensi)
      - `publication` (`mod_publication` — folder publikasi mahasiswa)
+     - `googlemeet` (`mod_googlemeet` — tautan kelas Google Meet)
    - **Disarankan fallback Web Auto-Login untuk keamanan/UX**:
-     - `quiz` (`mod_quiz`) — walaupun ada 18 fungsi API, mengerjakan kuis dengan timer/proctoring/beragam tipe soal paling aman tetap di web Moodle via Auto-Login (di app tampilkan info jadwal, status, dan nilai kuis).
+     - `quiz` (`mod_quiz`) — walaupun ada 18 fungsi API, mengerjakan kuis dengan timer/proctoring/beragam tipe soal paling aman tetap di web Moodle via Auto-Login (di app tampilkan info jadwal, status lewat `mod_quiz_get_quiz_access_information`, dan nilai kuis).
 
-3. **Fungsi Nilai yang Benar**
+3. **Fungsi Nilai yang Benar & Bug `[invalidresponse]` Server ITK**
    - `core_grades_get_course_grades` **TIDAK AKTIF** (`False`).
    - Gunakan:
      - `gradereport_overview_get_course_grades` → Rekap nilai akhir seluruh matkul dalam 1 request.
      - `gradereport_user_get_grade_items` (`courseid`, `userid`) → Rincian item nilai & bobot per matkul.
+     - **Bug Server ITK (Terverifikasi Des 2026)**: `gradereport_user_get_grade_items` gagal dengan `[invalidresponse] Invalid response value detected` pada ~31% mata kuliah (11 dari 35 matkul lintas semester `A2425`–`A2627`). Gunakan **`gradereport_user_get_grades_table`** (`courseid`, `userid`) sebagai fallback — membaca tabel `grade_report_user` Moodle yang identik 1-ke-1 dengan halaman web dan berhasil 100% pada matkul tersebut.
 
-4. **Struktur Semester di ITK**
+4. **Struktur Semester & Katalog di ITK**
    - `coursecategory` mengikuti kode semester/tahun ajaran (contoh: `A2425`, `A2526`, `A2627`).
-   - `core_course_get_enrolled_courses_by_timeline_classification` (`classification=inprogress`) secara akurat langsung memfilter hanya mata kuliah semester berjalan (misal 8 matkul aktif dari total 35 matkul terdaftar).
+   - `core_course_get_enrolled_courses_by_timeline_classification` (`classification=inprogress`) secara akurat memfilter mata kuliah semester berjalan (saat jeda/akhir semester ketika `enddate` seluruh matkul telah lewat, `inprogress` akan mengembalikan `0` dan semua matkul masuk ke `past`).
+   - `core_course_search_courses` **tidak** menerima `criterianame="category"` (`[invalidparameter]`); untuk filter kategori katalog gunakan **`core_course_get_courses_by_field`** (`field="category"`, `value="<categoryId>"`).
+
+5. **Bug Miskonfigurasi Server Moodle ITK & Batasan Izin Mahasiswa (Transparansi)**
+   - **Broken Message/Notification Output Processor di `kuliah.itk.ac.id`**:
+     - `core_message_send_messages_to_conversation` & `core_message_send_instant_messages`: melempar PHP Fatal Error `Call to a member function force_process_messages() on null` **setelah** pesan ter-commit ke DB (ditangani *post-commit recovery* di `src/lib/moodleSocial.ts`).
+     - `core_message_get_user_notification_preferences`: melempar PHP Fatal Error `Call to a member function load_data() on null` (akar masalah sama — salah satu *output processor* notifikasi korup/null di `mdl_message_processors`, sementara `core_message_get_user_message_preferences` hanya mengembalikan `email` & `airnotifier`).
+   - **View Logging Tugas**: Nama fungsi resmi di Moodle 4.1 adalah **`mod_assign_view_assign`** (bukan `mod_assign_view_assignment`) dan `mod_assign_view_submission_status`.
+   - **Kalender Bulanan (`core_calendar_get_calendar_monthly_view`)**: Server ITK mengonfigurasi awal minggu hari **Minggu** (`dayno: 0`, `Sun`–`Sat`); UI harus mengikuti urutan `daynames` dari server agar tanggal tidak bergeser 1 hari.
+   - **Catatan Matkul (`core_notes_*`)**: Meskipun `enablenotes = 1` aktif di server, capability `moodle/notes:view` dan `moodle/notes:manage` adalah izin khusus **Dosen/Admin** — akun Mahasiswa selalu ditolak dengan `[nopermissions] (View notes)`. Fitur catatan Moodle tidak tersedia bagi mahasiswa baik di web maupun di app.
 
 ---
 

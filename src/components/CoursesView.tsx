@@ -19,8 +19,8 @@ interface CoursesViewProps {
   onCoursesChanged?: () => void;
 }
 
-const TABS: Array<{ id: FilterTab; label: string }> = [
-  { id: "inprogress", label: "Semester Aktif" },
+const TABS: Array<{ id: FilterTab; label: string; shortLabel?: string }> = [
+  { id: "inprogress", label: "Semester Aktif", shortLabel: "Aktif" },
   { id: "favourites", label: "Favorit" },
   { id: "past", label: "Lampau" },
   { id: "all", label: "Semua" },
@@ -147,7 +147,7 @@ function CourseGroupList({
   if (grouped.length === 0) {
     return (
       <div className="p-10 text-center text-xs text-[#475569]">
-        Tidak ada mata kuliah yang cocok.
+        Tidak ditemukan.
       </div>
     );
   }
@@ -204,7 +204,7 @@ function CoursesSearchBar({
           type="text"
           value={query}
           onChange={(e) => onChangeQuery(e.target.value)}
-          placeholder="Cari mata kuliah atau kode semester..."
+          placeholder="Cari mata kuliah..."
           className="w-full bg-transparent text-xs text-[#1c1e21] placeholder-[#5a677d] outline-none"
         />
       </div>
@@ -214,8 +214,7 @@ function CoursesSearchBar({
         className="fb-blue-btn inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 text-xs"
       >
         <BookPlus className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Cari & Daftar</span>
-        <span className="sm:hidden">Daftar</span>
+        <span>Katalog</span>
       </button>
     </div>
   );
@@ -236,11 +235,18 @@ function CoursesFilterTabs({
           type="button"
           onClick={() => onSelectTab(t.id)}
           className={cn(
-            "fb-silver-btn py-1.5 text-center",
+            "fb-silver-btn truncate px-1.5 py-1.5 text-center",
             tab === t.id && "fb-silver-btn-active"
           )}
         >
-          {t.label}
+          {t.shortLabel ? (
+            <>
+              <span className="sm:hidden">{t.shortLabel}</span>
+              <span className="hidden sm:inline">{t.label}</span>
+            </>
+          ) : (
+            t.label
+          )}
         </button>
       ))}
     </div>

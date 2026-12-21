@@ -124,6 +124,7 @@ jobs:
           NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.0.12077973
         run: |
           npx tauri android init --ci
+          cp -rf src-tauri/icons/android/release/. src-tauri/gen/android/app/src/main/res/
           npx tauri android build --apk --target aarch64 --ci
 
       - name: Sign APK for direct installation

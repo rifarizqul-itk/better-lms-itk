@@ -74,7 +74,7 @@ export async function sendTestNotification(): Promise<boolean> {
 
   sendNotification({
     title: "Better LMS ITK — Tes Notifikasi",
-    body: "Pengingat deadline lokal aktif dan siap menjaga tugasmu tepat waktu!",
+    body: "Notifikasi deadline aktif.",
   });
   return true;
 }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ExternalLink, ShieldCheck } from "lucide-react";
+import { BrandMascot } from "@/components/BrandMascot";
 import { EASE_ORGANIC, SmoothCollapse, SPRING_FLUID } from "@/components/MotionPrimitives";
 import { DEFAULT_BASE_URL, getSiteInfo, moodleLogin } from "@/lib/moodle";
 import type { Session } from "@/lib/types";
@@ -175,7 +176,7 @@ export function LoginView({
 
   return (
     <div
-      className="safe-top safe-bottom flex min-h-screen flex-col items-center justify-center px-4"
+      className="safe-top safe-bottom flex h-dvh flex-col items-center justify-center overflow-y-auto overscroll-y-contain px-4"
       style={{
         background:
           "linear-gradient(180deg, #5c76ab 0%, #3b5998 42%, #294174 100%)",
@@ -188,6 +189,11 @@ export function LoginView({
         className="w-full max-w-sm py-8"
       >
         <div className="mb-6 text-center">
+          <BrandMascot
+            variant="character"
+            className="mx-auto mb-2 h-16 w-16"
+            label="Better LMS ITK"
+          />
           <h1 className="fb-wordmark text-4xl tracking-tight">betterlms</h1>
           <p className="mt-1 text-xs font-medium text-blue-100/90 drop-shadow-xs">
             E-Learning Institut Teknologi Kalimantan

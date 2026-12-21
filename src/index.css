@@ -13,10 +13,23 @@
   body,
   #root {
     height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
     font-family: "Helvetica Neue", Helvetica, "Lucida Grande", Arial, "Segoe UI", sans-serif;
     background-color: #e5eaf1;
     color: #1c1e21;
     -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select,
+  [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   button:not(:disabled),
@@ -489,6 +502,31 @@
   }
 }
 
+.fb-navbar,
+.fb-sidebar,
+.fb-nav-btn,
+.fb-back-btn,
+.fb-silver-btn,
+.fb-blue-btn,
+.fb-header-chip-btn,
+.fb-seg-tab {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Touch ergonomics on mobile WebViews without bloating desktop density */
+@media (pointer: coarse) {
+  .fb-nav-btn,
+  .fb-silver-btn,
+  .fb-blue-btn {
+    min-height: 36px;
+    min-width: 36px;
+  }
+  .fb-seg-tab {
+    min-height: 44px;
+  }
+}
+
 .safe-top {
   padding-top: env(safe-area-inset-top, 0px);
 }
@@ -498,6 +536,8 @@
 }
 
 .safe-bottom-main {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
   padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
 }
 
@@ -600,8 +640,12 @@
   margin: 0.45em 0;
 }
 .moodle-html table {
+  display: block;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border-collapse: collapse;
   width: 100%;
+  max-width: 100%;
   margin: 0.5em 0;
   font-size: 0.95em;
 }

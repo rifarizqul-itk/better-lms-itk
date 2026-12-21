@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Bell, Check, CheckCheck, ChevronDown, ExternalLink } from "lucide-react";
+import { Check, CheckCheck, ChevronDown, ExternalLink } from "lucide-react";
+import { BrandMascot } from "@/components/BrandMascot";
 import { SmoothCollapse, SPRING_SNAPPY } from "@/components/MotionPrimitives";
 import {
   getNotifications,
@@ -179,7 +180,7 @@ function NotificationsHeader({
 }) {
   return (
     <div className="fb-section-header flex items-center justify-between gap-2 px-4 py-2 text-xs">
-      <span>Notifikasi E-Learning ({totalCount})</span>
+      <span>Notifikasi ({totalCount})</span>
       {hasUnread && (
         <button
           type="button"
@@ -188,7 +189,7 @@ function NotificationsHeader({
           className="fb-silver-btn inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] disabled:opacity-50"
         >
           <CheckCheck className="h-3.5 w-3.5 text-[#3b5998]" />
-          {markingAll ? "Menyimpan..." : "Tandai Semua Dibaca"}
+          {markingAll ? "Menyimpan..." : "Tandai dibaca"}
         </button>
       )}
     </div>
@@ -275,8 +276,8 @@ export function NotificationsView({
         </div>
       ) : allNotifications.length === 0 ? (
         <div className="p-10 text-center text-xs text-[#475569]">
-          <Bell className="mx-auto mb-2 h-6 w-6 text-[#8b9dc3]" />
-          Belum ada notifikasi baru.
+          <BrandMascot variant="badge" className="mx-auto mb-2.5 h-12 w-12" />
+          <p>Tidak ada notifikasi.</p>
         </div>
       ) : (
         <>
@@ -302,7 +303,7 @@ export function NotificationsView({
                 onClick={() => void handleLoadMore()}
                 className="fb-silver-btn px-4 py-1.5 text-xs disabled:opacity-50"
               >
-                {loadingMore ? "Memuat..." : "Muat Notifikasi Lebih Lama"}
+                {loadingMore ? "Memuat..." : "Muat lebih lama"}
               </button>
             </div>
           )}

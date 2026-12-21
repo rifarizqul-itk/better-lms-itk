@@ -22,7 +22,7 @@ function CommentsList({
     return <p className="text-xs text-[#475569]">Memuat komentar...</p>;
   }
   if (comments.length === 0) {
-    return <p className="text-xs text-[#475569]">Belum ada komentar pengumpulan.</p>;
+    return <p className="text-xs text-[#475569]">Belum ada komentar.</p>;
   }
 
   return (
@@ -118,7 +118,7 @@ export function AssignmentCommentsSection({
               void handleSend();
             }
           }}
-          placeholder="Tulis catatan atau komentar ke dosen..."
+          placeholder="Tulis komentar..."
           className="flex-1 rounded border border-[#b4bcc8] bg-white px-2.5 py-1.5 text-xs text-[#1c1e21] placeholder-[#5a677d] outline-none focus:border-[#3b5998]"
         />
         <button

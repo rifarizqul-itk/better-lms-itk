@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
-import { Award, ChevronDown } from "lucide-react";
+import { Award, ChevronDown, ExternalLink } from "lucide-react";
 import { SmoothCollapse, SPRING_SNAPPY } from "@/components/MotionPrimitives";
 import { useSmartCache } from "@/hooks/useSmartCache";
 import {
@@ -17,19 +17,31 @@ interface GradesViewProps {
   onOpenWeb?: (url: string) => void;
 }
 
-function buildGradeMetaLabels(item: GradeItem): string[] {
-  const labels: string[] = [];
-  if (item.weightformatted && item.weightformatted !== "-") {
-    labels.push(`Bobot: ${item.weightformatted}`);
-  }
+function formatWeightLabel(item: GradeItem): string | null {
+  if (!item.weightformatted || item.weightformatted === "-") return null;
+  return `Bobot: ${item.weightformatted}`;
+}
+
+function formatRangeLabel(item: GradeItem): string | null {
   if (item.grademin !== undefined && item.grademax !== undefined) {
-    labels.push(`Rentang: ${item.grademin}–${item.grademax}`);
+    return `Rentang: ${item.grademin}–${item.grademax}`;
   }
-  if (typeof item.rank === "number" && item.rank > 0) {
-    const suffix = item.numusers ? `/${item.numusers}` : "";
-    labels.push(`Peringkat: #${item.rank}${suffix}`);
+  if (item.rangeformatted && item.rangeformatted !== "-") {
+    return `Rentang: ${stripHtml(item.rangeformatted)}`;
   }
-  return labels;
+  return null;
+}
+
+function formatRankLabel(item: GradeItem): string | null {
+  if (typeof item.rank !== "number" || item.rank <= 0) return null;
+  const suffix = item.numusers ? `/${item.numusers}` : "";
+  return `Peringkat: #${item.rank}${suffix}`;
+}
+
+function buildGradeMetaLabels(item: GradeItem): string[] {
+  return [formatWeightLabel(item), formatRangeLabel(item), formatRankLabel(item)].filter(
+    (label): label is string => label !== null
+  );
 }
 
 function resolveGradeItemTitle(item: GradeItem): string {
@@ -124,13 +136,128 @@ function SemesterFilterBar({
   );
 }
 
+interface GradeDetailState {
+  loading: boolean;
+  error?: string;
+  items: GradeItem[];
+}
+
+function GradeDetailBody({
+  detail,
+  session,
+  onOpenWeb,
+}: {
+  detail: GradeDetailState;
+  session: Session;
+  onOpenWeb?: (url: string) => void;
+}) {
+  if (detail.loading) {
+    return <p className="text-xs text-[#475569]">Memuat rincian nilai...</p>;
+  }
+  if (detail.error) {
+    return (
+      <div className="space-y-0.5 text-xs">
+        <p className="font-bold text-[#a62424]">Gagal memuat rincian nilai.</p>
+        <p className="text-[11px] text-[#475569]">{detail.error}</p>
+      </div>
+    );
+  }
+  if (detail.items.length === 0) {
+    return <p className="text-xs text-[#475569]">Belum ada item nilai.</p>;
+  }
+  return (
+    <div className="divide-y divide-[#d8dfea] text-xs">
+      {detail.items.map((it) => (
+        <GradeItemRow key={it.id} item={it} session={session} onOpenWeb={onOpenWeb} />
+      ))}
+    </div>
+  );
+}
+
+function GradeDetailContent({
+  detail,
+  courseId,
+  session,
+  onOpenWeb,
+}: {
+  detail: GradeDetailState;
+  courseId: number;
+  session: Session;
+  onOpenWeb?: (url: string) => void;
+}) {
+  const webUrl = `${session.baseUrl}/grade/report/user/index.php?id=${courseId}`;
+
+  return (
+    <div className="fb-caret-box p-3">
+      <GradeDetailBody detail={detail} session={session} onOpenWeb={onOpenWeb} />
+      {onOpenWeb && !detail.loading && (
+        <div className="mt-2.5 flex justify-end border-t border-[#d8dfea] pt-2">
+          <button
+            type="button"
+            onClick={() => onOpenWeb(webUrl)}
+            className="fb-link inline-flex items-center gap-1 text-[11px] font-bold hover:underline"
+          >
+            <ExternalLink className="h-3 w-3" />
+            Buka di Web
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GradeAccordionTrigger({
+  row,
+  course,
+  isOpen,
+  onToggle,
+}: {
+  row: GradeOverviewItem;
+  course?: Course;
+  isOpen: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className="fb-row-interactive flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] border border-[#b4bcc8] bg-gradient-to-b from-[#ffffff] to-[#e4e8ef] text-[#3b5998]">
+          <Award className="h-4 w-4" />
+        </div>
+        <div className="min-w-0">
+          <p className="fb-link truncate text-sm font-bold">
+            {course?.fullname ?? `Course #${row.courseid}`}
+          </p>
+          {course?.coursecategory && (
+            <p className="text-[11px] text-[#475569]">{course.coursecategory}</p>
+          )}
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <span className="rounded border border-[#c3cde0] bg-[#edeff4] px-2.5 py-0.5 text-xs font-bold text-[#3b5998]">
+          {row.grade || "-"}
+        </span>
+        <motion.span
+          animate={{ rotate: isOpen ? 180 : 0 }}
+          transition={SPRING_SNAPPY}
+          className="inline-flex text-[#8b9dc3]"
+        >
+          <ChevronDown className="h-4 w-4" />
+        </motion.span>
+      </div>
+    </button>
+  );
+}
+
 function GradeCourseAccordion({
   session,
   row,
   course,
   isOpen,
-  isLoadingItems,
-  items,
+  detail,
   onToggle,
   onOpenWeb,
 }: {
@@ -138,69 +265,58 @@ function GradeCourseAccordion({
   row: GradeOverviewItem;
   course?: Course;
   isOpen: boolean;
-  isLoadingItems: boolean;
-  items: GradeItem[];
+  detail: GradeDetailState;
   onToggle: () => void;
   onOpenWeb?: (url: string) => void;
 }) {
   return (
     <div>
-      <button
-        type="button"
-        onClick={onToggle}
-        className="fb-row-interactive flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
-      >
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] border border-[#b4bcc8] bg-gradient-to-b from-[#ffffff] to-[#e4e8ef] text-[#3b5998]">
-            <Award className="h-4 w-4" />
-          </div>
-          <div className="min-w-0">
-            <p className="fb-link truncate text-sm font-bold">
-              {course?.fullname ?? `Course #${row.courseid}`}
-            </p>
-            {course?.coursecategory && (
-              <p className="text-[11px] text-[#475569]">{course.coursecategory}</p>
-            )}
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="rounded border border-[#c3cde0] bg-[#edeff4] px-2.5 py-0.5 text-xs font-bold text-[#3b5998]">
-            {row.grade || "-"}
-          </span>
-          <motion.span
-            animate={{ rotate: isOpen ? 180 : 0 }}
-            transition={SPRING_SNAPPY}
-            className="inline-flex text-[#8b9dc3]"
-          >
-            <ChevronDown className="h-4 w-4" />
-          </motion.span>
-        </div>
-      </button>
-
+      <GradeAccordionTrigger row={row} course={course} isOpen={isOpen} onToggle={onToggle} />
       <SmoothCollapse isOpen={isOpen}>
         <div className="bg-[#f5f7fa] px-4 py-3">
-          <div className="fb-caret-box p-3">
-            {isLoadingItems ? (
-              <p className="text-xs text-[#475569]">Memuat rincian nilai...</p>
-            ) : items.length === 0 ? (
-              <p className="text-xs text-[#475569]">Belum ada rincian item nilai.</p>
-            ) : (
-              <div className="divide-y divide-[#d8dfea] text-xs">
-                {items.map((it) => (
-                  <GradeItemRow
-                    key={it.id}
-                    item={it}
-                    session={session}
-                    onOpenWeb={onOpenWeb}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
+          <GradeDetailContent
+            detail={detail}
+            courseId={row.courseid}
+            session={session}
+            onOpenWeb={onOpenWeb}
+          />
         </div>
       </SmoothCollapse>
     </div>
   );
+}
+
+function collectAvailableSemesters(
+  overview: GradeOverviewItem[] | null,
+  courseById: Map<number, Course>
+): string[] {
+  const set = new Set<string>();
+  for (const row of overview ?? []) {
+    const cat = courseById.get(row.courseid)?.coursecategory?.trim();
+    if (cat) set.add(cat);
+  }
+  return Array.from(set).sort((a, b) => b.localeCompare(a));
+}
+
+function filterOverviewBySemester(
+  overview: GradeOverviewItem[] | null,
+  selectedSemester: string,
+  courseById: Map<number, Course>
+): GradeOverviewItem[] {
+  const rows = overview ?? [];
+  if (selectedSemester === "all") return rows;
+  return rows.filter(
+    (r) => (courseById.get(r.courseid)?.coursecategory?.trim() ?? "") === selectedSemester
+  );
+}
+
+function omitCourseKey(
+  map: Record<number, string>,
+  courseId: number
+): Record<number, string> {
+  const next = { ...map };
+  delete next[courseId];
+  return next;
 }
 
 export function GradesView({ session, onOpenWeb }: GradesViewProps) {
@@ -219,6 +335,7 @@ export function GradesView({ session, onOpenWeb }: GradesViewProps) {
   const [selectedSemester, setSelectedSemester] = useState<string>("all");
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [itemsMap, setItemsMap] = useState<Record<number, GradeItem[]>>({});
+  const [errorMap, setErrorMap] = useState<Record<number, string>>({});
   const [loadingCourse, setLoadingCourse] = useState<number | null>(null);
 
   const courseById = useMemo(
@@ -226,22 +343,15 @@ export function GradesView({ session, onOpenWeb }: GradesViewProps) {
     [allCourses]
   );
 
-  const semesters = useMemo(() => {
-    const set = new Set<string>();
-    for (const row of overview ?? []) {
-      const cat = courseById.get(row.courseid)?.coursecategory?.trim();
-      if (cat) set.add(cat);
-    }
-    return Array.from(set).sort((a, b) => b.localeCompare(a));
-  }, [overview, courseById]);
+  const semesters = useMemo(
+    () => collectAvailableSemesters(overview, courseById),
+    [overview, courseById]
+  );
 
-  const filteredOverview = useMemo(() => {
-    const rows = overview ?? [];
-    if (selectedSemester === "all") return rows;
-    return rows.filter(
-      (r) => (courseById.get(r.courseid)?.coursecategory?.trim() ?? "") === selectedSemester
-    );
-  }, [overview, selectedSemester, courseById]);
+  const filteredOverview = useMemo(
+    () => filterOverviewBySemester(overview, selectedSemester, courseById),
+    [overview, selectedSemester, courseById]
+  );
 
   async function toggleExpand(courseId: number) {
     if (expandedId === courseId) {
@@ -252,11 +362,13 @@ export function GradesView({ session, onOpenWeb }: GradesViewProps) {
     if (itemsMap[courseId]) return;
 
     setLoadingCourse(courseId);
+    setErrorMap((prev) => omitCourseKey(prev, courseId));
     try {
       const items = await getCourseGradeItems(session, courseId);
       setItemsMap((prev) => ({ ...prev, [courseId]: items }));
-    } catch {
-      setItemsMap((prev) => ({ ...prev, [courseId]: [] }));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setErrorMap((prev) => ({ ...prev, [courseId]: msg }));
     } finally {
       setLoadingCourse(null);
     }
@@ -265,7 +377,7 @@ export function GradesView({ session, onOpenWeb }: GradesViewProps) {
   return (
     <div className="fb-panel overflow-hidden">
       <div className="fb-section-header px-4 py-2 text-xs">
-        Rekap Nilai Mata Kuliah ({filteredOverview.length})
+        Nilai ({filteredOverview.length})
       </div>
 
       <SemesterFilterBar
@@ -289,8 +401,11 @@ export function GradesView({ session, onOpenWeb }: GradesViewProps) {
               row={row}
               course={courseById.get(row.courseid)}
               isOpen={expandedId === row.courseid}
-              isLoadingItems={loadingCourse === row.courseid}
-              items={itemsMap[row.courseid] ?? []}
+              detail={{
+                loading: loadingCourse === row.courseid,
+                error: errorMap[row.courseid],
+                items: itemsMap[row.courseid] ?? [],
+              }}
               onToggle={() => void toggleExpand(row.courseid)}
               onOpenWeb={onOpenWeb}
             />

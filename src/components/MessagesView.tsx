@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import {
   ArrowLeft,
   Loader2,
+  MessageSquare,
   MessageSquarePlus,
   RefreshCw,
   Search,
@@ -150,7 +151,7 @@ function ContactResultsList({
   if (contacts.length === 0) {
     return (
       <p className="py-6 text-center text-xs text-[#475569]">
-        Tidak ada kontak ditemukan. Coba ketik nama pengguna lalu klik Cari.
+        Kontak tidak ditemukan.
       </p>
     );
   }
@@ -208,9 +209,10 @@ function ContactSearchPanel({
         <button
           type="button"
           onClick={onClose}
-          className="text-[11px] font-bold text-[#3b5998] hover:underline"
+          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#3b5998] hover:underline"
         >
-          Kembali ke Inbox
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Inbox
         </button>
       </div>
 
@@ -279,7 +281,7 @@ function ThreadPane({
   const title = getConversationTitle(conversation, selfId);
 
   return (
-    <div className="flex h-[540px] flex-col bg-white">
+    <div className="flex h-[min(540px,calc(100dvh-12.5rem))] min-h-[340px] flex-col bg-white">
       <ThreadHeader title={title} onBackMobile={onBackMobile} />
       <ThreadMessagesList loadingMessages={loadingMessages} messages={messages} selfId={selfId} />
       <ThreadReplyBar
@@ -558,7 +560,7 @@ export function MessagesView({
   return (
     <div className="fb-panel overflow-hidden">
       <div className="fb-section-header flex items-center justify-between gap-2 px-3.5 py-2 text-xs">
-        <span>Pesan Moodle ({conversations.length})</span>
+        <span>Pesan ({conversations.length})</span>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -582,7 +584,7 @@ export function MessagesView({
       <div className="grid grid-cols-1 divide-y divide-[#d8dfea] md:grid-cols-12 md:divide-x md:divide-y-0">
         <div
           className={cn(
-            "max-h-[540px] divide-y divide-[#d8dfea] overflow-y-auto md:col-span-5",
+            "max-h-[min(540px,calc(100dvh-12.5rem))] divide-y divide-[#d8dfea] overflow-y-auto overscroll-y-contain md:col-span-5",
             selectedConv && "hidden md:block"
           )}
         >
@@ -593,7 +595,7 @@ export function MessagesView({
             </div>
           ) : conversations.length === 0 ? (
             <p className="p-8 text-center text-xs text-[#475569]">
-              Belum ada percakapan. Klik <strong>Pesan Baru</strong> untuk menghubungi dosen atau teman sekelas.
+              Belum ada percakapan.
             </p>
           ) : (
             conversations.map((conv) => (
@@ -622,8 +624,9 @@ export function MessagesView({
               onSendReply={() => void handleSendReply()}
             />
           ) : (
-            <div className="flex h-[540px] items-center justify-center bg-[#f9fafc] p-6 text-center text-xs text-[#475569]">
-              Pilih percakapan di sebelah kiri untuk membaca atau membalas pesan.
+            <div className="flex h-[min(540px,calc(100dvh-12.5rem))] min-h-[340px] flex-col items-center justify-center gap-2 bg-[#f9fafc] p-6 text-center text-xs text-[#475569]">
+              <MessageSquare className="h-6 w-6 text-[#8b9dc3]" />
+              <span>Pilih percakapan</span>
             </div>
           )}
         </div>

@@ -3,18 +3,32 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::OnceLock;
+use std::time::Duration;
 use tauri::Manager;
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
 
 const MOODLE_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BetterLMSITK/0.1 MoodleMobile 4.4.0";
+const HTTP_TIMEOUT_SECS: u64 = 30;
+const POOL_IDLE_TIMEOUT_SECS: u64 = 45;
+const POOL_MAX_IDLE_PER_HOST: usize = 4;
 
-fn build_client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
-        .user_agent(MOODLE_UA)
-        .timeout(std::time::Duration::from_secs(30))
-        .build()
-        .map_err(|e| format!("Failed to build HTTP client: {e}"))
+static HTTP_CLIENT: OnceLock<Result<reqwest::Client, String>> = OnceLock::new();
+
+fn http_client() -> Result<&'static reqwest::Client, String> {
+    HTTP_CLIENT
+        .get_or_init(|| {
+            reqwest::Client::builder()
+                .user_agent(MOODLE_UA)
+                .timeout(Duration::from_secs(HTTP_TIMEOUT_SECS))
+                .pool_idle_timeout(Duration::from_secs(POOL_IDLE_TIMEOUT_SECS))
+                .pool_max_idle_per_host(POOL_MAX_IDLE_PER_HOST)
+                .build()
+                .map_err(|e| format!("Failed to build HTTP client: {e}"))
+        })
+        .as_ref()
+        .map_err(Clone::clone)
 }
 
 fn normalize_base_url(base_url: &str) -> String {
@@ -33,7 +47,7 @@ pub async fn moodle_login(
     username: String,
     password: String,
 ) -> Result<LoginResponse, String> {
-    let client = build_client()?;
+    let client = http_client()?;
     let url = format!("{}/login/token.php", normalize_base_url(&base_url));
 
     let mut form = HashMap::new();
@@ -83,7 +97,7 @@ pub async fn moodle_call(
     wsfunction: String,
     params: HashMap<String, String>,
 ) -> Result<Value, String> {
-    let client = build_client()?;
+    let client = http_client()?;
     let url = format!("{}/webservice/rest/server.php", normalize_base_url(&base_url));
 
     let mut form = params;
@@ -185,7 +199,7 @@ pub async fn moodle_upload_file(
         .await
         .map_err(|e| format!("Gagal membaca file lokal: {e}"))?;
 
-    let client = build_client()?;
+    let client = http_client()?;
     let mut url = Url::parse(&format!("{}/webservice/upload.php", normalize_base_url(&base_url)))
         .map_err(|e| format!("URL upload tidak valid: {e}"))?;
 
@@ -335,7 +349,7 @@ pub async fn moodle_download_file(
         parsed.query_pairs_mut().append_pair("token", &token);
     }
 
-    let client = build_client()?;
+    let client = http_client()?;
     let resp = client
         .get(parsed)
         .send()
@@ -499,7 +513,7 @@ pub async fn moodle_fetch_text(req: FetchTextRequest) -> Result<String, String> 
         parsed.query_pairs_mut().append_pair("token", &req.token);
     }
 
-    let client = build_client()?;
+    let client = http_client()?;
     let resp = client
         .get(parsed)
         .send()

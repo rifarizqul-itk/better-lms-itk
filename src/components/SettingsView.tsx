@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { open } from "@tauri-apps/plugin-dialog";
+import { BrandMascot } from "@/components/BrandMascot";
 import { SPRING_SNAPPY } from "@/components/MotionPrimitives";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   Award,
+  BarChart3,
   BellRing,
+  CalendarDays,
   Check,
   Copy,
   Eye,
@@ -17,11 +21,13 @@ import {
   HardDrive,
   Info,
   LayoutGrid,
+  Link2,
   LogOut,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
   Sliders,
+  Star,
   Trash2,
   UserPlus,
 } from "lucide-react";
@@ -57,32 +63,14 @@ interface SettingsViewProps {
 
 const WIDGET_META: Record<
   DashboardWidgetId,
-  { title: string; desc: string }
+  { title: string; Icon: typeof LayoutGrid }
 > = {
-  urgent: {
-    title: "Banner Deadline Urgent",
-    desc: "Kotak merah prioritas untuk tugas yang jatuh tempo dalam ambang batas urgent.",
-  },
-  upcoming: {
-    title: "Deadline Mendatang",
-    desc: "Daftar agenda & tugas yang akan datang (di luar yang sudah masuk Urgent).",
-  },
-  progress: {
-    title: "Ringkasan Progres Semester",
-    desc: "Bar rata-rata progres semua mata kuliah semester aktif + pintasan cepat.",
-  },
-  pinnedCourses: {
-    title: "Matkul Favorit (Pin)",
-    desc: "Kartu cepat mata kuliah yang kamu beri tanda bintang.",
-  },
-  activeCourses: {
-    title: "Grid Mata Kuliah Aktif",
-    desc: "Grid kartu seluruh mata kuliah semester aktif langsung di Dashboard.",
-  },
-  quickLinks: {
-    title: "Quick Links",
-    desc: "Kumpulan tautan cepat kustom (SIAKAD, Drive, forum, dll.) di Dashboard.",
-  },
+  urgent: { title: "Deadline Urgent", Icon: AlertTriangle },
+  upcoming: { title: "Deadline Mendatang", Icon: CalendarDays },
+  progress: { title: "Progres Semester", Icon: BarChart3 },
+  pinnedCourses: { title: "Matkul Favorit", Icon: Star },
+  activeCourses: { title: "Grid Mata Kuliah", Icon: LayoutGrid },
+  quickLinks: { title: "Quick Links", Icon: Link2 },
 };
 
 const REMINDER_OPTIONS = [48, 24, 6, 3, 1];
@@ -143,7 +131,7 @@ function DashboardWidgetsSection({
       <div className="fb-section-header flex items-center justify-between px-3.5 py-2 text-xs">
         <span className="flex items-center gap-1.5">
           <LayoutGrid className="h-3.5 w-3.5" />
-          Dashboard Modular (Tambah, Hapus &amp; Urutkan Widget)
+          Widget Dashboard
         </span>
         <button
           type="button"
@@ -160,25 +148,23 @@ function DashboardWidgetsSection({
 
       <div className="divide-y divide-[#d8dfea]">
         {settings.dashboardWidgets.map((w, idx) => {
-          const meta = WIDGET_META[w.id];
+          const { title, Icon } = WIDGET_META[w.id];
           return (
             <motion.div
               key={w.id}
               layout="position"
               transition={SPRING_SNAPPY}
-              className="fb-row-interactive flex items-center justify-between gap-3 px-4 py-3"
+              className="fb-row-interactive flex items-center justify-between gap-3 px-4 py-2.5"
             >
-              <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
+              <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
                 <input
                   type="checkbox"
                   checked={w.enabled}
                   onChange={() => toggleWidget(w.id)}
-                  className="mt-0.5 h-4 w-4 accent-[#3b5998]"
+                  className="h-4 w-4 accent-[#3b5998]"
                 />
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-[#1d3566]">{meta.title}</p>
-                  <p className="text-xs text-[#475569]">{meta.desc}</p>
-                </div>
+                <Icon className="h-3.5 w-3.5 shrink-0 text-[#3b5998]" />
+                <span className="truncate text-sm font-bold text-[#1d3566]">{title}</span>
               </label>
 
               <div className="flex shrink-0 items-center gap-1">
@@ -220,19 +206,12 @@ function WebIntegrationSection({
     <section className="fb-panel overflow-hidden">
       <div className="fb-section-header flex items-center gap-1.5 px-3.5 py-2 text-xs">
         <Globe className="h-3.5 w-3.5" />
-        Browser &amp; Integrasi Web E-Learning
+        Integrasi Web
       </div>
 
       <div className="divide-y divide-[#d8dfea]">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div>
-            <p className="text-sm font-bold text-[#1d3566]">
-              Mode Buka Halaman Web (Kuis, Absensi, Link)
-            </p>
-            <p className="text-xs text-[#475569]">
-              Pilih apakah halaman web dibuka di jendela In-App Browser atau browser bawaan OS.
-            </p>
-          </div>
+          <p className="text-sm font-bold text-[#1d3566]">Buka Tautan Web</p>
           <div className="flex gap-1.5">
             <button
               type="button"
@@ -242,7 +221,7 @@ function WebIntegrationSection({
                 settings.webOpenMode === "in-app" && "fb-silver-btn-active"
               )}
             >
-              In-App Browser
+              In-App
             </button>
             <button
               type="button"
@@ -252,19 +231,15 @@ function WebIntegrationSection({
                 settings.webOpenMode === "external" && "fb-silver-btn-active"
               )}
             >
-              External Browser
+              Browser OS
             </button>
           </div>
         </div>
 
         <label className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3">
           <div>
-            <p className="text-sm font-bold text-[#1d3566]">
-              Gunakan Auto-Login Moodle
-            </p>
-            <p className="text-xs text-[#475569]">
-              Masuk otomatis ke web kuliah.itk.ac.id menggunakan privatetoken (cooldown bawaan Moodle 1× per 6 menit).
-            </p>
+            <p className="text-sm font-bold text-[#1d3566]">Auto-Login Web</p>
+            <p className="text-xs text-[#475569]">Batas Moodle 1× per 6 menit</p>
           </div>
           <input
             type="checkbox"
@@ -297,21 +272,30 @@ function NotificationsSection({
 
   return (
     <section className="fb-panel overflow-hidden">
-      <div className="fb-section-header flex items-center gap-1.5 px-3.5 py-2 text-xs">
-        <BellRing className="h-3.5 w-3.5" />
-        Notifikasi &amp; Pengingat Deadline
+      <div className="fb-section-header flex items-center justify-between gap-2 px-3.5 py-2 text-xs">
+        <span className="flex items-center gap-1.5">
+          <BellRing className="h-3.5 w-3.5" />
+          Notifikasi &amp; Pengingat
+        </span>
+        <button
+          type="button"
+          onClick={async () => {
+            const ok = await sendTestNotification();
+            onToast(
+              ok
+                ? "Notifikasi tes dikirim!"
+                : "Izin notifikasi belum diberikan atau tidak didukung di browser."
+            );
+          }}
+          className="fb-header-chip-btn px-2 py-0.5 text-[11px]"
+        >
+          Tes
+        </button>
       </div>
 
       <div className="divide-y divide-[#d8dfea]">
         <label className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3">
-          <div>
-            <p className="text-sm font-bold text-[#1d3566]">
-              Aktifkan Notifikasi OS Lokal
-            </p>
-            <p className="text-xs text-[#475569]">
-              Kirim pengingat otomatis sebelum tugas jatuh tempo tanpa perlu server eksternal.
-            </p>
-          </div>
+          <p className="text-sm font-bold text-[#1d3566]">Notifikasi Deadline</p>
           <input
             type="checkbox"
             checked={settings.notificationsEnabled}
@@ -320,11 +304,8 @@ function NotificationsSection({
           />
         </label>
 
-        <div className="px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <p className="text-sm font-bold text-[#1d3566]">Waktu Pengingat</p>
-          <p className="mb-2 text-xs text-[#475569]">
-            Pilih kapan notifikasi deadline dikirim:
-          </p>
           <div className="flex flex-wrap gap-1.5">
             {REMINDER_OPTIONS.map((hr) => {
               const active = settings.reminderHours.includes(hr);
@@ -347,14 +328,7 @@ function NotificationsSection({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div>
-            <p className="text-sm font-bold text-[#1d3566]">
-              Batas Waktu Status &ldquo;Urgent&rdquo; di Dashboard
-            </p>
-            <p className="text-xs text-[#475569]">
-              Tugas dengan sisa waktu di bawah batas ini masuk ke Banner Merah Urgent.
-            </p>
-          </div>
+          <p className="text-sm font-bold text-[#1d3566]">Ambang Urgent</p>
           <div className="flex gap-1.5">
             {URGENT_OPTIONS.map((hr) => (
               <button
@@ -370,26 +344,6 @@ function NotificationsSection({
               </button>
             ))}
           </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <p className="text-xs text-[#475569]">
-            Pastikan izin notifikasi Windows/Android berjalan dengan benar.
-          </p>
-          <button
-            type="button"
-            onClick={async () => {
-              const ok = await sendTestNotification();
-              onToast(
-                ok
-                  ? "Notifikasi tes dikirim!"
-                  : "Izin notifikasi belum diberikan atau tidak didukung di browser."
-              );
-            }}
-            className="fb-silver-btn shrink-0 px-3 py-1.5"
-          >
-            Kirim Notifikasi Tes
-          </button>
         </div>
       </div>
     </section>
@@ -464,19 +418,12 @@ function StorageSyncSection({
     <section className="fb-panel overflow-hidden">
       <div className="fb-section-header flex items-center gap-1.5 px-3.5 py-2 text-xs">
         <HardDrive className="h-3.5 w-3.5" />
-        Penyimpanan Offline &amp; Sinkronisasi
+        Penyimpanan &amp; Sinkronisasi
       </div>
 
       <div className="divide-y divide-[#d8dfea]">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div>
-            <p className="text-sm font-bold text-[#1d3566]">
-              Interval Auto-Sync Background
-            </p>
-            <p className="text-xs text-[#475569]">
-              Seberapa sering aplikasi menyegarkan deadline &amp; notifikasi otomatis.
-            </p>
-          </div>
+          <p className="text-sm font-bold text-[#1d3566]">Sinkronisasi Otomatis</p>
           <div className="flex flex-wrap gap-1.5">
             {AUTO_SYNC_OPTIONS.map((opt) => (
               <button
@@ -497,9 +444,7 @@ function StorageSyncSection({
         <div className="space-y-2 px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-[#1d3566]">
-                Lokasi Folder Download Default
-              </p>
+              <p className="text-sm font-bold text-[#1d3566]">Folder Unduhan</p>
               <p className="truncate font-mono text-[11px] text-[#475569]">
                 {downloadDirLabel}
               </p>
@@ -511,7 +456,7 @@ function StorageSyncSection({
                 className="fb-silver-btn inline-flex items-center gap-1 px-2.5 py-1.5"
               >
                 <FolderOpen className="h-3.5 w-3.5 text-[#3b5998]" />
-                Pilih Folder...
+                Ubah
               </button>
               {settings.downloadDir?.trim() && (
                 <button
@@ -520,9 +465,11 @@ function StorageSyncSection({
                     patch({ downloadDir: "" });
                     onToast("Lokasi download dikembalikan ke default");
                   }}
-                  className="fb-silver-btn px-2.5 py-1.5"
+                  title="Reset ke folder default"
+                  aria-label="Reset ke folder default"
+                  className="fb-silver-btn p-1.5"
                 >
-                  Reset Default
+                  <RotateCcw className="h-3.5 w-3.5 text-[#3b5998]" />
                 </button>
               )}
             </div>
@@ -534,8 +481,8 @@ function StorageSyncSection({
             <p className="text-sm font-bold text-[#1d3566]">File Materi Offline</p>
             <p className="text-xs text-[#475569]">
               {offlineStats
-                ? `${offlineStats.count} file tersimpan (${formatBytes(offlineStats.total_bytes)})`
-                : "Memeriksa penyimpanan..."}
+                ? `${offlineStats.count} file (${formatBytes(offlineStats.total_bytes)})`
+                : "Memeriksa..."}
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -556,17 +503,15 @@ function StorageSyncSection({
               className="fb-silver-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-red-700"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Hapus File Offline
+              Hapus
             </button>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div>
-            <p className="text-sm font-bold text-[#1d3566]">Cache Data API</p>
-            <p className="text-xs text-[#475569]">
-              Bersihkan cache matkul, materi, dan nilai lokal tanpa keluar dari akun.
-            </p>
+            <p className="text-sm font-bold text-[#1d3566]">Cache Data</p>
+            <p className="text-xs text-[#475569]">Akun tetap login</p>
           </div>
           <button
             type="button"
@@ -574,7 +519,7 @@ function StorageSyncSection({
             onClick={() => void handleClearCache()}
             className="fb-silver-btn px-3 py-1.5"
           >
-            Bersihkan Cache API
+            Bersihkan
           </button>
         </div>
       </div>
@@ -593,19 +538,12 @@ function DisplayBehaviorSection({
     <section className="fb-panel overflow-hidden">
       <div className="fb-section-header flex items-center gap-1.5 px-3.5 py-2 text-xs">
         <Sliders className="h-3.5 w-3.5" />
-        Tampilan &amp; Perilaku LMS
+        Tampilan &amp; Perilaku
       </div>
 
       <div className="divide-y divide-[#d8dfea]">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div>
-            <p className="text-sm font-bold text-[#1d3566]">
-              Tab Default Halaman Mata Kuliah
-            </p>
-            <p className="text-xs text-[#475569]">
-              Tab yang otomatis aktif saat kamu membuka menu Mata Kuliah.
-            </p>
-          </div>
+          <p className="text-sm font-bold text-[#1d3566]">Tab Awal Mata Kuliah</p>
           <div className="flex flex-wrap gap-1.5">
             {COURSES_TAB_OPTIONS.map((t) => (
               <button
@@ -625,12 +563,8 @@ function DisplayBehaviorSection({
 
         <label className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3">
           <div>
-            <p className="text-sm font-bold text-[#1d3566]">
-              Tutup Section Otomatis di Detail Matkul
-            </p>
-            <p className="text-xs text-[#475569]">
-              Saat membuka matkul, semua topik kecuali topik pertama otomatis terlipat agar tidak perlu scroll panjang.
-            </p>
+            <p className="text-sm font-bold text-[#1d3566]">Lipat Topik Otomatis</p>
+            <p className="text-xs text-[#475569]">Sisakan topik pertama terbuka</p>
           </div>
           <input
             type="checkbox"
@@ -643,12 +577,7 @@ function DisplayBehaviorSection({
         </label>
 
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div>
-            <p className="text-sm font-bold text-[#1d3566]">Ukuran Teks Konten</p>
-            <p className="text-xs text-[#475569]">
-              Sesuaikan skala teks agar nyaman dibaca saat belajar lama.
-            </p>
-          </div>
+          <p className="text-sm font-bold text-[#1d3566]">Ukuran Teks</p>
           <div className="flex gap-1.5">
             {FONT_SIZE_OPTIONS.map((sz) => (
               <button
@@ -666,15 +595,8 @@ function DisplayBehaviorSection({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div>
-            <p className="text-sm font-bold text-[#1d3566]">
-              Lebar Area Konten (Desktop)
-            </p>
-            <p className="text-xs text-[#475569]">
-              Atur lebar kolom isi di layar Windows agar pas dengan ukuran monitor.
-            </p>
-          </div>
+        <div className="hidden flex-wrap items-center justify-between gap-3 px-4 py-3 md:flex">
+          <p className="text-sm font-bold text-[#1d3566]">Lebar Konten</p>
           <div className="flex flex-wrap gap-1.5">
             {CONTENT_WIDTH_OPTIONS.map((w) => (
               <button
@@ -715,31 +637,43 @@ function TokenPreviewBar({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#d8dfea] bg-[#edeff4] px-3 py-2">
-      <div className="min-w-0">
-        <span className="text-[11px] font-bold text-[#556075]">Moodle Token: </span>
-        <span className="font-mono text-[11px] text-[#1c1e21]">
-          {showToken ? token : "••••••••••••••••••••••••••••••••"}
-        </span>
+    <div className="space-y-1.5 rounded border border-[#d8dfea] bg-[#edeff4] px-3 py-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0 truncate">
+          <span className="text-[11px] font-bold text-[#556075]">Moodle Token: </span>
+          <span className="font-mono text-[11px] text-[#1c1e21]">
+            {showToken ? token : "••••••••••••••••••••••••••••••••"}
+          </span>
+        </div>
+        <div className="flex shrink-0 gap-1">
+          <button
+            type="button"
+            onClick={() => setShowToken((v) => !v)}
+            title={showToken ? "Sembunyikan token" : "Tampilkan token"}
+            aria-label={showToken ? "Sembunyikan token" : "Tampilkan token"}
+            className="fb-silver-btn p-1.5"
+          >
+            {showToken ? (
+              <EyeOff className="h-3.5 w-3.5 text-[#3b5998]" />
+            ) : (
+              <Eye className="h-3.5 w-3.5 text-[#3b5998]" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleCopyToken()}
+            title="Salin token"
+            aria-label="Salin token"
+            className="fb-silver-btn p-1.5"
+          >
+            <Copy className="h-3.5 w-3.5 text-[#3b5998]" />
+          </button>
+        </div>
       </div>
-      <div className="flex gap-1.5">
-        <button
-          type="button"
-          onClick={() => setShowToken((v) => !v)}
-          className="fb-silver-btn inline-flex items-center gap-1 px-2 py-1 text-[11px]"
-        >
-          {showToken ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-          {showToken ? "Sembunyikan" : "Tampilkan"}
-        </button>
-        <button
-          type="button"
-          onClick={() => void handleCopyToken()}
-          className="fb-silver-btn inline-flex items-center gap-1 px-2 py-1 text-[11px]"
-        >
-          <Copy className="h-3 w-3" />
-          Salin
-        </button>
-      </div>
+      <p className="flex items-center gap-1 text-[11px] font-medium text-[#7a4f00]">
+        <AlertTriangle className="h-3 w-3 shrink-0 text-amber-700" />
+        Rahasia — jangan bagikan token ini ke siapa pun.
+      </p>
     </div>
   );
 }
@@ -876,7 +810,7 @@ function AccountConnectionSection({
             <p className="text-[11px] text-[#475569]">Server &amp; Auto-Login</p>
             <p className="truncate font-bold text-[#1d3566]">{session.baseUrl}</p>
             <p className="text-[#556075]">
-              Auto-Login: {session.privatetoken ? "Aktif (privatetoken tersedia)" : "Tidak tersedia"}
+              Auto-Login: {session.privatetoken ? "Aktif" : "Nonaktif"}
             </p>
           </div>
         </div>
@@ -890,7 +824,7 @@ function AccountConnectionSection({
             className="fb-silver-btn inline-flex items-center gap-1.5 px-2.5 py-1.5"
           >
             <FolderLock className="h-3.5 w-3.5 text-[#3b5998]" />
-            Private Files (100 MB)
+            Private Files
           </button>
           <button
             type="button"
@@ -898,7 +832,7 @@ function AccountConnectionSection({
             className="fb-silver-btn inline-flex items-center gap-1.5 px-2.5 py-1.5"
           >
             <Award className="h-3.5 w-3.5 text-[#3b5998]" />
-            Lencana (Badges)
+            Badges
           </button>
         </div>
 
@@ -946,18 +880,19 @@ function AboutDiagnosticsSection({
         Tentang &amp; Diagnostik
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
-        <div>
-          <p className="font-bold text-[#1d3566]">Better LMS ITK v0.2.0 (Beta)</p>
-          <p className="text-[#475569]">
-            Client native multi-platform (Tauri v2 + React) untuk E-Learning ITK. Koneksi langsung ke kampus tanpa server perantara.
-          </p>
+        <div className="flex items-center gap-2.5">
+          <BrandMascot variant="badge" className="h-9 w-9 shrink-0" label="Better LMS ITK" />
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="font-bold text-[#1d3566]">Better LMS ITK v0.5.0-beta</span>
+            <span className="text-[#475569]">&middot; kuliah.itk.ac.id</span>
+          </div>
         </div>
         <button
           type="button"
           onClick={() => void onCopyDiagnostics()}
           className="fb-silver-btn shrink-0 px-3 py-1.5"
         >
-          Salin Info Diagnostik
+          Salin Diagnostik
         </button>
       </div>
     </section>
@@ -1001,7 +936,7 @@ export function SettingsView({
   async function handleCopyDiagnostics() {
     const diag = {
       app: "better-lms-itk",
-      version: "0.2.0",
+      version: "0.5.0-beta",
       server: session.baseUrl,
       moodleRelease: moodleRelease ?? "4.1+",
       hasPrivateToken: Boolean(session.privatetoken),

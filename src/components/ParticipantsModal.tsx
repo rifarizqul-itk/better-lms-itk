@@ -48,7 +48,7 @@ function QuickMessageBox({
   return (
     <div className="rounded border border-[#8b9dc3] bg-[#edf2fa] p-3">
       <div className="mb-1.5 flex items-center justify-between text-xs font-bold text-[#1a305e]">
-        <span>Kirim Pesan ke {target.fullname}</span>
+        <span>Ke: {target.fullname}</span>
         <button
           type="button"
           onClick={onCancel}
@@ -205,12 +205,12 @@ function ParticipantsFilterBar({
           type="text"
           value={query}
           onChange={(e) => onChangeQuery(e.target.value)}
-          placeholder="Cari nama dosen, teman sekelas, atau nama grup..."
+          placeholder="Cari nama, email, atau grup..."
           className="w-full bg-transparent text-xs text-[#1c1e21] placeholder-[#5a677d] outline-none"
         />
       </div>
 
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
         {filterTabs.map((t) => (
           <button
             key={t.id}
@@ -260,7 +260,7 @@ function ParticipantsListBody({
   if (filtered.length === 0) {
     return (
       <p className="py-8 text-center text-xs text-[#475569]">
-        Tidak ada peserta yang cocok dengan filter saat ini.
+        Tidak ada peserta.
       </p>
     );
   }
@@ -354,10 +354,10 @@ export function ParticipantsModal({
   return (
     <ModalShell
       onClose={onClose}
-      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-5"
-      panelClassName="fb-panel flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden bg-white shadow-xl"
+      backdropClassName="safe-top fixed inset-0 z-50 flex items-end justify-center bg-[#1a253b]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      panelClassName="safe-bottom flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-lg border border-[#1d315c] bg-white text-[#1c1e21] shadow-2xl sm:rounded-lg"
     >
-        <div className="fb-navbar safe-top flex items-center justify-between gap-2 px-4 py-2.5">
+        <div className="fb-navbar flex items-center justify-between gap-2 px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2 text-white">
             <Users className="h-4 w-4 shrink-0" />
             <div className="min-w-0">

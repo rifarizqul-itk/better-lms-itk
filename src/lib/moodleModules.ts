@@ -26,7 +26,7 @@ const VIEW_FN_MAP: Record<ActivityViewTarget["kind"], string> = {
   url: "mod_url_view_url",
   page: "mod_page_view_page",
   folder: "mod_folder_view_folder",
-  assign: "mod_assign_view_assignment",
+  assign: "mod_assign_view_assign",
   book: "mod_book_view_book",
   forum: "mod_forum_view_forum",
   discussion: "mod_forum_view_forum_discussion",
