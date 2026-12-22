@@ -257,3 +257,7 @@ Seluruh 3 fase penutupan gap telah diimplementasikan dengan menjaga standar **Co
    - [x] Perbaikan hasil audit live `kuliah.itk.ac.id` (`docs/moodle-api-audit-log.md`), fallback `gradereport_user_get_grades_table`, label modul berbahasa Indonesia, dan penyelarasan UX mobile/desktop (bottom-sheet modal, safe-area insets, touch ergonomics).
    - [x] Shared pooled `reqwest::Client` berbasis `OnceLock` di `src-tauri/src/moodle.rs` untuk efisiensi TCP/TLS *keep-alive*.
    - [x] Identitas brand orisinal **Pocket Book Buddy** (`BrandMascot.tsx`), paket icon Play Store 512×512, Windows `.ico`, Android Adaptive + Android 13+ Monochrome, serta varian badge `DEV` di CI.
+5. **Rilis `v0.6.0-beta` — *Visual Polish (Edmodo/iHomework), Mobile TopBar Ergonomics & Licensing*** *(Selesai)*
+   - [x] Pembersihan TopBar mobile (`App.tsx`) tanpa judul tengah yang terpotong serta penjajaran simetris tombol aksi (`justify-center`), dan pemindahan tombol `Atur Widget` ke footer tengah di bawah daftar widget (`DashboardView.tsx`).
+   - [x] Peningkatan keterbacaan visual: strip warna vertikal deadline & label modul Bahasa Indonesia (`DashboardView.tsx`), sel aktif *glossy navy* + *dot* agenda berwarna (`CalendarView.tsx`), lencana skor emerald (`GradesView.tsx`), serta chip lampiran file biru muda (`CourseDetailView.tsx`).
+   - [x] Adopsi lisensi *source-available* `LicenseRef-Apache-2.0NA-1.3` (`LICENSE` & `NOTICE`).

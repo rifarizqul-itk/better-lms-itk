@@ -41,7 +41,11 @@ better-lms-itk/
 ├── .github/workflows/
 │   ├── release.yml                  # Build & publish Windows (.exe/.msi) + Android (.apk) pada tag v*
 │   └── android-preview.yml          # Build artifact APK preview side-by-side (branch preview/**)
+├── LICENSE                          # Lisensi proyek (LicenseRef-Apache-2.0NA-1.3)
+├── NOTICE                           # Atribusi hak cipta, provenance lisensi, & trademark notice
 ├── docs/
+│   ├── assets/
+│   │   └── betterlms-brand-icon.png # Ikon brand Pocket Book Buddy untuk README
 │   ├── moodle-itk-api-research.md   # Hasil introspeksi 407 wsfunctions kuliah.itk.ac.id
 │   ├── moodle-api-audit-log.md      # Log audit live API, bug server ITK, & perbaikan skema
 │   ├── functional-gap-analysis.md   # Analisis gap fungsional & status implementasi Fase 1–3
