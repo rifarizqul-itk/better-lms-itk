@@ -70,6 +70,31 @@ function getCourseInitials(fullname: string): string {
   return initials || "MK";
 }
 
+const EVENT_MODULE_LABELS: Record<string, string> = {
+  assign: "Tugas",
+  quiz: "Kuis",
+  forum: "Forum",
+  choice: "Polling",
+  feedback: "Survei",
+  lesson: "Pelajaran",
+  workshop: "Workshop",
+  attendance: "Presensi",
+  bigbluebuttonbn: "Kelas Virtual",
+  zoom: "Zoom",
+};
+
+function formatEventModuleLabel(modulename?: string): string {
+  if (!modulename) return "Tugas";
+  return EVENT_MODULE_LABELS[modulename] ?? modulename;
+}
+
+function getDeadlineAccentClass(timesort: number): string {
+  const diffHours = (timesort - Math.floor(Date.now() / 1000)) / 3600;
+  if (diffHours <= 0) return "bg-gradient-to-b from-[#ef4444] to-[#b52626]";
+  if (diffHours <= 72) return "bg-gradient-to-b from-[#f8ce5e] to-[#d99b26]";
+  return "bg-gradient-to-b from-[#5c76ab] to-[#2d477e]";
+}
+
 function UrgentEventsWidget({
   urgentEvents,
   thresholdHours,
@@ -103,14 +128,20 @@ function UrgentEventsWidget({
         {urgentEvents.map((ev) => (
           <div
             key={ev.id}
-            className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
+            className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5"
           >
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-[#8a1c1c]">{ev.name}</p>
-              <p className="truncate text-xs text-[#734a4a]">
-                {ev.course?.fullname ?? "Mata Kuliah"} &middot;{" "}
-                {formatDateTime(ev.timesort)}
-              </p>
+            <div className="flex min-w-0 flex-1 items-stretch gap-2.5">
+              <span
+                aria-hidden="true"
+                className="w-1.5 shrink-0 rounded-full bg-gradient-to-b from-[#ef4444] to-[#b52626]"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-[#8a1c1c]">{ev.name}</p>
+                <p className="truncate text-xs text-[#734a4a]">
+                  {ev.course?.fullname ?? "Mata Kuliah"} &middot;{" "}
+                  {formatDateTime(ev.timesort)}
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <span className="rounded border border-[#e0a8a8] bg-white px-2 py-0.5 text-[11px] font-bold text-[#b52626]">
@@ -143,31 +174,40 @@ function UpcomingEventRow({
   onOpenWeb: (url: string) => void;
 }) {
   const overdue = ev.timesort < Math.floor(Date.now() / 1000);
+  const accentClass = getDeadlineAccentClass(ev.timesort);
   return (
     <div
       onClick={() => openEventTarget(ev, courses, onOpenCourse, onOpenWeb)}
-      className="fb-row-interactive flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-3"
+      className="fb-row-interactive flex cursor-pointer items-stretch justify-between gap-3 px-3.5 py-3"
     >
-      <div className="min-w-0 flex-1">
-        <p className="fb-link truncate text-sm font-bold hover:underline">
-          {ev.name}
-        </p>
-        <p className="mt-0.5 truncate text-xs text-[#556075]">
-          {ev.course?.fullname ?? "Mata Kuliah"} &middot;{" "}
-          <span className="text-[#475569]">{formatDateTime(ev.timesort)}</span>
-        </p>
-        <div className="mt-2">
-          <span className="fb-caret-box inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-bold">
-            <span className={cn(overdue ? "text-[#b81d1d]" : "fb-link")}>
+      <div className="flex min-w-0 flex-1 items-stretch gap-2.5">
+        <span aria-hidden="true" className={cn("w-1.5 shrink-0 rounded-full", accentClass)} />
+        <div className="min-w-0 flex-1">
+          <p className="fb-link truncate text-sm font-bold hover:underline">
+            {ev.name}
+          </p>
+          <p className="mt-0.5 truncate text-xs text-[#556075]">
+            {ev.course?.fullname ?? "Mata Kuliah"} &middot;{" "}
+            <span className="text-[#475569]">{formatDateTime(ev.timesort)}</span>
+          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span
+              className={cn(
+                "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold",
+                overdue
+                  ? "border-[#e0a8a8] bg-[#fff5f5] text-[#b81d1d]"
+                  : "border-[#cfdcf0] bg-[#edf2fb] text-[#2d477e]"
+              )}
+            >
               {formatRelativeDeadline(ev.timesort)}
             </span>
-            <span className="text-[#475569]">
-              &middot; {ev.modulename || "tugas"}
+            <span className="rounded-full border border-[#d8dfea] bg-[#f4f6fa] px-2 py-0.5 text-[11px] font-medium text-[#475569]">
+              {formatEventModuleLabel(ev.modulename)}
             </span>
-          </span>
+          </div>
         </div>
       </div>
-      <ChevronRight className="fb-chevron-nudge h-4 w-4 shrink-0 text-[#8b9dc3]" />
+      <ChevronRight className="fb-chevron-nudge h-4 w-4 shrink-0 self-center text-[#8b9dc3]" />
     </div>
   );
 }
@@ -474,17 +514,6 @@ export function DashboardView({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-end">
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          className="fb-silver-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px]"
-        >
-          <SlidersHorizontal className="h-3 w-3 text-[#3b5998]" />
-          Atur Widget
-        </button>
-      </div>
-
       {enabledWidgets.length === 0 ? (
         <div className="fb-panel p-8 text-center">
           <p className="text-sm font-bold text-[#1d3566]">
@@ -499,11 +528,23 @@ export function DashboardView({
           </button>
         </div>
       ) : (
-        enabledWidgets.map((w, idx) => (
-          <StaggerItem key={w.id} index={idx}>
-            {widgetRenderers[w.id]()}
-          </StaggerItem>
-        ))
+        <>
+          {enabledWidgets.map((w, idx) => (
+            <StaggerItem key={w.id} index={idx}>
+              {widgetRenderers[w.id]()}
+            </StaggerItem>
+          ))}
+          <div className="flex justify-center pt-1">
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="fb-silver-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px]"
+            >
+              <SlidersHorizontal className="h-3 w-3 text-[#3b5998]" />
+              Atur Widget
+            </button>
+          </div>
+        </>
       )}
     </div>
   );

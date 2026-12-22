@@ -206,6 +206,13 @@ function GradeDetailContent({
   );
 }
 
+function getGradePillClass(grade?: string): string {
+  const hasGrade = Boolean(grade && grade.trim() !== "-");
+  return hasGrade
+    ? "border-[#9ac9ad] bg-[#edf8f1] text-[#166534]"
+    : "border-[#cbd5e1] bg-[#f1f5f9] text-[#475569]";
+}
+
 function GradeAccordionTrigger({
   row,
   course,
@@ -237,7 +244,12 @@ function GradeAccordionTrigger({
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <span className="rounded border border-[#c3cde0] bg-[#edeff4] px-2.5 py-0.5 text-xs font-bold text-[#3b5998]">
+        <span
+          className={cn(
+            "rounded-full border px-2.5 py-0.5 text-xs font-bold",
+            getGradePillClass(row.grade)
+          )}
+        >
           {row.grade || "-"}
         </span>
         <motion.span

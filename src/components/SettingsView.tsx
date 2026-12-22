@@ -883,7 +883,7 @@ function AboutDiagnosticsSection({
         <div className="flex items-center gap-2.5">
           <BrandMascot variant="badge" className="h-9 w-9 shrink-0" label="Better LMS ITK" />
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="font-bold text-[#1d3566]">Better LMS ITK v0.5.0-beta</span>
+            <span className="font-bold text-[#1d3566]">Better LMS ITK v0.6.0-beta</span>
             <span className="text-[#475569]">&middot; kuliah.itk.ac.id</span>
           </div>
         </div>
@@ -936,7 +936,7 @@ export function SettingsView({
   async function handleCopyDiagnostics() {
     const diag = {
       app: "better-lms-itk",
-      version: "0.5.0-beta",
+      version: "0.6.0-beta",
       server: session.baseUrl,
       moodleRelease: moodleRelease ?? "4.1+",
       hasPrivateToken: Boolean(session.privatetoken),

@@ -82,16 +82,6 @@ interface PrimaryNavItem {
   badge?: number;
 }
 
-const MOBILE_TITLES: Record<NavTab, string> = {
-  dashboard: "Dashboard",
-  courses: "Mata Kuliah",
-  calendar: "Kalender",
-  messages: "Pesan",
-  grades: "Nilai",
-  notifications: "Notifikasi",
-  settings: "Pengaturan",
-};
-
 const FONT_SIZE_CLASSES: Record<AppSettings["fontSize"], string> = {
   compact: "text-[13px]",
   normal: "",
@@ -186,7 +176,7 @@ function MobileNotifButton({
       onClick={onClick}
       title="Notifikasi"
       className={cn(
-        "fb-nav-btn relative inline-flex items-center p-1.5 md:hidden",
+        "fb-nav-btn relative inline-flex items-center justify-center p-1.5 md:hidden",
         active && "brightness-125"
       )}
     >
@@ -246,7 +236,7 @@ function TopBarActions({
         onClick={onRefreshAll}
         disabled={isSyncing}
         title={`Terakhir sinkron: ${formatSyncTime(lastSyncedAt)}`}
-        className="fb-nav-btn inline-flex items-center gap-1 px-2.5 py-1.5 disabled:opacity-70"
+        className="fb-nav-btn inline-flex items-center justify-center gap-1 px-2.5 py-1.5 disabled:opacity-70"
       >
         <RefreshCw className={cn("h-3.5 w-3.5", isSyncing && "animate-spin")} />
         <span className="hidden sm:inline">Sinkron</span>
@@ -256,7 +246,7 @@ function TopBarActions({
         type="button"
         onClick={() => onOpenWeb(contextualWebUrl, webMeta.pageTitle)}
         title={webMeta.title}
-        className="fb-nav-btn inline-flex items-center gap-1 px-2.5 py-1.5"
+        className="fb-nav-btn inline-flex items-center justify-center gap-1 px-2.5 py-1.5"
       >
         <ExternalLink className="h-3.5 w-3.5" />
         <span className="hidden sm:inline">{webMeta.label}</span>
@@ -271,7 +261,7 @@ function TopBarActions({
         title="Pengaturan"
         aria-label="Pengaturan"
         className={cn(
-          "fb-nav-btn inline-flex items-center gap-1 px-2 py-1.5 md:hidden",
+          "fb-nav-btn inline-flex items-center justify-center gap-1 px-2 py-1.5 md:hidden",
           settingsActive && "brightness-125"
         )}
       >
@@ -345,21 +335,6 @@ function AppTopBar({
             )}
           </AnimatePresence>
         </div>
-
-        <AnimatePresence mode="wait" initial={false}>
-          {!selectedCourse && nav !== "dashboard" && (
-            <motion.span
-              key={nav}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.16, ease: EASE_ORGANIC }}
-              className="truncate text-sm font-bold text-white drop-shadow-[0_-1px_0_rgba(0,0,0,0.5)] md:hidden"
-            >
-              {MOBILE_TITLES[nav]}
-            </motion.span>
-          )}
-        </AnimatePresence>
 
         <TopBarActions
           nav={nav}

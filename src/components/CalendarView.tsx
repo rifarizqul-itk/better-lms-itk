@@ -278,6 +278,120 @@ function DayEventsList({
   );
 }
 
+function getCalendarCellClass(isSelected: boolean, isToday: boolean): string {
+  if (isSelected) {
+    return "border-[#1d315c] bg-gradient-to-b from-[#5f7ab0] via-[#3b5998] to-[#294174] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]";
+  }
+  if (isToday) {
+    return "border-[#6d84b4] bg-[#edf2fa] font-bold text-[#1a305e] hover:bg-[#e1eaf8]";
+  }
+  return "border-[#e2e7f0] bg-white text-[#1c1e21] hover:border-[#b9c6db] hover:bg-[#f4f7fc]";
+}
+
+function getCalendarDotClass(spec: {
+  isSelected: boolean;
+  eventType: string;
+  idx: number;
+}): string {
+  if (spec.isSelected) {
+    return spec.idx === 0 ? "bg-[#f8ce5e]" : "bg-white/90";
+  }
+  if (spec.eventType === "user") return "bg-[#2e8b57]";
+  return spec.idx === 0 ? "bg-[#3b5998]" : "bg-[#d99b26]";
+}
+
+function CalendarDayDots({
+  events,
+  isSelected,
+}: {
+  events: MonthlyCalendarEvent[];
+  isSelected: boolean;
+}) {
+  if (events.length === 0) return null;
+  const extra = events.length - 3;
+  return (
+    <span className="flex items-center gap-0.5">
+      {events.slice(0, 3).map((ev, idx) => (
+        <span
+          key={ev.id ?? idx}
+          className={cn(
+            "h-1.5 w-1.5 rounded-full",
+            getCalendarDotClass({ isSelected, eventType: ev.eventtype, idx })
+          )}
+        />
+      ))}
+      {extra > 0 && (
+        <span
+          className={cn(
+            "text-[8px] leading-none font-bold",
+            isSelected ? "text-white/90" : "text-[#3b5998]"
+          )}
+        >
+          +{extra}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function CalendarDayButton({
+  cell,
+  isSelected,
+  onSelect,
+}: {
+  cell: CalendarDayCell;
+  isSelected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.94 }}
+      onClick={onSelect}
+      className={cn(
+        "flex h-12 flex-col items-center justify-between rounded border p-1.5 text-xs transition-colors duration-150",
+        getCalendarCellClass(isSelected, cell.istoday)
+      )}
+    >
+      <span>{cell.mday}</span>
+      <CalendarDayDots events={cell.events} isSelected={isSelected} />
+    </motion.button>
+  );
+}
+
+function CalendarMonthGrid({
+  weeks,
+  selectedDay,
+  onSelectDay,
+}: {
+  weeks: CalendarMonthView["weeks"];
+  selectedDay: number;
+  onSelectDay: (day: number) => void;
+}) {
+  return (
+    <div className="space-y-1">
+      {weeks.map((week, wi) => (
+        <div key={wi} className="grid grid-cols-7 gap-1">
+          {week.prepadding.map((p) => (
+            <div key={`pre-${p}`} className="h-12 rounded bg-[#f4f6fa]/60" />
+          ))}
+          {week.days.map((cell) => (
+            <CalendarDayButton
+              key={cell.mday}
+              cell={cell}
+              isSelected={cell.mday === selectedDay}
+              onSelect={() => onSelectDay(cell.mday)}
+            />
+          ))}
+          {week.postpadding.map((p) => (
+            <div key={`post-${p}`} className="h-12 rounded bg-[#f4f6fa]/60" />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function CalendarView({ session, onOpenWeb, onToast }: CalendarViewProps) {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
@@ -446,52 +560,11 @@ export function CalendarView({ session, onOpenWeb, onToast }: CalendarViewProps)
               Memuat...
             </div>
           ) : (
-            <div className="space-y-1">
-              {(monthData?.weeks ?? []).map((week, wi) => (
-                <div key={wi} className="grid grid-cols-7 gap-1">
-                  {week.prepadding.map((p) => (
-                    <div key={`pre-${p}`} className="h-12 rounded bg-[#f4f6fa]/60" />
-                  ))}
-                  {week.days.map((cell) => {
-                    const isSelected = cell.mday === selectedDay;
-                    const count = cell.events.length;
-                    return (
-                      <motion.button
-                        key={cell.mday}
-                        type="button"
-                        whileTap={{ scale: 0.94 }}
-                        onClick={() => setSelectedDay(cell.mday)}
-                        className={cn(
-                          "flex h-12 flex-col items-center justify-between rounded border p-1.5 text-xs transition-colors duration-150",
-                          isSelected
-                            ? "border-[#2f477a] bg-[#3b5998] font-bold text-white shadow-xs"
-                            : cell.istoday
-                              ? "border-[#6d84b4] bg-[#edf2fa] font-bold text-[#1a305e] hover:bg-[#e1eaf8]"
-                              : "border-[#e2e7f0] bg-white text-[#1c1e21] hover:border-[#b9c6db] hover:bg-[#f4f7fc]"
-                        )}
-                      >
-                        <span>{cell.mday}</span>
-                        {count > 0 && (
-                          <span
-                            className={cn(
-                              "rounded-full px-1.5 text-[9px] font-bold",
-                              isSelected
-                                ? "bg-white text-[#3b5998]"
-                                : "bg-[#3b5998] text-white"
-                            )}
-                          >
-                            {count}
-                          </span>
-                        )}
-                      </motion.button>
-                    );
-                  })}
-                  {week.postpadding.map((p) => (
-                    <div key={`post-${p}`} className="h-12 rounded bg-[#f4f6fa]/60" />
-                  ))}
-                </div>
-              ))}
-            </div>
+            <CalendarMonthGrid
+              weeks={monthData?.weeks ?? []}
+              selectedDay={selectedDay}
+              onSelectDay={setSelectedDay}
+            />
           )}
         </div>
       </div>

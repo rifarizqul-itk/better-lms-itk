@@ -507,9 +507,18 @@ function CourseModuleRow({
           <p className="fb-link truncate text-sm font-bold hover:underline">
             {mod.name}
           </p>
-          <p className="text-[11px] text-[#475569]">
-            {getModuleMetaLabel({ mod, isDownloading })}
-          </p>
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+            <span
+              className={cn(
+                "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+                file
+                  ? "border-[#cfdcf0] bg-[#edf2fb] text-[#2d477e]"
+                  : "border-[#d8dfea] bg-[#f4f6fa] text-[#475569]"
+              )}
+            >
+              {getModuleMetaLabel({ mod, isDownloading })}
+            </span>
+          </div>
         </div>
       </button>
 
