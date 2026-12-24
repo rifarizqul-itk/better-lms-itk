@@ -85,7 +85,7 @@ function QuizScheduleGrid({
             key={it.label}
             className="rounded border border-[#d8dfea] bg-[#f7f9fc] px-3 py-2"
           >
-            <p className="text-[10px] font-bold uppercase text-[#475569]">{it.label}</p>
+            <p className="text-[0.625rem] font-bold uppercase text-[#475569]">{it.label}</p>
             <p className="mt-0.5 text-xs font-bold text-[#1c1e21]">{it.value}</p>
           </div>
         ))}
@@ -121,15 +121,15 @@ function QuizAttemptReviewPanel({
             Review Percobaan #{review.attempt?.attempt ?? "-"}
           </p>
           {review.grade !== undefined && review.grade !== null && review.grade !== "" && (
-            <p className="text-[11px] text-[#475569]">Nilai: {review.grade}</p>
+            <p className="text-[0.6875rem] text-[#475569]">Nilai: {review.grade}</p>
           )}
         </div>
         <button
           type="button"
           onClick={onBack}
-          className="fb-silver-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs"
+          className="fb-silver-btn inline-flex shrink-0 items-center justify-center gap-1 px-2.5 py-1 text-xs"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
           Ringkasan
         </button>
       </div>
@@ -145,7 +145,7 @@ function QuizAttemptReviewPanel({
               key={q.slot}
               className="rounded border border-[#d8dfea] bg-white p-3"
             >
-              <div className="mb-2 flex items-center justify-between border-b border-[#eceff5] pb-1.5 text-[11px]">
+              <div className="mb-2 flex items-center justify-between border-b border-[#eceff5] pb-1.5 text-[0.6875rem]">
                 <span className="font-bold text-[#1a305e]">Soal #{q.slot}</span>
                 <span className="text-[#475569]">
                   {[q.status, q.mark !== undefined ? `Skor: ${q.mark}` : null]
@@ -231,13 +231,13 @@ function QuizAttemptRow({
         <p className="font-bold text-[#1c1e21]">
           Percobaan #{att.attempt} · {formatAttemptState(att.state)}
         </p>
-        <p className="text-[11px] text-[#475569]">
+        <p className="text-[0.6875rem] text-[#475569]">
           Mulai: {formatDateTime(att.timestart)}
           {att.timefinish > 0 ? ` · Selesai: ${formatDateTime(att.timefinish)}` : ""}
         </p>
       </div>
       <div className="flex items-center gap-2">
-        <span className="rounded border border-[#d0d8e8] bg-[#f4f6fa] px-2 py-0.5 text-[11px] font-bold text-[#1a305e]">
+        <span className="rounded border border-[#d0d8e8] bg-[#f4f6fa] px-2 py-0.5 text-[0.6875rem] font-bold text-[#1a305e]">
           Skor: {score}
         </span>
         {canReview && att.state === "finished" && (
@@ -245,7 +245,7 @@ function QuizAttemptRow({
             type="button"
             disabled={reviewLoadingId === att.id}
             onClick={() => onOpenReview(att.id)}
-            className="fb-silver-btn inline-flex items-center gap-1 px-2 py-1 text-[11px]"
+            className="fb-silver-btn inline-flex items-center gap-1 px-2 py-1 text-[0.6875rem]"
           >
             {reviewLoadingId === att.id ? (
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -317,10 +317,11 @@ function QuizModalHeader({
       <button
         type="button"
         onClick={onClose}
-        className="rounded p-1 text-white/90 hover:bg-white/15"
+        className="fb-nav-btn inline-flex shrink-0 items-center justify-center p-1"
+        title="Tutup"
         aria-label="Tutup"
       >
-        <X className="h-4 w-4" />
+        <X className="h-3.5 w-3.5 shrink-0" />
       </button>
     </div>
   );

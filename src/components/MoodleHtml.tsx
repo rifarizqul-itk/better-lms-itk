@@ -130,6 +130,36 @@ function createSafeImage(source: Element, ctx: SanitizeContext): Element | null 
   return img;
 }
 
+function isValidTableSpan(val: number): boolean {
+  return Number.isInteger(val) && val > 1 && val <= 50;
+}
+
+function copySafeTableCellAttrs(source: Element, target: Element) {
+  for (const attr of ["colspan", "rowspan"] as const) {
+    const raw = source.getAttribute(attr);
+    const parsed = raw ? Number(raw) : NaN;
+    if (isValidTableSpan(parsed)) {
+      target.setAttribute(attr, String(parsed));
+    }
+  }
+}
+
+function copySafeElementAttrs(
+  tag: string,
+  source: Element,
+  target: Node,
+  ctx: SanitizeContext
+) {
+  if (!(target instanceof Element)) return;
+  if (tag === "a") {
+    copySafeAnchorAttrs(source, target, ctx);
+    return;
+  }
+  if (tag === "td" || tag === "th") {
+    copySafeTableCellAttrs(source, target);
+  }
+}
+
 function createElementContainer(tag: string, ctx: SanitizeContext): Node {
   return ALLOWED_TAGS.has(tag)
     ? ctx.doc.createElement(tag)
@@ -155,9 +185,7 @@ function sanitizeNode(node: Node, ctx: SanitizeContext): Node | null {
   if (tag === "img") return createSafeImage(el, ctx);
 
   const container = createElementContainer(tag, ctx);
-  if (tag === "a" && container instanceof Element) {
-    copySafeAnchorAttrs(el, container, ctx);
-  }
+  copySafeElementAttrs(tag, el, container, ctx);
   appendSanitizedChildren(el, container, ctx);
   return container;
 }

@@ -240,12 +240,15 @@ export interface AppSettings {
   webOpenMode: "in-app" | "external";
   useAutologin: boolean;
   notificationsEnabled: boolean;
+  moodleNotificationsEnabled: boolean;
+  minimizeToTray: boolean;
   reminderHours: number[]; // e.g., [24, 3]
   urgentThresholdHours: number; // default 48
   autoSyncMinutes: number; // 0 = manual, 15, 30, 60
   defaultCoursesTab: "inprogress" | "favourites" | "past" | "all";
   defaultCourseSectionsCollapsed: boolean;
-  fontSize: "compact" | "normal" | "large";
+  uiScale: number; // 75..130 (%)
+  fontSize?: "compact" | "normal" | "large"; // legacy field migrated to uiScale
   contentWidth: ContentWidthMode;
   downloadDir?: string;
   dashboardWidgets: DashboardWidgetConfig[];
@@ -546,6 +549,7 @@ export interface OfflineCompletionAction {
   cmid: number;
   completed: boolean;
   queuedAt: number;
+  attempts?: number;
 }
 
 export interface ZoomState {

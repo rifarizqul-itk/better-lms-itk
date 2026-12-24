@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
   ArrowLeft,
@@ -70,16 +70,16 @@ function ConversationListItem({
           {conv.membercount > 2 && <Users className="h-3.5 w-3.5 shrink-0 text-[#3b5998]" />}
           <p className="truncate text-xs font-bold text-[#1a305e]">{title}</p>
         </div>
-        <p className="mt-0.5 truncate text-[11px] text-[#475569]">{preview}</p>
+        <p className="mt-0.5 truncate text-[0.6875rem] text-[#475569]">{preview}</p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         {lastMsg && (
-          <span className="text-[10px] text-[#475569]">
+          <span className="text-[0.625rem] text-[#475569]">
             {formatDateTime(lastMsg.timecreated)}
           </span>
         )}
         {unread > 0 && (
-          <span className="fb-red-badge flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px]">
+          <span className="fb-red-badge flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.625rem]">
             {unread}
           </span>
         )}
@@ -168,7 +168,7 @@ function ContactResultsList({
           )}
         >
           <span className="font-bold text-[#1c1e21]">{c.fullname}</span>
-          <span className="text-[11px] font-semibold text-[#3b5998]">Pilih</span>
+          <span className="text-[0.6875rem] font-semibold text-[#3b5998]">Pilih</span>
         </button>
       ))}
     </div>
@@ -209,9 +209,9 @@ function ContactSearchPanel({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#3b5998] hover:underline"
+          className="inline-flex shrink-0 items-center gap-1 text-[0.6875rem] font-bold text-[#3b5998] hover:underline"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
           Inbox
         </button>
       </div>
@@ -306,7 +306,7 @@ function ThreadHeader({
       <button
         type="button"
         onClick={onBackMobile}
-        className="fb-silver-btn p-1 md:hidden"
+        className="fb-silver-btn inline-flex items-center justify-center p-1 md:hidden"
         aria-label="Kembali"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
@@ -362,15 +362,13 @@ function MessageBubble({ message, isMine }: { message: ConversationMessage; isMi
     >
       <div
         className={cn(
-          "max-w-[82%] rounded-md border px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap shadow-2xs",
-          isMine
-            ? "border-[#2f477a] bg-[#3b5998] text-white"
-            : "border-[#cfd7e6] bg-white text-[#1c1e21]"
+          "max-w-[82%] px-3.5 py-2 text-xs leading-relaxed whitespace-pre-wrap",
+          isMine ? "fb-chat-bubble-mine" : "fb-chat-bubble-other"
         )}
       >
         {stripHtml(message.text)}
       </div>
-      <span className="mt-0.5 text-[10px] text-[#475569]">
+      <span className="mt-0.5 text-[0.625rem] text-[#475569]">
         {formatDateTime(message.timecreated)}
       </span>
     </motion.div>
@@ -386,6 +384,14 @@ function ThreadMessagesList({
   messages: ConversationMessage[];
   selfId: number;
 }) {
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!loadingMessages && messages.length > 0) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    }
+  }, [loadingMessages, messages.length]);
+
   return (
     <div className="flex-1 space-y-2.5 overflow-y-auto bg-[#f7f9fc] p-3.5">
       {loadingMessages ? (
@@ -396,9 +402,12 @@ function ThreadMessagesList({
       ) : messages.length === 0 ? (
         <p className="py-10 text-center text-xs text-[#475569]">Belum ada pesan.</p>
       ) : (
-        messages.map((m) => (
-          <MessageBubble key={m.id} message={m} isMine={m.useridfrom === selfId} />
-        ))
+        <>
+          {messages.map((m) => (
+            <MessageBubble key={m.id} message={m} isMine={m.useridfrom === selfId} />
+          ))}
+          <div ref={bottomRef} />
+        </>
       )}
     </div>
   );
@@ -565,7 +574,7 @@ export function MessagesView({
           <button
             type="button"
             onClick={() => void handleOpenCompose()}
-            className="fb-blue-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px]"
+            className="fb-blue-btn inline-flex items-center gap-1 px-2.5 py-1 text-[0.6875rem]"
           >
             <MessageSquarePlus className="h-3.5 w-3.5" />
             Pesan Baru
@@ -573,7 +582,7 @@ export function MessagesView({
           <button
             type="button"
             onClick={() => void loadInbox()}
-            className="fb-silver-btn p-1"
+            className="fb-silver-btn inline-flex items-center justify-center p-1"
             title="Muat ulang pesan"
           >
             <RefreshCw className={cn("h-3.5 w-3.5", loadingList && "animate-spin")} />

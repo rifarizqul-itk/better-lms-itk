@@ -75,10 +75,10 @@ function AddQuickLinkForm({
           required
         />
         <div className="flex justify-end gap-1.5">
-          <button type="button" onClick={onCancel} className="fb-silver-btn px-2 py-0.5 text-[11px]">
+          <button type="button" onClick={onCancel} className="fb-silver-btn px-2 py-0.5 text-[0.6875rem]">
             Batal
           </button>
-          <button type="submit" className="fb-blue-btn px-2 py-0.5 text-[11px]">
+          <button type="submit" className="fb-blue-btn px-2 py-0.5 text-[0.6875rem]">
             Simpan
           </button>
         </div>
@@ -122,13 +122,13 @@ function SidebarQuickLinks({
   return (
     <div className="mt-auto border-t border-[#c5cedd] px-2.5 py-3">
       <div className="mb-1.5 flex items-center justify-between px-2">
-        <p className="text-[10px] font-extrabold tracking-wider text-[#5b6b86] uppercase">
+        <p className="text-[0.625rem] font-extrabold tracking-wider text-[#5b6b86] uppercase">
           Quick Links
         </p>
         <button
           type="button"
           onClick={onToggleAdd}
-          className="fb-link inline-flex items-center gap-0.5 text-[11px] font-bold hover:underline"
+          className="fb-link inline-flex items-center gap-0.5 text-[0.6875rem] font-bold hover:underline"
         >
           <Plus className="h-3 w-3" />
           Tambah
@@ -136,7 +136,7 @@ function SidebarQuickLinks({
       </div>
       {formEl}
       {quickLinks.length === 0 ? (
-        <p className="px-2 text-[11px] text-[#475569]">Belum ada tautan.</p>
+        <p className="px-2 text-[0.6875rem] text-[#475569]">Belum ada tautan.</p>
       ) : (
         <div className="space-y-0.5">
           {quickLinks.map((ql) => (
@@ -168,7 +168,7 @@ function CardQuickLinks({
         <button
           type="button"
           onClick={onToggleAdd}
-          className="fb-header-chip-btn inline-flex items-center gap-0.5 px-2 py-0.5 text-[11px]"
+          className="fb-header-chip-btn inline-flex items-center gap-0.5 px-2 py-0.5 text-[0.6875rem]"
         >
           <Plus className="h-3 w-3" />
           Tambah

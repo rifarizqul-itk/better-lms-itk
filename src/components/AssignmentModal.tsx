@@ -30,6 +30,7 @@ import type {
 } from "@/lib/types";
 import {
   cn,
+  escapeHtmlParagraphs,
   formatBytes,
   formatDateTime,
   formatRelativeDeadline,
@@ -119,6 +120,35 @@ function extractFeedbackHtml(status: SubmissionStatus | null): string {
     .join("<hr/>");
 }
 
+function extractExistingOnlineText(status: SubmissionStatus | null): string {
+  const plugins = getActiveSubmission(status)?.plugins ?? [];
+  const onlinePlugin = plugins.find((p) => p.type === "onlinetext");
+  const rawHtml = onlinePlugin?.editorfields?.[0]?.text ?? "";
+  return stripHtml(rawHtml);
+}
+
+const MOODLE_FILETYPE_GROUPS: Record<string, ReadonlyArray<string>> = {
+  document: [".pdf", ".doc", ".docx", ".odt", ".rtf", ".txt", ".epub", ".pages"],
+  spreadsheet: [".xls", ".xlsx", ".ods", ".csv", ".tsv", ".numbers"],
+  presentation: [".ppt", ".pptx", ".odp", ".key"],
+  image: [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".tif", ".tiff", ".heic"],
+  web_image: [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"],
+  archive: [".zip", ".rar", ".7z", ".tar", ".gz", ".tgz", ".bz2"],
+  audio: [".mp3", ".wav", ".ogg", ".m4a", ".flac", ".aac", ".opus"],
+  video: [".mp4", ".webm", ".mkv", ".mov", ".avi", ".m4v", ".ogv"],
+  web_file: [".html", ".htm", ".css", ".js", ".json", ".xml"],
+  sourcecode: [".c", ".cpp", ".h", ".py", ".java", ".js", ".ts", ".tsx", ".go", ".rs", ".php", ".sql"],
+};
+
+function matchesSingleAllowedToken(lowerFilename: string, tok: string): boolean {
+  if (tok.startsWith(".")) return lowerFilename.endsWith(tok);
+  if (tok.includes("/")) return true;
+  const groupExts = MOODLE_FILETYPE_GROUPS[tok];
+  if (groupExts) return groupExts.some((ext) => lowerFilename.endsWith(ext));
+  // Unknown Moodle filetype group name: allow client-side and let Moodle server enforce
+  return true;
+}
+
 function matchesAllowedExtension(params: { filename: string; allowedTypes: string }): boolean {
   const tokens = params.allowedTypes
     .split(/[\s,;]+/)
@@ -127,11 +157,7 @@ function matchesAllowedExtension(params: { filename: string; allowedTypes: strin
   if (tokens.length === 0 || tokens.includes("*")) return true;
 
   const lower = params.filename.toLowerCase();
-  return tokens.some((tok) => {
-    if (tok.startsWith(".")) return lower.endsWith(tok);
-    if (tok.includes("/")) return true;
-    return lower.endsWith(`.${tok}`);
-  });
+  return tokens.some((tok) => matchesSingleAllowedToken(lower, tok));
 }
 
 function checkFileExtensions(params: { paths: string[]; allowedTypes: string }): string | null {
@@ -204,7 +230,7 @@ function AssignmentModalHeader({
         <h2 className="text-sm font-bold text-white drop-shadow-[0_-1px_0_rgba(0,0,0,0.5)]">
           {assignment.name}
         </h2>
-        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-blue-100">
+        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[0.6875rem] text-blue-100">
           {effectiveDue > 0 && (
             <span className="inline-flex items-center gap-1">
               <Clock className="h-3 w-3" />
@@ -212,15 +238,15 @@ function AssignmentModalHeader({
             </span>
           )}
           {assignment.teamsubmission === 1 && (
-            <span className="inline-flex items-center gap-1 rounded bg-white/25 px-1.5 py-0.5 text-[10px] font-bold text-white">
+            <span className="inline-flex items-center gap-1 rounded bg-white/25 px-1.5 py-0.5 text-[0.625rem] font-bold text-white">
               <Users className="h-3 w-3" />
               Tugas Kelompok
             </span>
           )}
         </div>
       </div>
-      <button type="button" onClick={onClose} className="fb-nav-btn p-1" title="Tutup">
-        <X className="h-3.5 w-3.5" />
+      <button type="button" onClick={onClose} className="fb-nav-btn inline-flex shrink-0 items-center justify-center p-1" title="Tutup" aria-label="Tutup">
+        <X className="h-3.5 w-3.5 shrink-0" />
       </button>
     </div>
   );
@@ -249,7 +275,7 @@ function AssignmentScheduleMeta({
   if (rows.length <= 1) return null;
 
   return (
-    <div className="grid grid-cols-1 gap-1.5 rounded-md border border-[#d8dfea] bg-white px-3.5 py-2.5 text-[11px] sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-1.5 rounded-md border border-[#d8dfea] bg-white px-3.5 py-2.5 text-[0.6875rem] sm:grid-cols-2">
       {rows.map((r) => (
         <div key={r.label} className="flex items-center justify-between gap-2 sm:justify-start">
           <span className="font-bold text-[#475569]">{r.label}:</span>
@@ -273,7 +299,7 @@ function FileAttachmentList({
 
   return (
     <div className="mt-3 space-y-1.5">
-      <p className="text-[11px] font-bold text-[#475569]">{title}</p>
+      <p className="text-[0.6875rem] font-bold text-[#475569]">{title}</p>
       {files.map((f, i) => (
         <button
           key={`${f.filename}_${i}`}
@@ -319,7 +345,7 @@ function FeedbackBlock({
 
       {feedbackHtml && (
         <div className="mt-3 rounded border border-[#c5cedd] bg-[#f7f9fc] p-3 text-xs">
-          <p className="mb-1 text-[11px] font-bold text-[#1d3566]">Feedback Dosen:</p>
+          <p className="mb-1 text-[0.6875rem] font-bold text-[#1d3566]">Feedback Dosen:</p>
           <MoodleHtml
             html={feedbackHtml}
             baseUrl={session.baseUrl}
@@ -404,14 +430,14 @@ function SubmissionStatusCard({
   return (
     <div className="rounded-md border border-[#c5cedd] bg-white p-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-extrabold tracking-wide text-[#3b5998] uppercase">
+        <span className="text-[0.6875rem] font-extrabold tracking-wide text-[#3b5998] uppercase">
           Status Pengumpulan
         </span>
         <SubmissionStatusBadge loading={loading} subStatus={subStatus} />
       </div>
 
       {assignment.teamsubmission === 1 && (
-        <p className="mt-2 text-[11px] text-[#475569]">{formatTeamMetaLine(status)}</p>
+        <p className="mt-2 text-[0.6875rem] text-[#475569]">{formatTeamMetaLine(status)}</p>
       )}
 
       <FeedbackBlock
@@ -444,7 +470,7 @@ function FilePickerSection({
   return (
     <div>
       {hasExistingDraftFiles && (
-        <p className="mb-2 rounded border border-[#e6c67c] bg-[#fff8e1] px-2.5 py-1.5 text-[11px] text-[#7a4f00]">
+        <p className="mb-2 rounded border border-[#e6c67c] bg-[#fff8e1] px-2.5 py-1.5 text-[0.6875rem] text-[#7a4f00]">
           File baru menggantikan draft saat ini. Kosongkan jika langsung mengumpulkan draft.
         </p>
       )}
@@ -584,10 +610,10 @@ function SubmissionFormCard({
   return (
     <div className="space-y-3 rounded-md border border-[#c5cedd] bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[11px] font-extrabold tracking-wide text-[#3b5998] uppercase">
+        <h3 className="text-[0.6875rem] font-extrabold tracking-wide text-[#3b5998] uppercase">
           Pengumpulan
         </h3>
-        <span className="text-[11px] font-medium text-[#475569]">
+        <span className="text-[0.6875rem] font-medium text-[#475569]">
           Maks {config.maxFiles} file &middot; {formatBytes(config.maxBytes)}
           {allowedSuffix}
         </span>
@@ -675,7 +701,9 @@ async function performSubmissionUpload(params: {
   if (hasNewPayload) {
     const draftItemId = await uploadSelectedDraftFiles(session, selectedFiles);
     const onlineTextHtml =
-      config.onlineTextEnabled && trimmedText ? `<p>${trimmedText}</p>` : undefined;
+      config.onlineTextEnabled && trimmedText
+        ? escapeHtmlParagraphs(trimmedText)
+        : undefined;
     await saveAssignmentSubmission(session, assignment.id, {
       draftItemId,
       onlineTextHtml,
@@ -706,11 +734,15 @@ export function AssignmentModal({
 
   const config = parseAssignmentConfig(assignment, session);
 
-  async function loadStatus() {
+  async function loadStatus(prefillDraftText = false) {
     setLoading(true);
     try {
       const res = await getSubmissionStatus(session, assignment.id);
       setStatus(res);
+      if (prefillDraftText) {
+        const existingText = extractExistingOnlineText(res);
+        if (existingText) setOnlineText(existingText);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -719,7 +751,7 @@ export function AssignmentModal({
   }
 
   useEffect(() => {
-    void loadStatus();
+    void loadStatus(true);
     void logActivityView(session, { kind: "assign", assignId: assignment.id }).then(() =>
       onViewed?.()
     );

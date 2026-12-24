@@ -86,7 +86,7 @@ function SsoInstructionsBox({ onLaunch }: { onLaunch: () => void }) {
         1. Klik tombol di bawah untuk login Google SSO ITK di browser.
         <br />
         2. Setelah berhasil, salin link callback{" "}
-        <code className="font-mono text-[11px]">betterlms://token=...</code> atau token ke kolom berikut.
+        <code className="font-mono text-[0.6875rem]">betterlms://token=...</code> atau token ke kolom berikut.
       </p>
       <button
         type="button"
@@ -322,7 +322,7 @@ export function LoginView({
           )}
         </form>
 
-        <div className="mt-4 flex items-center justify-between text-[11px] text-blue-100/85">
+        <div className="mt-4 flex items-center justify-between text-[0.6875rem] text-blue-100/85">
           <button
             type="button"
             onClick={() => setShowServer((v) => !v)}

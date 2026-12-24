@@ -1,12 +1,13 @@
 {
   "name": "better-lms-itk",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "SEE LICENSE IN LICENSE",
   "description": "Fast, modern, multi-platform native client for E-Learning ITK (Moodle)",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "sim": "vite --config vite.simulator.config.ts",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri"

@@ -9,8 +9,10 @@ use tauri::Manager;
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
 
-const MOODLE_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BetterLMSITK/0.1 MoodleMobile 4.4.0";
+const MOODLE_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BetterLMSITK/0.7 MoodleMobile 4.4.0";
 const HTTP_TIMEOUT_SECS: u64 = 30;
+const TRANSFER_TIMEOUT_SECS: u64 = 300;
+const CONNECT_TIMEOUT_SECS: u64 = 15;
 const POOL_IDLE_TIMEOUT_SECS: u64 = 45;
 const POOL_MAX_IDLE_PER_HOST: usize = 4;
 
@@ -21,6 +23,7 @@ fn http_client() -> Result<&'static reqwest::Client, String> {
         .get_or_init(|| {
             reqwest::Client::builder()
                 .user_agent(MOODLE_UA)
+                .connect_timeout(Duration::from_secs(CONNECT_TIMEOUT_SECS))
                 .timeout(Duration::from_secs(HTTP_TIMEOUT_SECS))
                 .pool_idle_timeout(Duration::from_secs(POOL_IDLE_TIMEOUT_SECS))
                 .pool_max_idle_per_host(POOL_MAX_IDLE_PER_HOST)
@@ -29,6 +32,19 @@ fn http_client() -> Result<&'static reqwest::Client, String> {
         })
         .as_ref()
         .map_err(Clone::clone)
+}
+
+fn should_attach_token(parsed: &Url, base_url: Option<&str>) -> bool {
+    if parsed.query_pairs().any(|(k, _)| k == "token") {
+        return false;
+    }
+    let Some(base_raw) = base_url.filter(|s| !s.trim().is_empty()) else {
+        return true;
+    };
+    let Ok(base_parsed) = Url::parse(&normalize_base_url(base_raw)) else {
+        return false;
+    };
+    parsed.host_str().zip(base_parsed.host_str()).is_some_and(|(a, b)| a.eq_ignore_ascii_case(b))
 }
 
 fn normalize_base_url(base_url: &str) -> String {
@@ -213,6 +229,7 @@ pub async fn moodle_upload_file(
 
     let resp = client
         .post(url)
+        .timeout(Duration::from_secs(TRANSFER_TIMEOUT_SECS))
         .multipart(form)
         .send()
         .await
@@ -230,19 +247,35 @@ pub async fn moodle_upload_file(
     Ok(json)
 }
 
+const WINDOWS_RESERVED_NAMES: &[&str] = &[
+    "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
+    "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+];
+
+fn is_windows_reserved_name(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or(name);
+    WINDOWS_RESERVED_NAMES
+        .iter()
+        .any(|reserved| reserved.eq_ignore_ascii_case(stem))
+}
+
 fn sanitize_filename(name: &str) -> String {
     let cleaned: String = name
         .chars()
+        .filter(|c| !c.is_control())
         .map(|c| match c {
             '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '_',
             _ => c,
         })
         .collect();
-    if cleaned.trim().is_empty() {
-        "file_download".to_string()
-    } else {
-        cleaned
+    let trimmed = cleaned.trim().trim_end_matches(['.', ' ']);
+    if matches!(trimmed, "" | "." | "..") {
+        return "file_download".to_string();
     }
+    if is_windows_reserved_name(trimmed) {
+        return format!("_{trimmed}");
+    }
+    trimmed.to_string()
 }
 
 fn resolve_downloads_dir(
@@ -328,30 +361,36 @@ pub async fn moodle_check_cached_files_batch(
     Ok(cached)
 }
 
+#[derive(Debug, Deserialize)]
+pub struct DownloadFileRequest {
+    pub file_url: String,
+    pub token: String,
+    pub cache_key: String,
+    pub custom_dir: Option<String>,
+    pub base_url: Option<String>,
+}
+
 #[tauri::command]
 pub async fn moodle_download_file(
     app: tauri::AppHandle,
-    file_url: String,
-    token: String,
-    cache_key: String,
-    custom_dir: Option<String>,
+    req: DownloadFileRequest,
 ) -> Result<String, String> {
-    let dir = resolve_downloads_dir(&app, custom_dir)?;
+    let dir = resolve_downloads_dir(&app, req.custom_dir)?;
     tokio::fs::create_dir_all(&dir)
         .await
         .map_err(|e| format!("Gagal membuat folder tujuan download: {e}"))?;
 
-    let dest = dir.join(sanitize_filename(&cache_key));
+    let dest = dir.join(sanitize_filename(&req.cache_key));
 
-    let mut parsed = Url::parse(&file_url).map_err(|e| format!("URL file tidak valid: {e}"))?;
-    let has_token = parsed.query_pairs().any(|(k, _)| k == "token");
-    if !has_token {
-        parsed.query_pairs_mut().append_pair("token", &token);
+    let mut parsed = Url::parse(&req.file_url).map_err(|e| format!("URL file tidak valid: {e}"))?;
+    if should_attach_token(&parsed, req.base_url.as_deref()) {
+        parsed.query_pairs_mut().append_pair("token", &req.token);
     }
 
     let client = http_client()?;
     let resp = client
         .get(parsed)
+        .timeout(Duration::from_secs(TRANSFER_TIMEOUT_SECS))
         .send()
         .await
         .map_err(|e| format!("Gagal mengunduh file: {e}"))?;
@@ -470,7 +509,7 @@ pub async fn open_in_app_browser(
     #[cfg(desktop)]
     {
         let parsed = Url::parse(&url).map_err(|e| format!("URL tidak valid: {e}"))?;
-        let win_title = title.unwrap_or_else(|| "E-Learning ITK — Browser".to_string());
+        let win_title = title.unwrap_or_else(|| "E-Learning ITK - Browser".to_string());
 
         if let Some(existing) = app.get_webview_window("in-app-browser") {
             let _ = existing.set_title(&win_title);
@@ -503,13 +542,13 @@ pub async fn open_in_app_browser(
 pub struct FetchTextRequest {
     pub file_url: String,
     pub token: String,
+    pub base_url: Option<String>,
 }
 
 #[tauri::command]
 pub async fn moodle_fetch_text(req: FetchTextRequest) -> Result<String, String> {
     let mut parsed = Url::parse(&req.file_url).map_err(|e| format!("URL tidak valid: {e}"))?;
-    let has_token = parsed.query_pairs().any(|(k, _)| k == "token");
-    if !has_token {
+    if should_attach_token(&parsed, req.base_url.as_deref()) {
         parsed.query_pairs_mut().append_pair("token", &req.token);
     }
 

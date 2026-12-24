@@ -4,8 +4,8 @@ import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Unified Motion Tokens — Better LMS ITK
- * Personality: Fluid & Expressive (200–300ms) over Classic 2010–2011 Light Skeuomorphic UI.
+ * Unified Motion Tokens - Better LMS ITK
+ * Personality: Fluid & Expressive (200-300ms) over Classic 2010-2011 Light Skeuomorphic UI.
  * Performance: GPU-composited transform & opacity only; zero layout shift.
  */
 export const EASE_ORGANIC: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -178,7 +178,7 @@ export function AnimatedProgressBar({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-full border border-[#b4bcc8] bg-[#e5eaf1]",
+        "fb-progress-track overflow-hidden rounded-full",
         trackClassName
       )}
     >
@@ -188,7 +188,7 @@ export function AnimatedProgressBar({
         transition={{ duration: 0.45, ease: EASE_ORGANIC }}
         style={{ transformOrigin: "left center" }}
         className={cn(
-          "h-full w-full bg-gradient-to-b from-[#6f87b7] to-[#3b5998]",
+          "fb-progress-fill h-full w-full rounded-full",
           fillClassName
         )}
       />

@@ -66,13 +66,13 @@ function ZoomBody({
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2 text-xs">
         <div className="rounded border border-[#d8dfea] bg-[#f7f9fc] p-2.5">
-          <p className="text-[10px] font-bold uppercase text-[#475569]">Jadwal Mulai</p>
+          <p className="text-[0.625rem] font-bold uppercase text-[#475569]">Jadwal Mulai</p>
           <p className="mt-0.5 font-bold text-[#1c1e21]">
             {zoom.start_time ? formatDateTime(zoom.start_time) : "Sesuai jadwal kelas"}
           </p>
         </div>
         <div className="rounded border border-[#d8dfea] bg-[#f7f9fc] p-2.5">
-          <p className="text-[10px] font-bold uppercase text-[#475569]">Durasi</p>
+          <p className="text-[0.625rem] font-bold uppercase text-[#475569]">Durasi</p>
           <p className="mt-0.5 font-bold text-[#1c1e21]">
             {zoom.duration ? `${Math.round(zoom.duration / 60)} menit` : "-"}
           </p>
@@ -84,7 +84,7 @@ function ZoomBody({
           Status: <strong>{statusLabel}</strong>
         </span>
         {typeof zoom.haspassword === "boolean" && (
-          <span className="text-[11px] text-[#475569]">
+          <span className="text-[0.6875rem] text-[#475569]">
             Passcode: <strong>{zoom.haspassword ? "Diperlukan" : "Tidak"}</strong>
           </span>
         )}
@@ -125,13 +125,13 @@ function BbbRecordingRow({
     <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
       <div className="min-w-0">
         <p className="truncate font-bold text-[#1c1e21]">{rec.name}</p>
-        {rec.date && <p className="text-[11px] text-[#475569]">{rec.date}</p>}
+        {rec.date && <p className="text-[0.6875rem] text-[#475569]">{rec.date}</p>}
       </div>
       {link && (
         <button
           type="button"
           onClick={() => onOpenWeb(link)}
-          className="fb-silver-btn inline-flex shrink-0 items-center gap-1 px-2.5 py-1 text-[11px]"
+          className="fb-silver-btn inline-flex shrink-0 items-center gap-1 px-2.5 py-1 text-[0.6875rem]"
         >
           <PlayCircle className="h-3.5 w-3.5 text-[#3b5998]" />
           Tonton
@@ -172,11 +172,11 @@ function BbbStatusCard({ info }: { info: BbbMeetingInfo | null }) {
           Status Ruang: {isRunning ? "Sedang Berlangsung" : "Belum Dimulai / Tutup"}
         </p>
         {info?.statusmessage && (
-          <p className="text-[11px] text-[#475569]">{info.statusmessage}</p>
+          <p className="text-[0.6875rem] text-[#475569]">{info.statusmessage}</p>
         )}
       </div>
       {typeof info?.participantcount === "number" && (
-        <span className="rounded border border-[#96a9c9] bg-white px-2 py-0.5 text-[11px] font-bold text-[#1a305e]">
+        <span className="rounded border border-[#96a9c9] bg-white px-2 py-0.5 text-[0.6875rem] font-bold text-[#1a305e]">
           {info.participantcount} peserta
         </span>
       )}
@@ -280,7 +280,7 @@ function ChoiceBody({
                 <span className="font-medium text-[#1c1e21]">{opt.text}</span>
               </span>
               {typeof opt.countanswers === "number" && (
-                <span className="text-[11px] text-[#475569]">{opt.countanswers} suara</span>
+                <span className="text-[0.6875rem] text-[#475569]">{opt.countanswers} suara</span>
               )}
             </label>
           );
@@ -327,7 +327,7 @@ function JournalBody({
     return (
       <div className="space-y-2.5 rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
         <p className="font-bold">Jurnal tidak dapat dimuat langsung.</p>
-        <p className="text-[11px]">{error}</p>
+        <p className="text-[0.6875rem]">{error}</p>
         <button
           type="button"
           onClick={() => onOpenWeb(fallbackUrl)}
@@ -577,16 +577,17 @@ export function ItkActivityModal({
             <Icon className="h-4 w-4 shrink-0" />
             <div className="min-w-0">
               <h2 className="truncate text-sm font-bold">{mod.name}</h2>
-              <p className="text-[10px] text-white/80">{label}</p>
+              <p className="text-[0.625rem] text-white/80">{label}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-white/90 hover:bg-white/15"
+            className="fb-nav-btn inline-flex shrink-0 items-center justify-center p-1"
+            title="Tutup"
             aria-label="Tutup"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5 shrink-0" />
           </button>
         </div>
 

@@ -24,7 +24,7 @@ function formatWeightLabel(item: GradeItem): string | null {
 
 function formatRangeLabel(item: GradeItem): string | null {
   if (item.grademin !== undefined && item.grademax !== undefined) {
-    return `Rentang: ${item.grademin}–${item.grademax}`;
+    return `Rentang: ${item.grademin}-${item.grademax}`;
   }
   if (item.rangeformatted && item.rangeformatted !== "-") {
     return `Rentang: ${stripHtml(item.rangeformatted)}`;
@@ -72,7 +72,7 @@ function GradeItemRow({
             {resolveGradeItemTitle(item)}
           </p>
           {metaLabels.length > 0 && (
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-[#475569]">
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.6875rem] text-[#475569]">
               {metaLabels.map((label) => (
                 <span key={label}>{label}</span>
               ))}
@@ -90,7 +90,7 @@ function GradeItemRow({
       </div>
 
       {hasFeedback && item.feedback && (
-        <div className="mt-1.5 rounded border border-[#d8dfea] bg-white px-2.5 py-1.5 text-[11px]">
+        <div className="mt-1.5 rounded border border-[#d8dfea] bg-white px-2.5 py-1.5 text-[0.6875rem]">
           <MoodleHtml
             html={item.feedback}
             baseUrl={session.baseUrl}
@@ -123,7 +123,7 @@ function SemesterFilterBar({
           type="button"
           onClick={() => onSelect(sem)}
           className={cn(
-            "rounded border px-2.5 py-1 text-[11px] font-bold transition",
+            "rounded border px-2.5 py-1 text-[0.6875rem] font-bold transition",
             selected === sem
               ? "border-[#29447e] bg-[#3b5998] text-white"
               : "border-[#b4bcc8] bg-white text-[#1d3566] hover:bg-[#edeff4]"
@@ -158,7 +158,7 @@ function GradeDetailBody({
     return (
       <div className="space-y-0.5 text-xs">
         <p className="font-bold text-[#a62424]">Gagal memuat rincian nilai.</p>
-        <p className="text-[11px] text-[#475569]">{detail.error}</p>
+        <p className="text-[0.6875rem] text-[#475569]">{detail.error}</p>
       </div>
     );
   }
@@ -195,7 +195,7 @@ function GradeDetailContent({
           <button
             type="button"
             onClick={() => onOpenWeb(webUrl)}
-            className="fb-link inline-flex items-center gap-1 text-[11px] font-bold hover:underline"
+            className="fb-link inline-flex items-center gap-1 text-[0.6875rem] font-bold hover:underline"
           >
             <ExternalLink className="h-3 w-3" />
             Buka di Web
@@ -239,7 +239,7 @@ function GradeAccordionTrigger({
             {course?.fullname ?? `Course #${row.courseid}`}
           </p>
           {course?.coursecategory && (
-            <p className="text-[11px] text-[#475569]">{course.coursecategory}</p>
+            <p className="text-[0.6875rem] text-[#475569]">{course.coursecategory}</p>
           )}
         </div>
       </div>

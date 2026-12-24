@@ -147,11 +147,11 @@ function PageBookHeader({
           <h2 className="truncate text-sm font-bold text-white drop-shadow-[0_-1px_0_rgba(0,0,0,0.5)]">
             {title}
           </h2>
-          <p className="text-[11px] text-blue-100">{subtitle}</p>
+          <p className="text-[0.6875rem] text-blue-100">{subtitle}</p>
         </div>
       </div>
-      <button type="button" onClick={onClose} className="fb-nav-btn p-1" title="Tutup">
-        <X className="h-3.5 w-3.5" />
+      <button type="button" onClick={onClose} className="fb-nav-btn inline-flex shrink-0 items-center justify-center p-1" title="Tutup" aria-label="Tutup">
+        <X className="h-3.5 w-3.5 shrink-0" />
       </button>
     </div>
   );
@@ -195,7 +195,7 @@ function BookTocBar({
   if (chapters.length <= 1) return null;
   return (
     <div className="rounded-md border border-[#c5cedd] bg-white p-2.5">
-      <p className="mb-1.5 text-[10px] font-extrabold tracking-wide text-[#3b5998] uppercase">
+      <p className="mb-1.5 text-[0.625rem] font-extrabold tracking-wide text-[#3b5998] uppercase">
         Daftar Isi
       </p>
       <div className="flex flex-wrap gap-1.5">
@@ -255,12 +255,14 @@ function BookChapterPager({
 
 function PageBookContentBox({
   session,
+  contentBaseUrl,
   loading,
   error,
   htmlContent,
   onOpenWeb,
 }: {
   session: Session;
+  contentBaseUrl?: string;
   loading: boolean;
   error: string | null;
   htmlContent: string;
@@ -288,7 +290,7 @@ function PageBookContentBox({
   return (
     <MoodleHtml
       html={htmlContent}
-      baseUrl={session.baseUrl}
+      baseUrl={contentBaseUrl || session.baseUrl}
       token={session.token}
       onOpenWeb={onOpenWeb}
     />
@@ -520,6 +522,11 @@ export function PageBookModal({
     onViewed,
   });
 
+  const activeChapterSource = useMemo(
+    () => (isBook ? resolveChapterSource(chapters, activeChapterIdx, mod.contents) : null),
+    [isBook, chapters, activeChapterIdx, mod.contents]
+  );
+
   const fallbackWebUrl =
     mod.url || `${session.baseUrl}/mod/${mod.modname}/view.php?id=${mod.id}`;
 
@@ -550,6 +557,7 @@ export function PageBookModal({
           <div className="rounded-md border border-[#c5cedd] bg-white p-4 text-xs sm:text-sm">
             <PageBookContentBox
               session={session}
+              contentBaseUrl={activeChapterSource?.fileUrl}
               loading={loading}
               error={error}
               htmlContent={htmlContent}

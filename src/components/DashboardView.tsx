@@ -121,7 +121,7 @@ function UrgentEventsWidget({
       >
         <AlertTriangle className="h-4 w-4 shrink-0" />
         <span>
-          Deadline Urgent (&lt; {thresholdHours} Jam) &mdash; {urgentEvents.length} Tugas
+          Deadline Urgent (&lt; {thresholdHours} Jam) ({urgentEvents.length} Tugas)
         </span>
       </div>
       <div className="divide-y divide-[#f0d0d0]">
@@ -130,7 +130,7 @@ function UrgentEventsWidget({
             key={ev.id}
             className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5"
           >
-            <div className="flex min-w-0 flex-1 items-stretch gap-2.5">
+            <div className="flex min-w-[180px] flex-1 items-stretch gap-2.5">
               <span
                 aria-hidden="true"
                 className="w-1.5 shrink-0 rounded-full bg-gradient-to-b from-[#ef4444] to-[#b52626]"
@@ -144,7 +144,7 @@ function UrgentEventsWidget({
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="rounded border border-[#e0a8a8] bg-white px-2 py-0.5 text-[11px] font-bold text-[#b52626]">
+              <span className="rounded border border-[#e0a8a8] bg-white px-2 py-0.5 text-[0.6875rem] font-bold text-[#b52626]">
                 {formatRelativeDeadline(ev.timesort)}
               </span>
               <button
@@ -193,7 +193,7 @@ function UpcomingEventRow({
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <span
               className={cn(
-                "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold",
+                "inline-flex items-center rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold",
                 overdue
                   ? "border-[#e0a8a8] bg-[#fff5f5] text-[#b81d1d]"
                   : "border-[#cfdcf0] bg-[#edf2fb] text-[#2d477e]"
@@ -201,7 +201,7 @@ function UpcomingEventRow({
             >
               {formatRelativeDeadline(ev.timesort)}
             </span>
-            <span className="rounded-full border border-[#d8dfea] bg-[#f4f6fa] px-2 py-0.5 text-[11px] font-medium text-[#475569]">
+            <span className="rounded-full border border-[#d8dfea] bg-[#f4f6fa] px-2 py-0.5 text-[0.6875rem] font-medium text-[#475569]">
               {formatEventModuleLabel(ev.modulename)}
             </span>
           </div>
@@ -287,7 +287,7 @@ function SemesterProgressWidget({
         <button
           type="button"
           onClick={onGoToCourses}
-          className="fb-header-chip-btn inline-flex items-center gap-0.5 px-2 py-0.5 text-[11px]"
+          className="fb-header-chip-btn inline-flex items-center gap-0.5 px-2 py-0.5 text-[0.6875rem]"
         >
           Semua Matkul ({courseCount})
           <ChevronRight className="h-3.5 w-3.5" />
@@ -326,7 +326,7 @@ function PinnedCoursesWidget({
             <button
               type="button"
               onClick={onGoToCourses}
-              className="fb-silver-btn shrink-0 px-2.5 py-1 text-[11px]"
+              className="fb-silver-btn shrink-0 px-2.5 py-1 text-[0.6875rem]"
             >
               Pilih Matkul
             </button>
@@ -376,10 +376,10 @@ function ActiveCoursesWidget({
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] border border-[#2f477a] bg-gradient-to-b from-[#6d84b4] to-[#3b5998] text-[10px] font-extrabold text-white">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] border border-[#2f477a] bg-gradient-to-b from-[#6d84b4] to-[#3b5998] text-[0.625rem] font-extrabold text-white">
                     {getCourseInitials(course.fullname)}
                   </div>
-                  <span className="rounded border border-[#d0d8e8] bg-[#edeff4] px-1.5 py-0.5 text-[10px] font-bold text-[#3b5998]">
+                  <span className="rounded border border-[#d0d8e8] bg-[#edeff4] px-1.5 py-0.5 text-[0.625rem] font-bold text-[#3b5998]">
                     {course.coursecategory || course.shortname}
                   </span>
                 </div>
@@ -538,7 +538,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="fb-silver-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px]"
+              className="fb-silver-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.6875rem]"
             >
               <SlidersHorizontal className="h-3 w-3 text-[#3b5998]" />
               Atur Widget

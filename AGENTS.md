@@ -7,7 +7,7 @@ description: Guardrails, UX/UI invariants, and Tauri v2 + Moodle ITK technical r
 ## 1. UX & Workflow Guardrails
 - **Confirm before broad UI/UX redesigns**: When the user shares visual references or asks whether something is possible, separate **visual styling** from **LMS Information Architecture (UX)** and align on the plan before modifying code.
 - **Avoid UI redundancy**: Keep a single clear home for each feature (e.g., Dashboard is modular & action-focused; full course catalog lives in `CoursesView`; Sidebar pins only favourited courses; top bar hides `Pengaturan` on desktop `md:hidden`).
-- **Concise, intuitive UI copy**: Avoid AI-style verbose subtitles that repeat control labels, passive instructions pointing to visible buttons, internal jargon (`privatetoken`, `(Auto-Login)`), or raw Moodle `modname` strings (`assign`, `bigbluebuttonbn`). Prefer icons, direct actions, and short Bahasa Indonesia labels (`MODULE_LABELS` in `CourseDetailView.tsx`).
+- **Concise, intuitive UI copy**: Avoid AI-style verbose subtitles that repeat control labels, passive instructions pointing to visible buttons (e.g., no instructional pull-to-refresh copy; icon + short timestamp only), internal jargon (`privatetoken`, `(Auto-Login)`), raw Moodle `modname` strings (`assign`, `bigbluebuttonbn`), or **em-dash (`—`) / en-dash (`–`)** characters anywhere in UI copy or code (use `-`, `:`, `,`, or parentheses instead). Prefer icons, direct actions, and short Bahasa Indonesia labels (`MODULE_LABELS` in `CourseDetailView.tsx`).
 - **Respect read-only audits**: When asked to audit or investigate read-only, do not edit files until given explicit approval.
 
 ## 2. Visual Styling & Contrast Invariants (Classic 2010–2011 Light Only)
@@ -15,13 +15,18 @@ description: Guardrails, UX/UI invariants, and Tauri v2 + Moodle ITK technical r
 - **High-contrast text (WCAG AA)**:
   - Embossed steel-blue headers (`.fb-section-header`) must use deep navy text (`#1a305e`) with white letterpress shadow — never white text on light steel-blue.
   - Secondary/muted text must use `#475569` (or darker) on white/`#e5eaf1`/`#edeff4` surfaces — avoid faint greys like `#7a879e`, `#808080`, or `text-zinc-400`.
-- **Unified Motion & Zero Layout Shift**: Reuse primitives from `src/components/MotionPrimitives.tsx` (`ViewTransition`, `ModalShell`, `SmoothCollapse`, `AnimatedProgressBar`, `PopBadge`, `InteractiveChevron`, `StaggerItem`) and tactile utilities in `src/index.css` (`.fb-card-interactive`, `.fb-row-interactive`, `.fb-skeleton`). Keep animations GPU-composited (`transform`/`opacity`) and compatible with `<MotionConfig reducedMotion="user">`.
+- **Unified Motion, Skeuomorphic Craft & Zero Layout Shift**: Reuse primitives from `src/components/MotionPrimitives.tsx` (`ViewTransition`, `ModalShell`, `SmoothCollapse`, `AnimatedProgressBar`, `PopBadge`, `InteractiveChevron`, `StaggerItem`), `src/components/SkeuoControls.tsx` (`SkeuoToggle`, `SkeuoSegmentedControl`, `SkeuoCheckMedal`), `src/components/BootSplash.tsx`, `src/components/PullToRefresh.tsx`, and tactile utilities in `src/index.css` (see `docs/skeuomorphism-design-notes.md`; keep `<main>` `#e5eaf1` and chat `#f7f9fc` plain without pinstripe). Keep animations GPU-composited (`transform`/`opacity`) and compatible with `<MotionConfig reducedMotion="user">`.
+- **Root `rem` Zoom & Icon/Button Alignment Invariants**:
+  - App Zoom (`settings.uiScale`, 75%-130% in `5%` steps, Chrome-style stepper + `Ctrl +`/`-`/`0`) scales `document.documentElement.style.fontSize` via `%`. Always use `rem` text classes (never arbitrary `text-[Npx]`) so all elements scale proportionally.
+  - Every icon-only `.fb-nav-btn` / `.fb-silver-btn` / `.fb-blue-btn` MUST include `inline-flex shrink-0 items-center justify-center` (and `<svg className="... shrink-0">` on icon+text buttons inside flex rows) so `@media (pointer: coarse)` (`min-width`/`min-height: 36px`) centers icons cleanly and long titles never crush icons to `0px`.
+  - Every inline SVG with `<linearGradient>` / `<clipPath>` / `<filter>` (e.g., `ClassicIcons.tsx`, `BrandMascot.tsx`, `BootSplash.tsx`) MUST generate unique IDs via React `useId()` so hidden desktop DOM instances (`hidden md:flex`) never break mobile gradient fills in Chromium/WebView.
 
 ## 3. Security & Privacy
 - **Never expose secrets or PII**: Never print, hardcode, or commit `env.local`, Moodle `token`/`privatetoken`, passwords, or personal screenshots.
 - **No third-party proxy**: All Moodle HTTP calls must go directly from the device to `kuliah.itk.ac.id` via Rust commands in `src-tauri/src/moodle.rs`.
 
 ## 4. Tauri v2 (Desktop & Mobile) & Moodle ITK Technical Invariants
+- **Browser UI Simulator (`npm run sim`)**: For rapid isolated Windows + Android UI inspection without building native apps or hitting `kuliah.itk.ac.id`, run `npm run sim` (`vite.simulator.config.ts` on `127.0.0.1:1425`, mock layer in `sim/`). Keep `sim/` strictly isolated from production `src/` and `src-tauri/`.
 - **IPv4 Dev Server**: Keep Vite bound to `127.0.0.1:1420` (matching `devUrl` in `src-tauri/tauri.conf.json`) to avoid Windows IPv6 (`::1`) connection hangs.
 - **External Terminal for GUI Dev**: Run `npm run tauri dev` from a regular Windows Terminal/PowerShell (embedded IDE terminals may spawn GUI windows on a hidden desktop; stale background instances lock WebView2 with `0x800700AA`).
 - **Mobile WebView & Safe-Area Invariants**:

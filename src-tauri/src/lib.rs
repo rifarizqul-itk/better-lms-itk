@@ -1,22 +1,28 @@
 mod moodle;
-
-#[cfg(desktop)]
-use tauri::Manager;
+mod tray;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        tray::focus_main_window(app);
+    }));
+
+    builder
+        .manage(tray::AppRuntimeState::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_store::Builder::new().build())
-        .setup(|_app| {
+        .setup(|app| {
             #[cfg(desktop)]
-            if let Some(window) = _app.get_webview_window("main") {
-                let _ = window.show();
-                let _ = window.unminimize();
-                let _ = window.set_focus();
+            {
+                tray::setup_desktop_tray(app)?;
+                tray::focus_main_window(app.handle());
             }
+            tray::setup_notification_action_handler(app);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -33,6 +39,9 @@ pub fn run() {
             moodle::open_in_app_browser,
             moodle::moodle_fetch_text,
             moodle::get_local_files_metadata,
+            tray::set_minimize_to_tray,
+            tray::get_runtime_platform,
+            tray::take_pending_notification_action,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

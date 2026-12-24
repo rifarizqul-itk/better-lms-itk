@@ -2,16 +2,36 @@ import { load, type Store } from "@tauri-apps/plugin-store";
 import { isTauriEnv } from "./moodle";
 import type { AppSettings, QuickLink, Session, ThemeMode } from "./types";
 
+export const UI_SCALE_MIN = 75;
+export const UI_SCALE_MAX = 130;
+export const UI_SCALE_STEP = 5;
+export const UI_SCALE_DEFAULT = 100;
+
+export function clampUiScale(raw: number): number {
+  if (!Number.isFinite(raw)) return UI_SCALE_DEFAULT;
+  const snapped = Math.round(raw / UI_SCALE_STEP) * UI_SCALE_STEP;
+  return Math.min(UI_SCALE_MAX, Math.max(UI_SCALE_MIN, snapped));
+}
+
+function resolveSavedUiScale(saved: Partial<AppSettings>): number {
+  if (typeof saved.uiScale === "number") return clampUiScale(saved.uiScale);
+  if (saved.fontSize === "compact") return 90;
+  if (saved.fontSize === "large") return 110;
+  return UI_SCALE_DEFAULT;
+}
+
 export const DEFAULT_SETTINGS: AppSettings = {
   webOpenMode: "in-app",
   useAutologin: true,
   notificationsEnabled: true,
+  moodleNotificationsEnabled: true,
+  minimizeToTray: true,
   reminderHours: [24, 3],
   urgentThresholdHours: 48,
   autoSyncMinutes: 15,
   defaultCoursesTab: "inprogress",
   defaultCourseSectionsCollapsed: false,
-  fontSize: "normal",
+  uiScale: UI_SCALE_DEFAULT,
   contentWidth: "normal",
   downloadDir: "",
   dashboardWidgets: [
@@ -126,6 +146,19 @@ export async function saveNotifiedKeys(keys: string[]): Promise<void> {
   await storeSet("notifiedDeadlines", keys.slice(-200));
 }
 
+export async function loadSeenMoodleNotifIds(
+  scope: { userId: number }
+): Promise<number[] | null> {
+  return storeGet<number[]>(`seenMoodleNotifs:${scope.userId}`);
+}
+
+export async function saveSeenMoodleNotifIds(spec: {
+  userId: number;
+  ids: number[];
+}): Promise<void> {
+  await storeSet(`seenMoodleNotifs:${spec.userId}`, spec.ids.slice(-200));
+}
+
 export async function loadSettings(): Promise<AppSettings> {
   const saved = await storeGet<Partial<AppSettings>>("appSettings");
   if (!saved) return DEFAULT_SETTINGS;
@@ -143,6 +176,7 @@ export async function loadSettings(): Promise<AppSettings> {
   return {
     ...DEFAULT_SETTINGS,
     ...saved,
+    uiScale: resolveSavedUiScale(saved),
     dashboardWidgets: mergedWidgets,
   };
 }
@@ -176,12 +210,15 @@ export async function clearApiCache(): Promise<number> {
   return removed;
 }
 
-export async function loadOfflineQueue<T>(): Promise<T[]> {
-  return (await storeGet<T[]>("offlineQueue")) ?? [];
+export async function loadOfflineQueue<T>(scope: { userId: number }): Promise<T[]> {
+  return (await storeGet<T[]>(`offlineQueue:${scope.userId}`)) ?? [];
 }
 
-export async function saveOfflineQueue<T>(items: T[]): Promise<void> {
-  await storeSet("offlineQueue", items);
+export async function saveOfflineQueue<T>(spec: {
+  userId: number;
+  items: T[];
+}): Promise<void> {
+  await storeSet(`offlineQueue:${spec.userId}`, spec.items);
 }
 
 export async function loadSavedAccounts(): Promise<Session[]> {

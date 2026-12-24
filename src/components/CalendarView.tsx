@@ -91,6 +91,10 @@ function AddEventForm({
   const [dateStr, setDateStr] = useState(defaultDateStr);
   const [timeStr, setTimeStr] = useState("09:00");
 
+  useEffect(() => {
+    setDateStr(defaultDateStr);
+  }, [defaultDateStr]);
+
   return (
     <div className="space-y-2.5 border-b border-[#cfd7e6] bg-[#edf2fa] p-3.5">
       <div className="flex items-center justify-between">
@@ -171,12 +175,12 @@ function DayEventRow({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded border border-[#c3cde0] bg-[#edeff4] px-1.5 py-0.5 text-[10px] font-bold text-[#3b5998]">
+            <span className="rounded border border-[#c3cde0] bg-[#edeff4] px-1.5 py-0.5 text-[0.625rem] font-bold text-[#3b5998]">
               {formatEventTypeBadge(ev.eventtype)}
             </span>
             <p className="text-xs font-bold text-[#1a305e]">{ev.name}</p>
           </div>
-          <p className="mt-0.5 text-[11px] text-[#475569]">
+          <p className="mt-0.5 text-[0.6875rem] text-[#475569]">
             {formatDateTime(ev.timestart)}
             {ev.course?.fullname ? ` · ${ev.course.fullname}` : ""}
           </p>
@@ -187,7 +191,7 @@ function DayEventRow({
             <button
               type="button"
               onClick={() => onOpenWeb(targetUrl)}
-              className="fb-silver-btn inline-flex items-center gap-1 px-2 py-1 text-[11px]"
+              className="fb-silver-btn inline-flex items-center gap-1 px-2 py-1 text-[0.6875rem]"
             >
               <ExternalLink className="h-3 w-3" />
               Buka
@@ -199,7 +203,7 @@ function DayEventRow({
               disabled={isDeleting}
               onClick={() => onDelete(ev.id)}
               title="Hapus event pribadi"
-              className="fb-silver-btn p-1 text-red-600 hover:bg-red-50"
+              className="fb-silver-btn inline-flex items-center justify-center p-1 text-red-600 hover:bg-red-50"
             >
               {isDeleting ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -280,12 +284,12 @@ function DayEventsList({
 
 function getCalendarCellClass(isSelected: boolean, isToday: boolean): string {
   if (isSelected) {
-    return "border-[#1d315c] bg-gradient-to-b from-[#5f7ab0] via-[#3b5998] to-[#294174] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]";
+    return "fb-cal-tile-selected font-bold text-white";
   }
   if (isToday) {
-    return "border-[#6d84b4] bg-[#edf2fa] font-bold text-[#1a305e] hover:bg-[#e1eaf8]";
+    return "fb-cal-tile-today font-bold text-[#1a305e]";
   }
-  return "border-[#e2e7f0] bg-white text-[#1c1e21] hover:border-[#b9c6db] hover:bg-[#f4f7fc]";
+  return "fb-cal-tile text-[#1c1e21]";
 }
 
 function getCalendarDotClass(spec: {
@@ -294,10 +298,10 @@ function getCalendarDotClass(spec: {
   idx: number;
 }): string {
   if (spec.isSelected) {
-    return spec.idx === 0 ? "bg-[#f8ce5e]" : "bg-white/90";
+    return spec.idx === 0 ? "bg-[#f8ce5e]" : "bg-white/95";
   }
   if (spec.eventType === "user") return "bg-[#2e8b57]";
-  return spec.idx === 0 ? "bg-[#3b5998]" : "bg-[#d99b26]";
+  return spec.idx === 0 ? "bg-[#3b5998]" : "bg-[#d97706]";
 }
 
 function CalendarDayDots({
@@ -315,7 +319,7 @@ function CalendarDayDots({
         <span
           key={ev.id ?? idx}
           className={cn(
-            "h-1.5 w-1.5 rounded-full",
+            "fb-cal-dot h-1.5 w-1.5 rounded-full",
             getCalendarDotClass({ isSelected, eventType: ev.eventtype, idx })
           )}
         />
@@ -323,7 +327,7 @@ function CalendarDayDots({
       {extra > 0 && (
         <span
           className={cn(
-            "text-[8px] leading-none font-bold",
+            "text-[0.5rem] leading-none font-bold",
             isSelected ? "text-white/90" : "text-[#3b5998]"
           )}
         >
@@ -505,7 +509,7 @@ export function CalendarView({ session, onOpenWeb, onToast }: CalendarViewProps)
             <button
               type="button"
               onClick={() => shiftMonth(-1)}
-              className="fb-silver-btn p-1"
+              className="fb-silver-btn inline-flex items-center justify-center p-1"
               aria-label="Bulan sebelumnya"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
@@ -513,14 +517,14 @@ export function CalendarView({ session, onOpenWeb, onToast }: CalendarViewProps)
             <button
               type="button"
               onClick={jumpToToday}
-              className="fb-silver-btn px-2 py-1 text-[11px]"
+              className="fb-silver-btn px-2 py-1 text-[0.6875rem]"
             >
               Hari Ini
             </button>
             <button
               type="button"
               onClick={() => shiftMonth(1)}
-              className="fb-silver-btn p-1"
+              className="fb-silver-btn inline-flex items-center justify-center p-1"
               aria-label="Bulan berikutnya"
             >
               <ChevronRight className="h-3.5 w-3.5" />
@@ -528,7 +532,7 @@ export function CalendarView({ session, onOpenWeb, onToast }: CalendarViewProps)
             <button
               type="button"
               onClick={() => setShowAddForm((v) => !v)}
-              className="fb-blue-btn inline-flex items-center gap-1 px-2.5 py-1 text-[11px]"
+              className="fb-blue-btn inline-flex items-center gap-1 px-2.5 py-1 text-[0.6875rem]"
             >
               <Plus className="h-3.5 w-3.5" />
               Event
@@ -546,7 +550,7 @@ export function CalendarView({ session, onOpenWeb, onToast }: CalendarViewProps)
         </SmoothCollapse>
 
         <div className="p-3">
-          <div className="mb-1.5 grid grid-cols-7 text-center text-[11px] font-bold text-[#475569]">
+          <div className="mb-1.5 grid grid-cols-7 text-center text-[0.6875rem] font-bold text-[#475569]">
             {weekdayLabels.map((d) => (
               <div key={d} className="py-1">
                 {d}

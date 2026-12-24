@@ -47,7 +47,8 @@ const INVALID_TOKEN_PATTERNS = [
   "invalidtoken",
   "invalid token",
   "token has expired",
-  "accessexception",
+  "expiredtoken",
+  "require_login_error",
 ];
 
 function notifyIfInvalidToken(err: unknown): void {
@@ -320,7 +321,7 @@ function parseGradeRange(
 ): { grademin?: number; grademax?: number; rangeformatted?: string } {
   const clean = stripHtml(raw);
   if (!clean || clean === "-") return {};
-  const match = clean.match(/^(-?\d+(?:\.\d+)?)\s*[–-]\s*(-?\d+(?:\.\d+)?)$/);
+  const match = clean.match(/^(-?\d+(?:\.\d+)?)\s*[\u2013-]\s*(-?\d+(?:\.\d+)?)$/);
   if (!match) return { rangeformatted: clean };
   return {
     grademin: Number(match[1]),
@@ -454,7 +455,7 @@ export async function openInWebAutologin(
       try {
         await invoke("open_in_app_browser", {
           url: urlToOpen,
-          title: options?.title ?? "E-Learning ITK — In-App Browser",
+          title: options?.title ?? "E-Learning ITK - In-App Browser",
         });
         return;
       } catch {
@@ -551,10 +552,13 @@ export async function downloadFileOnly(
   const cached = await checkCachedFile(cacheKey, customDir, timemodified);
   if (cached) return cached;
   return invoke<string>("moodle_download_file", {
-    fileUrl,
-    token: session.token,
-    cacheKey,
-    customDir: customDir ?? null,
+    req: {
+      file_url: fileUrl,
+      token: session.token,
+      cache_key: cacheKey,
+      custom_dir: customDir ?? null,
+      base_url: session.baseUrl,
+    },
   });
 }
 
@@ -577,6 +581,7 @@ export async function fetchMoodleText(
     req: {
       file_url: fileUrl,
       token: session.token,
+      base_url: session.baseUrl,
     },
   });
 }

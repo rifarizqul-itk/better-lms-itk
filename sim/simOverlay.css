@@ -1,0 +1,72 @@
+/* Isolated Simulator Overrides (Loaded ONLY inside sim/appEntry.tsx) */
+
+html[data-sim-platform="android"] .safe-top {
+  padding-top: var(--sim-safe-top, 28px);
+}
+
+html[data-sim-platform="android"] .safe-bottom {
+  padding-bottom: var(--sim-safe-bottom, 18px);
+}
+
+html[data-sim-platform="android"] .safe-bottom-main {
+  padding-bottom: calc(5.5rem + var(--sim-safe-bottom, 18px));
+}
+
+html[data-sim-platform="android"] .safe-toast-bottom {
+  bottom: calc(4.75rem + var(--sim-safe-bottom, 18px));
+}
+
+/* Emulate @media (pointer: coarse) touch ergonomics on desktop browsers */
+html[data-sim-platform="android"] .fb-nav-btn,
+html[data-sim-platform="android"] .fb-silver-btn,
+html[data-sim-platform="android"] .fb-blue-btn {
+  min-height: 36px;
+  min-width: 36px;
+}
+
+html[data-sim-platform="android"] .fb-seg-tab {
+  min-height: 44px;
+}
+
+html[data-sim-platform="android"] .fb-seg-group-btn {
+  min-height: 36px;
+}
+
+html[data-sim-platform="android"] .fb-mobile-tab {
+  min-height: 52px;
+}
+
+.sim-native-toast-stack {
+  position: fixed;
+  top: calc(var(--sim-safe-top, 0px) + 52px);
+  right: 10px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: min(320px, calc(100vw - 20px));
+  pointer-events: none;
+}
+
+.sim-native-toast {
+  pointer-events: auto;
+  background: rgba(20, 34, 66, 0.94);
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.35;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.3);
+}
+
+.sim-native-toast-title {
+  font-weight: 700;
+  color: #bfdbfe;
+  margin-bottom: 2px;
+}
+
+.sim-native-toast-detail {
+  color: #e2e8f0;
+  word-break: break-all;
+}

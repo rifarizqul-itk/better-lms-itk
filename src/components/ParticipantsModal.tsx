@@ -52,7 +52,7 @@ function QuickMessageBox({
         <button
           type="button"
           onClick={onCancel}
-          className="text-[11px] font-normal text-[#475569] hover:underline"
+          className="text-[0.6875rem] font-normal text-[#475569] hover:underline"
         >
           Batal
         </button>
@@ -104,7 +104,7 @@ function ParticipantRow({
           </p>
           <span
             className={cn(
-              "rounded px-1.5 py-0.5 text-[10px] font-bold",
+              "rounded px-1.5 py-0.5 text-[0.625rem] font-bold",
               teacher
                 ? "border border-[#b59c5c] bg-[#fff7cc] text-[#6b5620]"
                 : "border border-[#d0d8e8] bg-[#edeff4] text-[#3b5998]"
@@ -114,7 +114,7 @@ function ParticipantRow({
           </span>
         </div>
 
-        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[#475569]">
+        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[0.6875rem] text-[#475569]">
           {participant.email && (
             <span className="inline-flex items-center gap-1 truncate">
               <Mail className="h-3 w-3 shrink-0" />
@@ -131,7 +131,7 @@ function ParticipantRow({
             {groups.map((g) => (
               <span
                 key={g.id}
-                className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800"
+                className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[0.625rem] font-semibold text-emerald-800"
               >
                 {g.name}
               </span>
@@ -145,7 +145,7 @@ function ParticipantRow({
           type="button"
           onClick={() => onStartMessage(participant)}
           title="Kirim pesan"
-          className="fb-silver-btn inline-flex shrink-0 items-center gap-1 px-2.5 py-1 text-[11px]"
+          className="fb-silver-btn inline-flex shrink-0 items-center gap-1 px-2.5 py-1 text-[0.6875rem]"
         >
           <MessageSquare className="h-3 w-3 text-[#3b5998]" />
           Pesan
@@ -217,7 +217,7 @@ function ParticipantsFilterBar({
             type="button"
             onClick={() => onChangeFilter(t.id)}
             className={cn(
-              "fb-silver-btn py-1 text-center text-[11px]",
+              "fb-silver-btn py-1 text-center text-[0.6875rem]",
               filter === t.id && "fb-silver-btn-active"
             )}
           >
@@ -362,16 +362,17 @@ export function ParticipantsModal({
             <Users className="h-4 w-4 shrink-0" />
             <div className="min-w-0">
               <h2 className="truncate text-sm font-bold">Peserta & Grup</h2>
-              <p className="truncate text-[10px] text-white/80">{courseName}</p>
+              <p className="truncate text-[0.625rem] text-white/80">{courseName}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-white/90 hover:bg-white/15"
+            className="fb-nav-btn inline-flex shrink-0 items-center justify-center p-1"
+            title="Tutup"
             aria-label="Tutup"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5 shrink-0" />
           </button>
         </div>
 

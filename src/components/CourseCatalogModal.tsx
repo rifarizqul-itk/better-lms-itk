@@ -60,14 +60,14 @@ function SelfEnrolDialog({
         <p className="text-xs font-bold text-[#1a305e]">
           Daftar ke: {prompt.course.fullname}
         </p>
-        <p className="text-[11px] text-[#475569]">
+        <p className="text-[0.6875rem] text-[#475569]">
           Metode: {prompt.instance.name || "Self enrolment"}
         </p>
       </div>
 
       {prompt.needsPassword && (
         <div className="space-y-1">
-          <label className="flex items-center gap-1 text-[11px] font-bold text-[#1a305e]">
+          <label className="flex items-center gap-1 text-[0.6875rem] font-bold text-[#1a305e]">
             <KeyRound className="h-3.5 w-3.5" />
             Enrollment Key
           </label>
@@ -123,14 +123,14 @@ function CatalogCourseRow({
     <div className="flex items-start justify-between gap-3 px-3.5 py-3 hover:bg-[#f7f9fc]">
       <div className="min-w-0 flex-1">
         <p className="text-xs font-bold text-[#1a305e]">{course.fullname}</p>
-        <p className="mt-0.5 text-[11px] text-[#475569]">
+        <p className="mt-0.5 text-[0.6875rem] text-[#475569]">
           {[course.shortname, course.categoryname].filter(Boolean).join(" · ")}
         </p>
         {teacherNames && (
-          <p className="mt-0.5 text-[11px] text-[#475569]">Dosen: {teacherNames}</p>
+          <p className="mt-0.5 text-[0.6875rem] text-[#475569]">Dosen: {teacherNames}</p>
         )}
         {summaryText && (
-          <p className="mt-1 line-clamp-2 text-[11px] text-[#475569]">{summaryText}</p>
+          <p className="mt-1 line-clamp-2 text-[0.6875rem] text-[#475569]">{summaryText}</p>
         )}
       </div>
 
@@ -138,7 +138,7 @@ function CatalogCourseRow({
         type="button"
         disabled={checkingId === course.id}
         onClick={() => onSelectEnrol(course)}
-        className="fb-silver-btn inline-flex shrink-0 items-center gap-1 px-2.5 py-1.5 text-[11px]"
+        className="fb-silver-btn inline-flex shrink-0 items-center gap-1 px-2.5 py-1.5 text-[0.6875rem]"
       >
         {checkingId === course.id ? (
           <Loader2 className="h-3 w-3 animate-spin" />
@@ -272,10 +272,11 @@ export function CourseCatalogModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-white/90 hover:bg-white/15"
+            className="fb-nav-btn inline-flex shrink-0 items-center justify-center p-1"
+            title="Tutup"
             aria-label="Tutup"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5 shrink-0" />
           </button>
         </div>
 
@@ -348,7 +349,7 @@ export function CourseCatalogModal({
             </p>
           ) : (
             <>
-              <p className="text-[11px] text-[#475569]">
+              <p className="text-[0.6875rem] text-[#475569]">
                 Menampilkan {results.length} dari {total} hasil
               </p>
               <div className="divide-y divide-[#d8dfea] rounded border border-[#d8dfea] bg-white">

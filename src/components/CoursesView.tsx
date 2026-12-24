@@ -7,6 +7,7 @@ import { getEnrolledCourses } from "@/lib/moodle";
 import type { Course, Session } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CourseCatalogModal } from "./CourseCatalogModal";
+import { SkeuoSegmentedControl } from "./SkeuoControls";
 
 type FilterTab = "inprogress" | "favourites" | "past" | "all";
 
@@ -85,7 +86,7 @@ function CourseRowItem({
           <p className="fb-link truncate text-sm font-bold hover:underline">
             {course.fullname}
           </p>
-          <p className="text-[11px] text-[#475569]">
+          <p className="text-[0.6875rem] text-[#475569]">
             {course.shortname} &middot; {progress}% selesai
           </p>
         </div>
@@ -228,27 +229,14 @@ function CoursesFilterTabs({
   onSelectTab: (t: FilterTab) => void;
 }) {
   return (
-    <div className="fb-silver-bar grid grid-cols-4 gap-1.5 px-3 py-2">
-      {TABS.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          onClick={() => onSelectTab(t.id)}
-          className={cn(
-            "fb-silver-btn truncate px-1.5 py-1.5 text-center",
-            tab === t.id && "fb-silver-btn-active"
-          )}
-        >
-          {t.shortLabel ? (
-            <>
-              <span className="sm:hidden">{t.shortLabel}</span>
-              <span className="hidden sm:inline">{t.label}</span>
-            </>
-          ) : (
-            t.label
-          )}
-        </button>
-      ))}
+    <div className="fb-silver-bar px-3 py-2">
+      <SkeuoSegmentedControl
+        options={TABS}
+        value={tab}
+        onChange={onSelectTab}
+        fullWidth
+        buttonClassName="px-1.5"
+      />
     </div>
   );
 }

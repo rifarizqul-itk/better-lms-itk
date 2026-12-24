@@ -1,17 +1,21 @@
 import { useEffect, useState } from "react";
-import { motion } from "motion/react";
+import { Reorder, useDragControls } from "motion/react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { BrandMascot } from "@/components/BrandMascot";
-import { SPRING_SNAPPY } from "@/components/MotionPrimitives";
+import { SmoothCollapse, SPRING_SNAPPY } from "@/components/MotionPrimitives";
+import {
+  SkeuoDragGrip,
+  SkeuoMultiSegmentControl,
+  SkeuoSegmentedControl,
+  SkeuoSlider,
+  SkeuoToggle,
+} from "@/components/SkeuoControls";
 import {
   AlertTriangle,
-  ArrowDown,
-  ArrowUp,
   Award,
   BarChart3,
   BellRing,
   CalendarDays,
-  Check,
   Copy,
   Eye,
   EyeOff,
@@ -30,6 +34,7 @@ import {
   Star,
   Trash2,
   UserPlus,
+  ZoomIn,
 } from "lucide-react";
 import {
   clearOfflineFiles,
@@ -37,10 +42,26 @@ import {
   getSiteInfo,
   openLocalFolder,
 } from "@/lib/moodle";
-import { sendTestNotification } from "@/lib/notifications";
-import { clearApiCache, DEFAULT_SETTINGS } from "@/lib/storage";
+import {
+  getNotificationPermissionState,
+  getRuntimePlatform,
+  isMobilePlatform,
+  requestNotificationPermission,
+  sendTestNotification,
+  type NotificationPermissionStatus,
+} from "@/lib/notifications";
+import {
+  clampUiScale,
+  clearApiCache,
+  DEFAULT_SETTINGS,
+  UI_SCALE_DEFAULT,
+  UI_SCALE_MAX,
+  UI_SCALE_MIN,
+  UI_SCALE_STEP,
+} from "@/lib/storage";
 import type {
   AppSettings,
+  DashboardWidgetConfig,
   DashboardWidgetId,
   OfflineFilesStats,
   Session,
@@ -73,24 +94,33 @@ const WIDGET_META: Record<
   quickLinks: { title: "Quick Links", Icon: Link2 },
 };
 
-const REMINDER_OPTIONS = [48, 24, 6, 3, 1];
-const URGENT_OPTIONS = [24, 48, 72];
+const REMINDER_OPTIONS = [
+  { id: 48, label: "48 jam", shortLabel: "48j" },
+  { id: 24, label: "24 jam", shortLabel: "24j" },
+  { id: 6, label: "6 jam", shortLabel: "6j" },
+  { id: 3, label: "3 jam", shortLabel: "3j" },
+  { id: 1, label: "1 jam", shortLabel: "1j" },
+] as const;
+const URGENT_OPTIONS = [
+  { id: 24, label: "24 jam" },
+  { id: 48, label: "48 jam" },
+  { id: 72, label: "72 jam" },
+] as const;
+const WEB_MODE_OPTIONS = [
+  { id: "in-app", label: "In-App" },
+  { id: "external", label: "Browser OS" },
+] as const;
 const AUTO_SYNC_OPTIONS = [
-  { val: 0, label: "Manual" },
-  { val: 15, label: "15 mnt" },
-  { val: 30, label: "30 mnt" },
-  { val: 60, label: "1 jam" },
-];
+  { id: 0, label: "Manual" },
+  { id: 15, label: "15 mnt" },
+  { id: 30, label: "30 mnt" },
+  { id: 60, label: "1 jam" },
+] as const;
 const COURSES_TAB_OPTIONS = [
   { id: "inprogress", label: "Aktif" },
   { id: "favourites", label: "Favorit" },
   { id: "past", label: "Lampau" },
   { id: "all", label: "Semua" },
-] as const;
-const FONT_SIZE_OPTIONS = [
-  { id: "compact", label: "Kompak" },
-  { id: "normal", label: "Normal" },
-  { id: "large", label: "Besar" },
 ] as const;
 const CONTENT_WIDTH_OPTIONS = [
   { id: "compact", label: "Ramping" },
@@ -101,6 +131,54 @@ const CONTENT_WIDTH_OPTIONS = [
 
 type PatchFn = (partial: Partial<AppSettings>) => void;
 
+function WidgetReorderRow({
+  widget,
+  onToggle,
+  onMoveUp,
+  onMoveDown,
+}: {
+  widget: DashboardWidgetConfig;
+  onToggle: () => void;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+}) {
+  const dragControls = useDragControls();
+  const [dragging, setDragging] = useState(false);
+  const { title, Icon } = WIDGET_META[widget.id];
+
+  return (
+    <Reorder.Item
+      value={widget}
+      dragListener={false}
+      dragControls={dragControls}
+      transition={SPRING_SNAPPY}
+      onDragStart={() => setDragging(true)}
+      onDragEnd={() => setDragging(false)}
+      className={cn(
+        "fb-row-interactive flex items-center justify-between gap-3 bg-white px-4 py-2.5",
+        dragging && "fb-drag-row-active"
+      )}
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <SkeuoToggle
+          checked={widget.enabled}
+          onChange={onToggle}
+          ariaLabel={`Tampilkan widget ${title}`}
+        />
+        <Icon className="h-3.5 w-3.5 shrink-0 text-[#3b5998]" />
+        <span className="truncate text-sm font-bold text-[#1d3566]">{title}</span>
+      </div>
+
+      <SkeuoDragGrip
+        ariaLabel={`Ubah urutan widget ${title}`}
+        onPointerDown={(e) => dragControls.start(e)}
+        onMoveUp={onMoveUp}
+        onMoveDown={onMoveDown}
+      />
+    </Reorder.Item>
+  );
+}
+
 function DashboardWidgetsSection({
   settings,
   patch,
@@ -110,6 +188,10 @@ function DashboardWidgetsSection({
   patch: PatchFn;
   onToast: (msg: string) => void;
 }) {
+  const urgentWidgetOn = settings.dashboardWidgets.some(
+    (w) => w.id === "urgent" && w.enabled
+  );
+
   function toggleWidget(id: DashboardWidgetId) {
     const next = settings.dashboardWidgets.map((w) =>
       w.id === id ? { ...w, enabled: !w.enabled } : w
@@ -136,61 +218,46 @@ function DashboardWidgetsSection({
         <button
           type="button"
           onClick={() => {
-            patch({ dashboardWidgets: DEFAULT_SETTINGS.dashboardWidgets });
+            patch({
+              dashboardWidgets: DEFAULT_SETTINGS.dashboardWidgets,
+              urgentThresholdHours: DEFAULT_SETTINGS.urgentThresholdHours,
+            });
             onToast("Susunan Dashboard dikembalikan ke default");
           }}
-          className="fb-header-chip-btn inline-flex items-center gap-1 px-2 py-0.5 text-[11px]"
+          className="fb-header-chip-btn inline-flex items-center gap-1 px-2 py-0.5 text-[0.6875rem]"
         >
           <RotateCcw className="h-3 w-3" />
           Reset
         </button>
       </div>
 
-      <div className="divide-y divide-[#d8dfea]">
-        {settings.dashboardWidgets.map((w, idx) => {
-          const { title, Icon } = WIDGET_META[w.id];
-          return (
-            <motion.div
-              key={w.id}
-              layout="position"
-              transition={SPRING_SNAPPY}
-              className="fb-row-interactive flex items-center justify-between gap-3 px-4 py-2.5"
-            >
-              <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
-                <input
-                  type="checkbox"
-                  checked={w.enabled}
-                  onChange={() => toggleWidget(w.id)}
-                  className="h-4 w-4 accent-[#3b5998]"
-                />
-                <Icon className="h-3.5 w-3.5 shrink-0 text-[#3b5998]" />
-                <span className="truncate text-sm font-bold text-[#1d3566]">{title}</span>
-              </label>
+      <Reorder.Group
+        axis="y"
+        values={settings.dashboardWidgets}
+        onReorder={(dashboardWidgets) => patch({ dashboardWidgets })}
+        className="divide-y divide-[#d8dfea]"
+      >
+        {settings.dashboardWidgets.map((w, idx) => (
+          <WidgetReorderRow
+            key={w.id}
+            widget={w}
+            onToggle={() => toggleWidget(w.id)}
+            onMoveUp={() => moveWidget(idx, -1)}
+            onMoveDown={() => moveWidget(idx, 1)}
+          />
+        ))}
+      </Reorder.Group>
 
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  disabled={idx === 0}
-                  onClick={() => moveWidget(idx, -1)}
-                  title="Geser ke atas"
-                  className="fb-silver-btn p-1.5 disabled:opacity-35"
-                >
-                  <ArrowUp className="h-3.5 w-3.5 text-[#3b5998]" />
-                </button>
-                <button
-                  type="button"
-                  disabled={idx === settings.dashboardWidgets.length - 1}
-                  onClick={() => moveWidget(idx, 1)}
-                  title="Geser ke bawah"
-                  className="fb-silver-btn p-1.5 disabled:opacity-35"
-                >
-                  <ArrowDown className="h-3.5 w-3.5 text-[#3b5998]" />
-                </button>
-              </div>
-            </motion.div>
-          );
-        })}
-      </div>
+      <SmoothCollapse isOpen={urgentWidgetOn}>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#d8dfea] bg-[#f7f9fc] px-4 py-3">
+          <p className="text-sm font-bold text-[#1d3566]">Batas Deadline Urgent</p>
+          <SkeuoSegmentedControl
+            options={URGENT_OPTIONS}
+            value={settings.urgentThresholdHours}
+            onChange={(urgentThresholdHours) => patch({ urgentThresholdHours })}
+          />
+        </div>
+      </SmoothCollapse>
     </section>
   );
 }
@@ -212,44 +279,56 @@ function WebIntegrationSection({
       <div className="divide-y divide-[#d8dfea]">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <p className="text-sm font-bold text-[#1d3566]">Buka Tautan Web</p>
-          <div className="flex gap-1.5">
-            <button
-              type="button"
-              onClick={() => patch({ webOpenMode: "in-app" })}
-              className={cn(
-                "fb-silver-btn px-3 py-1.5",
-                settings.webOpenMode === "in-app" && "fb-silver-btn-active"
-              )}
-            >
-              In-App
-            </button>
-            <button
-              type="button"
-              onClick={() => patch({ webOpenMode: "external" })}
-              className={cn(
-                "fb-silver-btn px-3 py-1.5",
-                settings.webOpenMode === "external" && "fb-silver-btn-active"
-              )}
-            >
-              Browser OS
-            </button>
-          </div>
+          <SkeuoSegmentedControl
+            options={WEB_MODE_OPTIONS}
+            value={settings.webOpenMode}
+            onChange={(webOpenMode) => patch({ webOpenMode })}
+          />
         </div>
 
-        <label className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3">
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
           <div>
             <p className="text-sm font-bold text-[#1d3566]">Auto-Login Web</p>
             <p className="text-xs text-[#475569]">Batas Moodle 1× per 6 menit</p>
           </div>
-          <input
-            type="checkbox"
+          <SkeuoToggle
             checked={settings.useAutologin}
-            onChange={(e) => patch({ useAutologin: e.target.checked })}
-            className="h-4 w-4 accent-[#3b5998]"
+            onChange={(useAutologin) => patch({ useAutologin })}
+            ariaLabel="Auto-Login Web"
           />
-        </label>
+        </div>
       </div>
     </section>
+  );
+}
+
+function NotificationPermissionBanner({
+  open,
+  permStatus,
+  onRequest,
+}: {
+  open: boolean;
+  permStatus: NotificationPermissionStatus;
+  onRequest: () => void;
+}) {
+  return (
+    <SmoothCollapse isOpen={open}>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-950">
+        <span className="flex items-center gap-1.5 font-medium">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+          {permStatus === "denied"
+            ? "Izin notifikasi OS nonaktif."
+            : "Izin notifikasi OS belum diaktifkan."}
+        </span>
+        <button
+          type="button"
+          onClick={onRequest}
+          className="fb-silver-btn px-2.5 py-1 text-[0.6875rem]"
+        >
+          Izinkan
+        </button>
+      </div>
+    </SmoothCollapse>
   );
 }
 
@@ -262,13 +341,55 @@ function NotificationsSection({
   patch: PatchFn;
   onToast: (msg: string) => void;
 }) {
+  const [permStatus, setPermStatus] = useState<NotificationPermissionStatus>("granted");
+  const anyEnabled = settings.notificationsEnabled || settings.moodleNotificationsEnabled;
+
+  useEffect(() => {
+    void getNotificationPermissionState().then(setPermStatus);
+  }, [settings.notificationsEnabled, settings.moodleNotificationsEnabled]);
+
+  function handleToggleDeadline(enabled: boolean) {
+    const nextHours =
+      enabled && settings.reminderHours.length === 0
+        ? DEFAULT_SETTINGS.reminderHours
+        : settings.reminderHours;
+    patch({ notificationsEnabled: enabled, reminderHours: nextHours });
+  }
+
   function toggleReminderHour(hour: number) {
     const exists = settings.reminderHours.includes(hour);
     const next = exists
       ? settings.reminderHours.filter((h) => h !== hour)
       : [...settings.reminderHours, hour].sort((a, b) => b - a);
+    if (next.length === 0) {
+      patch({ notificationsEnabled: false, reminderHours: [] });
+      return;
+    }
     patch({ reminderHours: next });
   }
+
+  async function handleRequestPermission() {
+    const next = await requestNotificationPermission();
+    setPermStatus(next);
+    onToast(
+      next === "granted"
+        ? "Izin notifikasi OS aktif."
+        : "Izin notifikasi ditolak. Aktifkan melalui pengaturan perangkat."
+    );
+  }
+
+  async function handleTestNotification() {
+    const ok = await sendTestNotification();
+    setPermStatus(await getNotificationPermissionState());
+    onToast(
+      ok
+        ? "Notifikasi tes dikirim!"
+        : "Izin notifikasi belum diberikan atau tidak didukung di browser."
+    );
+  }
+
+  const showPermWarning =
+    anyEnabled && (permStatus === "denied" || permStatus === "prompt");
 
   return (
     <section className="fb-panel overflow-hidden">
@@ -279,71 +400,58 @@ function NotificationsSection({
         </span>
         <button
           type="button"
-          onClick={async () => {
-            const ok = await sendTestNotification();
-            onToast(
-              ok
-                ? "Notifikasi tes dikirim!"
-                : "Izin notifikasi belum diberikan atau tidak didukung di browser."
-            );
-          }}
-          className="fb-header-chip-btn px-2 py-0.5 text-[11px]"
+          disabled={!anyEnabled}
+          onClick={() => void handleTestNotification()}
+          className="fb-header-chip-btn px-2 py-0.5 text-[0.6875rem] disabled:opacity-45"
         >
           Tes
         </button>
       </div>
 
-      <div className="divide-y divide-[#d8dfea]">
-        <label className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3">
-          <p className="text-sm font-bold text-[#1d3566]">Notifikasi Deadline</p>
-          <input
-            type="checkbox"
-            checked={settings.notificationsEnabled}
-            onChange={(e) => patch({ notificationsEnabled: e.target.checked })}
-            className="h-4 w-4 accent-[#3b5998]"
-          />
-        </label>
+      <NotificationPermissionBanner
+        open={showPermWarning}
+        permStatus={permStatus}
+        onRequest={() => void handleRequestPermission()}
+      />
 
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <p className="text-sm font-bold text-[#1d3566]">Waktu Pengingat</p>
-          <div className="flex flex-wrap gap-1.5">
-            {REMINDER_OPTIONS.map((hr) => {
-              const active = settings.reminderHours.includes(hr);
-              return (
-                <button
-                  key={hr}
-                  type="button"
-                  onClick={() => toggleReminderHour(hr)}
-                  className={cn(
-                    "fb-silver-btn inline-flex items-center gap-1 px-2.5 py-1",
-                    active && "fb-silver-btn-active"
-                  )}
-                >
-                  {active && <Check className="h-3 w-3 text-[#3b5998]" />}
-                  H-{hr} jam
-                </button>
-              );
-            })}
+      <div className="divide-y divide-[#d8dfea]">
+        <div>
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <p className="text-sm font-bold text-[#1d3566]">Notifikasi Deadline</p>
+            <SkeuoToggle
+              checked={settings.notificationsEnabled}
+              onChange={handleToggleDeadline}
+              ariaLabel="Notifikasi Deadline"
+            />
           </div>
+
+          <SmoothCollapse isOpen={settings.notificationsEnabled}>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e5eaf1] bg-[#f7f9fc] px-4 py-3">
+              <p className="text-sm font-bold text-[#1d3566]">Waktu Pengingat</p>
+              <SkeuoMultiSegmentControl
+                options={REMINDER_OPTIONS}
+                values={settings.reminderHours}
+                onToggle={toggleReminderHour}
+                ariaLabel="Waktu Pengingat Deadline"
+                className="w-full sm:w-auto"
+                fullWidth
+              />
+            </div>
+          </SmoothCollapse>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <p className="text-sm font-bold text-[#1d3566]">Ambang Urgent</p>
-          <div className="flex gap-1.5">
-            {URGENT_OPTIONS.map((hr) => (
-              <button
-                key={hr}
-                type="button"
-                onClick={() => patch({ urgentThresholdHours: hr })}
-                className={cn(
-                  "fb-silver-btn px-3 py-1",
-                  settings.urgentThresholdHours === hr && "fb-silver-btn-active"
-                )}
-              >
-                {hr} jam
-              </button>
-            ))}
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <p className="text-sm font-bold text-[#1d3566]">Notifikasi Moodle</p>
+            <p className="text-xs text-[#475569]">Nilai, forum, dan pesan baru</p>
           </div>
+          <SkeuoToggle
+            checked={settings.moodleNotificationsEnabled}
+            onChange={(moodleNotificationsEnabled) =>
+              patch({ moodleNotificationsEnabled })
+            }
+            ariaLabel="Notifikasi Moodle"
+          />
         </div>
       </div>
     </section>
@@ -353,6 +461,7 @@ function NotificationsSection({
 function StorageSyncSection({
   settings,
   offlineStats,
+  isMobile,
   patch,
   onRefreshOfflineStats,
   onAfterClearCache,
@@ -360,6 +469,7 @@ function StorageSyncSection({
 }: {
   settings: AppSettings;
   offlineStats: OfflineFilesStats | null;
+  isMobile: boolean;
   patch: PatchFn;
   onRefreshOfflineStats: (dirOverride?: string) => Promise<void>;
   onAfterClearCache: () => void;
@@ -424,28 +534,32 @@ function StorageSyncSection({
       <div className="divide-y divide-[#d8dfea]">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <p className="text-sm font-bold text-[#1d3566]">Sinkronisasi Otomatis</p>
-          <div className="flex flex-wrap gap-1.5">
-            {AUTO_SYNC_OPTIONS.map((opt) => (
-              <button
-                key={opt.val}
-                type="button"
-                onClick={() => patch({ autoSyncMinutes: opt.val })}
-                className={cn(
-                  "fb-silver-btn px-2.5 py-1",
-                  settings.autoSyncMinutes === opt.val && "fb-silver-btn-active"
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+          <SkeuoSegmentedControl
+            options={AUTO_SYNC_OPTIONS}
+            value={settings.autoSyncMinutes}
+            onChange={(autoSyncMinutes) => patch({ autoSyncMinutes })}
+          />
         </div>
+
+        {!isMobile && (
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <div>
+              <p className="text-sm font-bold text-[#1d3566]">Tetap di System Tray</p>
+              <p className="text-xs text-[#475569]">Aktif saat jendela ditutup</p>
+            </div>
+            <SkeuoToggle
+              checked={settings.minimizeToTray}
+              onChange={(minimizeToTray) => patch({ minimizeToTray })}
+              ariaLabel="Tetap di System Tray"
+            />
+          </div>
+        )}
 
         <div className="space-y-2 px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-[#1d3566]">Folder Unduhan</p>
-              <p className="truncate font-mono text-[11px] text-[#475569]">
+              <p className="truncate font-mono text-[0.6875rem] text-[#475569]">
                 {downloadDirLabel}
               </p>
             </div>
@@ -467,7 +581,7 @@ function StorageSyncSection({
                   }}
                   title="Reset ke folder default"
                   aria-label="Reset ke folder default"
-                  className="fb-silver-btn p-1.5"
+                  className="fb-silver-btn inline-flex items-center justify-center p-1.5"
                 >
                   <RotateCcw className="h-3.5 w-3.5 text-[#3b5998]" />
                 </button>
@@ -544,74 +658,63 @@ function DisplayBehaviorSection({
       <div className="divide-y divide-[#d8dfea]">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <p className="text-sm font-bold text-[#1d3566]">Tab Awal Mata Kuliah</p>
-          <div className="flex flex-wrap gap-1.5">
-            {COURSES_TAB_OPTIONS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => patch({ defaultCoursesTab: t.id })}
-                className={cn(
-                  "fb-silver-btn px-2.5 py-1",
-                  settings.defaultCoursesTab === t.id && "fb-silver-btn-active"
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <SkeuoSegmentedControl
+            options={COURSES_TAB_OPTIONS}
+            value={settings.defaultCoursesTab}
+            onChange={(defaultCoursesTab) => patch({ defaultCoursesTab })}
+          />
         </div>
 
-        <label className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3">
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
           <div>
             <p className="text-sm font-bold text-[#1d3566]">Lipat Topik Otomatis</p>
             <p className="text-xs text-[#475569]">Sisakan topik pertama terbuka</p>
           </div>
-          <input
-            type="checkbox"
+          <SkeuoToggle
             checked={settings.defaultCourseSectionsCollapsed}
-            onChange={(e) =>
-              patch({ defaultCourseSectionsCollapsed: e.target.checked })
+            onChange={(defaultCourseSectionsCollapsed) =>
+              patch({ defaultCourseSectionsCollapsed })
             }
-            className="h-4 w-4 accent-[#3b5998]"
+            ariaLabel="Lipat Topik Otomatis"
           />
-        </label>
+        </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <p className="text-sm font-bold text-[#1d3566]">Ukuran Teks</p>
-          <div className="flex gap-1.5">
-            {FONT_SIZE_OPTIONS.map((sz) => (
-              <button
-                key={sz.id}
-                type="button"
-                onClick={() => patch({ fontSize: sz.id })}
-                className={cn(
-                  "fb-silver-btn px-2.5 py-1",
-                  settings.fontSize === sz.id && "fb-silver-btn-active"
-                )}
-              >
-                {sz.label}
-              </button>
-            ))}
+        <div className="flex items-center gap-3 px-4 py-3">
+          <div className="flex shrink-0 items-center gap-1.5">
+            <ZoomIn className="hidden h-4 w-4 shrink-0 text-[#3b5998] sm:block" />
+            <p className="text-sm font-bold text-[#1d3566]">Zoom</p>
           </div>
+          <div className="min-w-0 flex-1">
+            <SkeuoSlider
+              value={settings.uiScale ?? UI_SCALE_DEFAULT}
+              min={UI_SCALE_MIN}
+              max={UI_SCALE_MAX}
+              step={UI_SCALE_STEP}
+              defaultValue={UI_SCALE_DEFAULT}
+              ariaLabel="Skala Zoom Tampilan"
+              decrementLabel="Perkecil tampilan"
+              incrementLabel="Perbesar tampilan"
+              onChange={(next) => patch({ uiScale: clampUiScale(next) })}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => patch({ uiScale: UI_SCALE_DEFAULT })}
+            disabled={(settings.uiScale ?? UI_SCALE_DEFAULT) === UI_SCALE_DEFAULT}
+            title="Klik untuk reset ke 100%"
+            className="min-w-[3rem] shrink-0 rounded px-1.5 py-0.5 text-right text-sm font-bold tabular-nums text-[#1d3566] transition-colors hover:bg-[#edf2fa] disabled:cursor-default disabled:hover:bg-transparent"
+          >
+            {settings.uiScale ?? UI_SCALE_DEFAULT}%
+          </button>
         </div>
 
         <div className="hidden flex-wrap items-center justify-between gap-3 px-4 py-3 md:flex">
           <p className="text-sm font-bold text-[#1d3566]">Lebar Konten</p>
-          <div className="flex flex-wrap gap-1.5">
-            {CONTENT_WIDTH_OPTIONS.map((w) => (
-              <button
-                key={w.id}
-                type="button"
-                onClick={() => patch({ contentWidth: w.id })}
-                className={cn(
-                  "fb-silver-btn px-2.5 py-1",
-                  (settings.contentWidth ?? "normal") === w.id && "fb-silver-btn-active"
-                )}
-              >
-                {w.label}
-              </button>
-            ))}
-          </div>
+          <SkeuoSegmentedControl
+            options={CONTENT_WIDTH_OPTIONS}
+            value={settings.contentWidth ?? "normal"}
+            onChange={(contentWidth) => patch({ contentWidth })}
+          />
         </div>
       </div>
     </section>
@@ -640,8 +743,8 @@ function TokenPreviewBar({
     <div className="space-y-1.5 rounded border border-[#d8dfea] bg-[#edeff4] px-3 py-2">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0 truncate">
-          <span className="text-[11px] font-bold text-[#556075]">Moodle Token: </span>
-          <span className="font-mono text-[11px] text-[#1c1e21]">
+          <span className="text-[0.6875rem] font-bold text-[#556075]">Moodle Token: </span>
+          <span className="font-mono text-[0.6875rem] text-[#1c1e21]">
             {showToken ? token : "••••••••••••••••••••••••••••••••"}
           </span>
         </div>
@@ -651,7 +754,7 @@ function TokenPreviewBar({
             onClick={() => setShowToken((v) => !v)}
             title={showToken ? "Sembunyikan token" : "Tampilkan token"}
             aria-label={showToken ? "Sembunyikan token" : "Tampilkan token"}
-            className="fb-silver-btn p-1.5"
+            className="fb-silver-btn inline-flex items-center justify-center p-1.5"
           >
             {showToken ? (
               <EyeOff className="h-3.5 w-3.5 text-[#3b5998]" />
@@ -664,15 +767,15 @@ function TokenPreviewBar({
             onClick={() => void handleCopyToken()}
             title="Salin token"
             aria-label="Salin token"
-            className="fb-silver-btn p-1.5"
+            className="fb-silver-btn inline-flex items-center justify-center p-1.5"
           >
             <Copy className="h-3.5 w-3.5 text-[#3b5998]" />
           </button>
         </div>
       </div>
-      <p className="flex items-center gap-1 text-[11px] font-medium text-[#7a4f00]">
+      <p className="flex items-center gap-1 text-[0.6875rem] font-medium text-[#7a4f00]">
         <AlertTriangle className="h-3 w-3 shrink-0 text-amber-700" />
-        Rahasia — jangan bagikan token ini ke siapa pun.
+        Rahasia, jangan bagikan token ini ke siapa pun.
       </p>
     </div>
   );
@@ -695,13 +798,13 @@ function SavedAccountsList({
   return (
     <div className="space-y-1.5 rounded border border-[#d8dfea] bg-[#f7f9fc] p-2.5">
       <div className="flex items-center justify-between">
-        <p className="text-[11px] font-bold text-[#1d3566]">
+        <p className="text-[0.6875rem] font-bold text-[#1d3566]">
           Akun Tersimpan ({savedAccounts.length})
         </p>
         <button
           type="button"
           onClick={onAddAccount}
-          className="fb-silver-btn inline-flex items-center gap-1 px-2 py-0.5 text-[11px]"
+          className="fb-silver-btn inline-flex items-center gap-1 px-2 py-0.5 text-[0.6875rem]"
         >
           <UserPlus className="h-3 w-3 text-[#3b5998]" />
           Tambah Akun
@@ -720,7 +823,7 @@ function SavedAccountsList({
                 <p className="truncate font-bold text-[#1c1e21]">
                   {acc.fullname} {isCurrent && "(Aktif)"}
                 </p>
-                <p className="truncate text-[10px] text-[#475569]">
+                <p className="truncate text-[0.625rem] text-[#475569]">
                   NIM {acc.username}
                 </p>
               </div>
@@ -729,14 +832,14 @@ function SavedAccountsList({
                   <button
                     type="button"
                     onClick={() => onSwitchAccount(acc)}
-                    className="fb-blue-btn px-2 py-0.5 text-[10px]"
+                    className="fb-blue-btn px-2 py-0.5 text-[0.625rem]"
                   >
                     Pakai
                   </button>
                   <button
                     type="button"
                     onClick={() => onRemoveAccount(acc)}
-                    className="fb-silver-btn px-2 py-0.5 text-[10px] text-red-700"
+                    className="fb-silver-btn px-2 py-0.5 text-[0.625rem] text-red-700"
                   >
                     Hapus
                   </button>
@@ -800,14 +903,14 @@ function AccountConnectionSection({
       <div className="space-y-3 px-4 py-3.5 text-xs">
         <div className="grid gap-2 sm:grid-cols-2">
           <div className="rounded border border-[#d8dfea] bg-[#f7f9fc] p-2.5">
-            <p className="text-[11px] text-[#475569]">Mahasiswa</p>
+            <p className="text-[0.6875rem] text-[#475569]">Mahasiswa</p>
             <p className="font-bold text-[#1d3566]">{session.fullname}</p>
             <p className="text-[#556075]">
               NIM {session.username} &middot; User ID #{session.userid}
             </p>
           </div>
           <div className="rounded border border-[#d8dfea] bg-[#f7f9fc] p-2.5">
-            <p className="text-[11px] text-[#475569]">Server &amp; Auto-Login</p>
+            <p className="text-[0.6875rem] text-[#475569]">Server &amp; Auto-Login</p>
             <p className="truncate font-bold text-[#1d3566]">{session.baseUrl}</p>
             <p className="text-[#556075]">
               Auto-Login: {session.privatetoken ? "Aktif" : "Nonaktif"}
@@ -883,7 +986,7 @@ function AboutDiagnosticsSection({
         <div className="flex items-center gap-2.5">
           <BrandMascot variant="badge" className="h-9 w-9 shrink-0" label="Better LMS ITK" />
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="font-bold text-[#1d3566]">Better LMS ITK v0.6.0-beta</span>
+            <span className="font-bold text-[#1d3566]">Better LMS ITK v0.7.0-beta</span>
             <span className="text-[#475569]">&middot; kuliah.itk.ac.id</span>
           </div>
         </div>
@@ -914,6 +1017,11 @@ export function SettingsView({
 }: SettingsViewProps) {
   const [moodleRelease, setMoodleRelease] = useState<string | null>(null);
   const [offlineStats, setOfflineStats] = useState<OfflineFilesStats | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    void getRuntimePlatform().then((p) => setIsMobile(isMobilePlatform(p)));
+  }, []);
 
   async function refreshOfflineStats(dirOverride?: string) {
     try {
@@ -936,7 +1044,7 @@ export function SettingsView({
   async function handleCopyDiagnostics() {
     const diag = {
       app: "better-lms-itk",
-      version: "0.6.0-beta",
+      version: "0.7.0-beta",
       server: session.baseUrl,
       moodleRelease: moodleRelease ?? "4.1+",
       hasPrivateToken: Boolean(session.privatetoken),
@@ -944,6 +1052,8 @@ export function SettingsView({
         webOpenMode: settings.webOpenMode,
         useAutologin: settings.useAutologin,
         notificationsEnabled: settings.notificationsEnabled,
+        moodleNotificationsEnabled: settings.moodleNotificationsEnabled,
+        minimizeToTray: settings.minimizeToTray,
         reminderHours: settings.reminderHours,
         urgentThresholdHours: settings.urgentThresholdHours,
         autoSyncMinutes: settings.autoSyncMinutes,
@@ -972,6 +1082,7 @@ export function SettingsView({
       <StorageSyncSection
         settings={settings}
         offlineStats={offlineStats}
+        isMobile={isMobile}
         patch={patch}
         onRefreshOfflineStats={refreshOfflineStats}
         onAfterClearCache={onAfterClearCache}

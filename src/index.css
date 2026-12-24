@@ -64,7 +64,7 @@
 }
 
 /* ==========================================================================
-   Facebook 2010–2011 / iOS 4 Classic Light Skeuomorphic Design System
+   Facebook 2010-2011 / iOS 4 Classic Light Skeuomorphic Design System
    with Fluid & Expressive GPU-Composited Micro-Interactions
    ========================================================================== */
 
@@ -110,7 +110,7 @@
   border: 1px solid #1d315c;
   border-radius: 5px;
   color: #ffffff;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.5);
   box-shadow:
@@ -153,7 +153,7 @@
   border-left: none;
   border-radius: 0 5px 5px 0;
   color: #ffffff;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.5);
   box-shadow:
@@ -264,7 +264,7 @@
   border: 1px solid #b4bcc8;
   border-radius: 5px;
   color: #364152;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
   box-shadow:
@@ -325,16 +325,242 @@
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
-/* Classic White Panel Card */
+/* Classic White Panel Card with 1px Top Highlight & Stacked Contact/Ambient Shadow */
 .fb-panel {
   background: #ffffff;
-  border: 1px solid #c5cedd;
+  border: 1px solid #bec8da;
   border-radius: 6px;
-  box-shadow: 0 1px 2px rgba(32, 48, 82, 0.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 1px 2px rgba(20, 38, 76, 0.11),
+    0 3px 8px rgba(20, 38, 76, 0.05);
   transition: box-shadow var(--dur-base) var(--ease-organic), border-color var(--dur-base) var(--ease-organic);
 }
 
-/* Tactile Interactive Card (Course Grid, Quick Cards) — Zero Layout Shift */
+/* Aqua / iOS 4 Glossy Gel Progress Bar */
+.fb-progress-track {
+  background: linear-gradient(180deg, #cfd7e5 0%, #e4eaf3 55%, #edf1f8 100%);
+  border: 1px solid #a6b3c8;
+  box-shadow:
+    inset 0 1px 3px rgba(20, 38, 76, 0.22),
+    0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.fb-progress-fill {
+  background: linear-gradient(
+    180deg,
+    #88a5da 0%,
+    #5778b9 48%,
+    #3b5998 52%,
+    #4e70b4 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(20, 38, 76, 0.28);
+}
+
+/* Joined Beveled Segmented Control Rail (iOS 4 / iHomework Style) */
+.fb-seg-group {
+  display: inline-flex;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid #9aa8be;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.fb-seg-group-btn {
+  background: linear-gradient(180deg, #ffffff 0%, #eff2f7 52%, #dfe5ef 100%);
+  border-right: 1px solid #aeb9cc;
+  color: #364152;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 1px 0 #ffffff;
+  transition:
+    background-color var(--dur-fast) var(--ease-organic),
+    color var(--dur-fast) var(--ease-organic),
+    box-shadow var(--dur-fast) var(--ease-organic);
+}
+.fb-seg-group-btn:last-child {
+  border-right: none;
+}
+.fb-seg-group-btn:hover:not(.fb-seg-group-btn-active) {
+  background: linear-gradient(180deg, #ffffff 0%, #f5f7fb 52%, #e6ebf4 100%);
+  color: #1a305e;
+}
+.fb-seg-group-btn-active {
+  background: linear-gradient(180deg, #5c78b0 0%, #415f9d 50%, #34508b 52%, #2c467c 100%);
+  color: #ffffff;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 2px 4px rgba(15, 27, 56, 0.42);
+}
+
+/* Classic iOS 4 Glossy Pill Toggle Switch */
+.fb-toggle-track {
+  background: linear-gradient(180deg, #b8c2d2 0%, #d4dce8 52%, #e4eaf3 100%);
+  border: 1px solid #96a3b8;
+  box-shadow:
+    inset 0 2px 4px rgba(20, 38, 76, 0.24),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+  transition: background var(--dur-base) var(--ease-organic), border-color var(--dur-base) var(--ease-organic);
+}
+.fb-toggle-track-on {
+  background: linear-gradient(180deg, #2d4982 0%, #3f60a3 48%, #5476ba 100%);
+  border-color: #1d315c;
+  box-shadow:
+    inset 0 2px 4px rgba(12, 24, 52, 0.42),
+    0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.fb-toggle-knob {
+  background: linear-gradient(180deg, #ffffff 0%, #eef2f7 55%, #d6deea 100%);
+  border: 1px solid #8c9bb3;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 3px rgba(15, 27, 56, 0.34);
+}
+.fb-toggle-knob::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #dde4f0 0%, #ffffff 100%);
+  box-shadow: inset 0 1px 1px rgba(26, 48, 94, 0.14);
+}
+
+/* Classic iOS 6 Recessed Groove Slider */
+.fb-slider-track {
+  background: linear-gradient(180deg, #b8c2d2 0%, #d4dce8 58%, #e4eaf3 100%);
+  border: 1px solid #96a3b8;
+  box-shadow:
+    inset 0 2px 3px rgba(20, 38, 76, 0.24),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.fb-slider-fill {
+  background: linear-gradient(180deg, #5c78b0 0%, #3f60a3 50%, #34508b 52%, #2c467c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.fb-slider-thumb {
+  background: linear-gradient(180deg, #ffffff 0%, #eef2f7 55%, #d3dce9 100%);
+  border: 1px solid #8292ac;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 4px rgba(15, 27, 56, 0.34);
+  transition: transform var(--dur-fast) var(--ease-organic), box-shadow var(--dur-fast) var(--ease-organic);
+}
+.fb-slider-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #dce3ef 0%, #ffffff 100%);
+  box-shadow: inset 0 1px 1px rgba(26, 48, 94, 0.16);
+}
+.fb-slider-thumb-active {
+  transform: scale(1.06);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 2px rgba(15, 27, 56, 0.42),
+    0 0 0 3px rgba(59, 89, 152, 0.2);
+}
+
+/* Classic iOS 6 Knurled 3-Bar Drag Handle */
+.fb-drag-grip {
+  transition: background-color var(--dur-fast) var(--ease-organic);
+}
+.fb-drag-grip:hover {
+  background-color: #edf2fa;
+}
+.fb-drag-grip-bar {
+  display: block;
+  width: 14px;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #7e8da6 0%, #99a7be 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.fb-drag-row-active {
+  background-color: #ffffff;
+  box-shadow:
+    0 6px 16px rgba(18, 35, 70, 0.16),
+    0 1px 3px rgba(18, 35, 70, 0.12);
+  border-radius: 4px;
+  position: relative;
+  z-index: 20;
+}
+
+/* Embossed Circular Completion Medal (iHomework 2010 Style) */
+.fb-check-medal {
+  background: linear-gradient(180deg, #dfe6f0 0%, #f4f7fb 100%);
+  border: 1.5px solid #9aa9c0;
+  box-shadow:
+    inset 0 1px 3px rgba(20, 38, 76, 0.22),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.fb-check-medal-done {
+  background: linear-gradient(180deg, #64c46a 0%, #3da246 50%, #2f8937 52%, #297730 100%);
+  border: 1.5px solid #1f5f24;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 1px 3px rgba(20, 68, 28, 0.3);
+}
+
+/* Embossed Calendar Tiles & Glossy Marble Dots */
+.fb-cal-tile {
+  background: linear-gradient(180deg, #ffffff 0%, #f4f6fa 100%);
+  border: 1px solid #cdd6e5;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 1px rgba(20, 38, 76, 0.05);
+}
+.fb-cal-tile:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #eaf0f9 100%);
+  border-color: #9bb0d1;
+}
+.fb-cal-tile-today {
+  background: linear-gradient(180deg, #e7effb 0%, #d4e2f6 100%);
+  border: 1px solid #5a76ab;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 1px rgba(59, 89, 152, 0.14);
+}
+.fb-cal-tile-selected {
+  background: linear-gradient(180deg, #6683ba 0%, #4362a0 50%, #34508a 52%, #284174 100%);
+  border: 1px solid #1a2e58;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 2px 5px rgba(10, 22, 48, 0.3);
+}
+.fb-cal-dot {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 1px 1px rgba(15, 27, 56, 0.25);
+}
+
+/* Classic iOS 4 Glossy Speech Bubbles (MessagesView) */
+.fb-chat-bubble-mine {
+  position: relative;
+  background: linear-gradient(180deg, #6c88c0 0%, #4867a4 48%, #385591 52%, #2f4b85 100%);
+  border: 1px solid #1f3666;
+  border-radius: 14px 14px 4px 14px;
+  color: #ffffff;
+  text-shadow: 0 -1px 0 rgba(12, 24, 52, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 1px 3px rgba(18, 34, 68, 0.22);
+}
+
+.fb-chat-bubble-other {
+  position: relative;
+  background: linear-gradient(180deg, #ffffff 0%, #f3f6fb 52%, #e6ecf5 100%);
+  border: 1px solid #b8c4d8;
+  border-radius: 14px 14px 14px 4px;
+  color: #1c1e21;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 2px rgba(20, 38, 76, 0.1);
+}
+
+/* Tactile Interactive Card (Course Grid, Quick Cards) - Zero Layout Shift */
 .fb-card-interactive {
   transition:
     transform var(--dur-base) var(--ease-organic),
@@ -354,7 +580,7 @@
   box-shadow: 0 1px 3px rgba(29, 53, 102, 0.12);
 }
 
-/* Tactile Interactive List Row — Smooth Hover & Chevron Nudge */
+/* Tactile Interactive List Row - Smooth Hover & Chevron Nudge */
 .fb-row-interactive {
   transition:
     background-color var(--dur-fast) var(--ease-organic),
@@ -509,9 +735,57 @@
 .fb-silver-btn,
 .fb-blue-btn,
 .fb-header-chip-btn,
-.fb-seg-tab {
+.fb-seg-tab,
+.fb-mobile-tab {
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Classic 2010-2011 Recessed Pull-to-Refresh Well (Tweetie / Facebook iOS 4 Style) */
+.fb-ptr-well {
+  background: linear-gradient(180deg, #cfd8e8 0%, #dde4f0 70%, #e5eaf1 100%);
+  box-shadow: inset 0 -2px 5px rgba(29, 53, 102, 0.14);
+}
+
+.fb-ptr-badge {
+  background: linear-gradient(180deg, #ffffff 0%, #edf1f7 55%, #dbe2ee 100%);
+  border: 1px solid #9aaac4;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 2px rgba(29, 53, 102, 0.16);
+}
+
+/* Classic Silver Metallic Mobile Tab Bar (Edmodo / iOS 4 Light Style) */
+.fb-mobile-tab-bar {
+  background: linear-gradient(180deg, #f6f8fc 0%, #e4eaf4 54%, #d5dfee 100%);
+  border-top: 1px solid #9aaac4;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 -2px 8px rgba(29, 49, 92, 0.12);
+}
+
+.fb-mobile-tab {
+  border-right: 1px solid rgba(154, 170, 196, 0.45);
+  color: #334155;
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition:
+    background-color var(--dur-fast) var(--ease-organic),
+    color var(--dur-fast) var(--ease-organic),
+    box-shadow var(--dur-fast) var(--ease-organic);
+}
+.fb-mobile-tab:last-child {
+  border-right: none;
+}
+.fb-mobile-tab:active {
+  background-color: rgba(196, 210, 232, 0.55);
+}
+.fb-mobile-tab-active {
+  background: linear-gradient(180deg, #d7e1f2 0%, #edf2fa 55%, #ffffff 100%);
+  color: #1a305e;
+  box-shadow:
+    inset 0 2px 4px rgba(29, 53, 102, 0.16),
+    inset 0 2px 0 #3b5998;
 }
 
 /* Touch ergonomics on mobile WebViews without bloating desktop density */
@@ -524,6 +798,12 @@
   }
   .fb-seg-tab {
     min-height: 44px;
+  }
+  .fb-seg-group-btn {
+    min-height: 36px;
+  }
+  .fb-mobile-tab {
+    min-height: 52px;
   }
 }
 
@@ -538,7 +818,7 @@
 .safe-bottom-main {
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 768px) {
@@ -548,7 +828,7 @@
 }
 
 .safe-toast-bottom {
-  bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 768px) {

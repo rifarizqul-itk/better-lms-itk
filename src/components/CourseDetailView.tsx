@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import {
   BookOpen,
-  CheckCircle2,
   ChevronsDownUp,
   ChevronsUpDown,
-  Circle,
   ClipboardCheck,
   Download,
   ExternalLink,
@@ -14,6 +12,7 @@ import {
   Globe,
   HelpCircle,
   Loader2,
+  Lock,
   MessageSquare,
   Search,
   Users,
@@ -42,8 +41,8 @@ import {
   AnimatedProgressBar,
   InteractiveChevron,
   SmoothCollapse,
-  SPRING_POP,
 } from "@/components/MotionPrimitives";
+import { SkeuoCheckMedal } from "@/components/SkeuoControls";
 import { cn, formatBytes, stripHtml } from "@/lib/utils";
 import { AssignmentModal } from "./AssignmentModal";
 import { FolderModal } from "./FolderModal";
@@ -207,8 +206,8 @@ function CourseHeaderPanel({
   return (
     <div className="fb-panel overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3.5">
-        <div className="min-w-0 flex-1">
-          <span className="rounded border border-[#d0d8e8] bg-[#edeff4] px-2 py-0.5 text-[10px] font-bold text-[#3b5998]">
+        <div className="min-w-[200px] flex-1">
+          <span className="inline-block max-w-full truncate rounded border border-[#d0d8e8] bg-[#edeff4] px-2 py-0.5 text-[0.625rem] font-bold text-[#3b5998]">
             {course.coursecategory || course.shortname}
           </span>
           <h1 className="fb-link mt-1.5 text-lg font-bold leading-snug">
@@ -216,7 +215,7 @@ function CourseHeaderPanel({
           </h1>
           <div className="mt-2 flex max-w-xs items-center gap-2">
             <AnimatedProgressBar value={progress} trackClassName="h-2 flex-1" />
-            <span className="text-[11px] font-bold text-[#3b5998]">{progress}%</span>
+            <span className="text-[0.6875rem] font-bold text-[#3b5998]">{progress}%</span>
           </div>
         </div>
 
@@ -292,38 +291,6 @@ function resolveExternalModuleUrl(mod: CourseModule): string | undefined {
   return mod.url;
 }
 
-function ManualCompletionButton({
-  isDone,
-  onClick,
-}: {
-  isDone: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <motion.button
-      type="button"
-      whileTap={{ scale: 0.8 }}
-      onClick={onClick}
-      title={isDone ? "Tandai belum selesai" : "Tandai selesai"}
-      className="p-1 text-[#9aa8c2] transition-colors hover:text-emerald-600"
-    >
-      <motion.span
-        key={String(isDone)}
-        initial={false}
-        animate={{ scale: [0.82, 1.18, 1] }}
-        transition={SPRING_POP}
-        className="inline-flex"
-      >
-        {isDone ? (
-          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-        ) : (
-          <Circle className="h-4 w-4" />
-        )}
-      </motion.span>
-    </motion.button>
-  );
-}
-
 function CompletionIndicator({
   mod,
   onToggleCompletion,
@@ -336,14 +303,17 @@ function CompletionIndicator({
     mod.completion === 1 || mod.completiondata?.isautomatic === false;
 
   if (canManualCheck) {
-    return <ManualCompletionButton isDone={isDone} onClick={() => onToggleCompletion(mod)} />;
+    return (
+      <SkeuoCheckMedal
+        done={isDone}
+        interactive
+        title={isDone ? "Tandai belum selesai" : "Tandai selesai"}
+        onClick={() => onToggleCompletion(mod)}
+      />
+    );
   }
   if (mod.completiondata?.isautomatic && isDone) {
-    return (
-      <span title="Selesai otomatis" className="p-1 text-emerald-600">
-        <CheckCircle2 className="h-4 w-4" />
-      </span>
-    );
+    return <SkeuoCheckMedal done title="Selesai otomatis" />;
   }
   return null;
 }
@@ -367,7 +337,7 @@ function ModuleActionButtons({
   return (
     <div className="flex shrink-0 items-center gap-2">
       {isCached && (
-        <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+        <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[0.625rem] font-bold text-emerald-800">
           Offline
         </span>
       )}
@@ -376,13 +346,13 @@ function ModuleActionButtons({
           type="button"
           onClick={() => onModuleAction(mod)}
           title={isCached ? "Buka file offline" : "Unduh & Buka Offline"}
-          className="fb-silver-btn p-1.5"
+          className="fb-silver-btn inline-flex items-center justify-center p-1.5"
         >
           <Download className="h-3.5 w-3.5 text-[#3b5998]" />
         </button>
       )}
       {webOnlyBadge && (
-        <span className="rounded border border-[#c3cde0] bg-[#edeff4] px-1.5 py-0.5 text-[10px] font-bold text-[#3b5998]">
+        <span className="rounded border border-[#c3cde0] bg-[#edeff4] px-1.5 py-0.5 text-[0.625rem] font-bold text-[#3b5998]">
           Web
         </span>
       )}
@@ -446,6 +416,29 @@ function getModuleMetaLabel(spec: { mod: CourseModule; isDownloading: boolean })
   return parts.filter(Boolean).join(" · ");
 }
 
+function ModuleIconTile({
+  modname,
+  isLocked,
+}: {
+  modname: string;
+  isLocked: boolean;
+}) {
+  const Icon = getModuleIcon(modname);
+  const isAssign = modname === "assign";
+  return (
+    <div
+      className={cn(
+        "flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] border",
+        isAssign
+          ? "border-[#b59c5c] bg-gradient-to-b from-[#fff7cc] to-[#f0da8a] text-[#6b5620]"
+          : "border-[#b4bcc8] bg-gradient-to-b from-[#ffffff] to-[#e4e8ef] text-[#3b5998]"
+      )}
+    >
+      {isLocked ? <Lock className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
+    </div>
+  );
+}
+
 function CourseModuleRow({
   courseId,
   baseUrl,
@@ -477,32 +470,27 @@ function CourseModuleRow({
     );
   }
 
-  const Icon = getModuleIcon(mod.modname);
   const file = mod.contents?.[0];
   const fileKey = file
     ? buildResourceCacheKey({ courseId, cmid: mod.id, filename: file.filename })
     : "";
   const isDownloading = downloadingKey === fileKey;
   const isCached = Boolean(fileKey && cachedKeys.has(fileKey));
-  const isAssign = mod.modname === "assign";
+  const isLocked = mod.uservisible === false;
 
   return (
-    <div className="fb-row-interactive flex items-center justify-between gap-3 px-4 py-2.5">
+    <div
+      className={cn(
+        "fb-row-interactive flex items-center justify-between gap-3 px-4 py-2.5",
+        isLocked && "opacity-65"
+      )}
+    >
       <button
         type="button"
         onClick={() => onModuleAction(mod)}
         className="flex min-w-0 flex-1 items-center gap-3 text-left"
       >
-        <div
-          className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] border",
-            isAssign
-              ? "border-[#b59c5c] bg-gradient-to-b from-[#fff7cc] to-[#f0da8a] text-[#6b5620]"
-              : "border-[#b4bcc8] bg-gradient-to-b from-[#ffffff] to-[#e4e8ef] text-[#3b5998]"
-          )}
-        >
-          <Icon className="h-4 w-4" />
-        </div>
+        <ModuleIconTile modname={mod.modname} isLocked={isLocked} />
         <div className="min-w-0 flex-1">
           <p className="fb-link truncate text-sm font-bold hover:underline">
             {mod.name}
@@ -510,7 +498,7 @@ function CourseModuleRow({
           <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
             <span
               className={cn(
-                "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+                "inline-flex items-center rounded-full border px-2 py-0.5 text-[0.625rem] font-semibold",
                 file
                   ? "border-[#cfdcf0] bg-[#edf2fb] text-[#2d477e]"
                   : "border-[#d8dfea] bg-[#f4f6fa] text-[#475569]"
@@ -518,6 +506,11 @@ function CourseModuleRow({
             >
               {getModuleMetaLabel({ mod, isDownloading })}
             </span>
+            {isLocked && (
+              <span className="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[0.625rem] font-semibold text-amber-800">
+                Terkunci
+              </span>
+            )}
           </div>
         </div>
       </button>
@@ -590,7 +583,7 @@ function CourseSectionCard({
               <Download className="h-3 w-3" />
             </button>
           )}
-          <span className="rounded border border-[#96a9c9] bg-white/70 px-1.5 py-0.5 text-[10px] font-bold text-[#1d3566]">
+          <span className="rounded border border-[#96a9c9] bg-white/70 px-1.5 py-0.5 text-[0.625rem] font-bold text-[#1d3566]">
             {nonLabelCount} item
           </span>
         </div>
@@ -889,8 +882,12 @@ export function CourseDetailView({
     try {
       await toggleManualCompletion(session, mod.id, nextState);
     } catch {
-      await enqueueCompletionAction({ cmid: mod.id, completed: nextState });
-      onToast("Disimpan ke antrean offline — akan disinkronkan saat online.");
+      await enqueueCompletionAction({
+        userId: session.userid,
+        cmid: mod.id,
+        completed: nextState,
+      });
+      onToast("Disimpan ke antrean offline, akan disinkronkan saat online.");
     }
   }
 
@@ -939,8 +936,26 @@ export function CourseDetailView({
     onToast(`${ok} dari ${items.length} file ${scopeLabel} tersimpan offline.`);
   }
 
+  async function resolveModuleAssignments(mod: CourseModule): Promise<Assignment[]> {
+    if (mod.modname !== "assign" || findAssignmentForModule(assignments, mod)) {
+      return assignments;
+    }
+    try {
+      const fresh = await getCourseAssignments(session, course.id);
+      setAssignments(fresh);
+      return fresh;
+    } catch {
+      return assignments;
+    }
+  }
+
   async function handleModuleAction(mod: CourseModule) {
-    const nativeModal = resolveNativeModal(mod, assignments);
+    if (mod.uservisible === false) {
+      onToast("Aktivitas ini masih terkunci sesuai syarat akses mata kuliah.");
+      return;
+    }
+    const list = await resolveModuleAssignments(mod);
+    const nativeModal = resolveNativeModal(mod, list);
     if (nativeModal) {
       setActiveModal(nativeModal);
       return;

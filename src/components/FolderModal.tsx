@@ -54,7 +54,7 @@ function FolderModalHeader({
           <h2 className="truncate text-sm font-bold text-white drop-shadow-[0_-1px_0_rgba(0,0,0,0.5)]">
             {title}
           </h2>
-          <p className="text-[11px] text-blue-100">
+          <p className="text-[0.6875rem] text-blue-100">
             {fileCount} file{sizeSuffix}
           </p>
         </div>
@@ -67,7 +67,7 @@ function FolderModalHeader({
             onClick={onDownloadAll}
             title={batchProgress ?? "Unduh Semua"}
             aria-label={batchProgress ?? "Unduh Semua"}
-            className="fb-nav-btn inline-flex items-center gap-1 px-2 py-1 text-xs disabled:opacity-60 sm:px-2.5"
+            className="fb-nav-btn inline-flex shrink-0 items-center justify-center gap-1 px-2 py-1 text-xs disabled:opacity-60 sm:px-2.5"
           >
             <Download className="h-3.5 w-3.5 shrink-0" />
             <span className="hidden sm:inline">{batchProgress ?? "Unduh Semua"}</span>
@@ -76,8 +76,8 @@ function FolderModalHeader({
             )}
           </button>
         )}
-        <button type="button" onClick={onClose} className="fb-nav-btn p-1" title="Tutup" aria-label="Tutup">
-          <X className="h-3.5 w-3.5" />
+        <button type="button" onClick={onClose} className="fb-nav-btn inline-flex shrink-0 items-center justify-center p-1" title="Tutup" aria-label="Tutup">
+          <X className="h-3.5 w-3.5 shrink-0" />
         </button>
       </div>
     </div>
@@ -114,10 +114,10 @@ function FolderFileRow({
           <p className="fb-link truncate text-xs font-bold hover:underline">
             {file.filename}
           </p>
-          <p className="text-[11px] text-[#475569]">{metaParts.join(" · ")}</p>
+          <p className="text-[0.6875rem] text-[#475569]">{metaParts.join(" · ")}</p>
         </div>
       </div>
-      <span className="fb-silver-btn shrink-0 p-1.5">
+      <span className="fb-silver-btn inline-flex shrink-0 items-center justify-center p-1.5">
         <Download className="h-3.5 w-3.5 text-[#3b5998]" />
       </span>
     </button>

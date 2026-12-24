@@ -49,7 +49,7 @@ function PrivateFilesTab({
             <p className="text-xs font-bold text-[#1a305e]">
               {formatBytes(usedBytes)} / 100 MB
             </p>
-            <p className="text-[11px] text-[#475569]">
+            <p className="text-[0.6875rem] text-[#475569]">
               {info?.filecount ?? files.length} file
             </p>
           </div>
@@ -95,7 +95,7 @@ function PrivateFilesTab({
                 <FileText className="h-4 w-4 shrink-0 text-[#3b5998]" />
                 <div className="min-w-0">
                   <p className="truncate text-xs font-bold text-[#1c1e21]">{f.filename}</p>
-                  <p className="text-[11px] text-[#475569]">
+                  <p className="text-[0.6875rem] text-[#475569]">
                     {formatBytes(f.filesize)} · {formatDateTime(f.timemodified)}
                   </p>
                 </div>
@@ -104,7 +104,7 @@ function PrivateFilesTab({
                 type="button"
                 disabled={openingName === f.filename}
                 onClick={() => onOpenFile(f)}
-                className="fb-silver-btn inline-flex shrink-0 items-center gap-1 px-2.5 py-1 text-[11px]"
+                className="fb-silver-btn inline-flex shrink-0 items-center gap-1 px-2.5 py-1 text-[0.6875rem]"
               >
                 {openingName === f.filename ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -151,11 +151,11 @@ function BadgesTab({ badges, loading }: { badges: UserBadge[]; loading: boolean 
           <div className="min-w-0">
             <p className="text-xs font-bold text-[#1a305e]">{b.name}</p>
             {b.description && (
-              <p className="mt-0.5 line-clamp-2 text-[11px] text-[#475569]">
+              <p className="mt-0.5 line-clamp-2 text-[0.6875rem] text-[#475569]">
                 {b.description}
               </p>
             )}
-            <p className="mt-1 text-[10px] text-[#475569]">
+            <p className="mt-1 text-[0.625rem] text-[#475569]">
               {[b.issuername, b.dateissued ? formatDateTime(b.dateissued) : null]
                 .filter(Boolean)
                 .join(" · ")}
@@ -246,10 +246,11 @@ export function PersonalHubModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-white/90 hover:bg-white/15"
+            className="fb-nav-btn inline-flex shrink-0 items-center justify-center p-1"
+            title="Tutup"
             aria-label="Tutup"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5 shrink-0" />
           </button>
         </div>
 

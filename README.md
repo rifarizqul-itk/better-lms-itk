@@ -9,17 +9,17 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/download/v0.6.0-beta/Better.LMS.ITK_0.6.0_x64-setup.exe">
-    <img src="https://img.shields.io/badge/Download_Windows_(.exe)-v0.6.0--beta-3b5998?style=for-the-badge&logo=windows&logoColor=white" alt="Download untuk Windows (.exe)" />
+  <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/download/v0.7.0-beta/Better.LMS.ITK_0.7.0_x64-setup.exe">
+    <img src="https://img.shields.io/badge/Download_Windows_(.exe)-v0.7.0--beta-3b5998?style=for-the-badge&logo=windows&logoColor=white" alt="Download untuk Windows (.exe)" />
   </a>
-  <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/download/v0.6.0-beta/Better-LMS-ITK-v0.6.0-beta-android-arm64.apk">
-    <img src="https://img.shields.io/badge/Download_Android_(.apk)-v0.6.0--beta-2e7d32?style=for-the-badge&logo=android&logoColor=white" alt="Download untuk Android (.apk)" />
+  <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/download/v0.7.0-beta/Better-LMS-ITK-v0.7.0-beta-android-arm64.apk">
+    <img src="https://img.shields.io/badge/Download_Android_(.apk)-v0.7.0--beta-2e7d32?style=for-the-badge&logo=android&logoColor=white" alt="Download untuk Android (.apk)" />
   </a>
 </p>
 
 <p align="center">
   <sub>
-    Juga tersedia: <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/download/v0.6.0-beta/Better.LMS.ITK_0.6.0_x64_en-US.msi">Windows Installer (.msi)</a> · <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/tag/v0.6.0-beta">Catatan Rilis v0.6.0-beta</a> · <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases">Semua Rilis</a>
+    Juga tersedia: <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/download/v0.7.0-beta/Better.LMS.ITK_0.7.0_x64_en-US.msi">Windows Installer (.msi)</a> · <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/tag/v0.7.0-beta">Catatan Rilis v0.7.0-beta</a> · <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases">Semua Rilis</a>
   </sub>
 </p>
 
@@ -55,7 +55,7 @@
 
 - **Desktop & Mobile Shell**: [Tauri v2](https://v2.tauri.app/) (Rust + `reqwest` with `rustls-tls`)
 - **Frontend**: React 19, TypeScript, Vite 6, Tailwind CSS v4, Motion (`motion/react`), Lucide Icons + Custom Classic 2010–2011 SVG Icons
-- **Plugins**: `tauri-plugin-store`, `tauri-plugin-opener`, `tauri-plugin-dialog`, `tauri-plugin-notification`
+- **Plugins**: `tauri-plugin-store`, `tauri-plugin-opener`, `tauri-plugin-dialog`, `tauri-plugin-notification`, `tauri-plugin-single-instance` (Desktop)
 
 ---
 

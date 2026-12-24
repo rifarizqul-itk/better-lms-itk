@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { AlertTriangle, Bell, ExternalLink, RefreshCw, Settings, Star } from "lucide-react";
+import { BootSplash } from "@/components/BootSplash";
 import { BrandMascot } from "@/components/BrandMascot";
 import { CalendarView } from "@/components/CalendarView";
 import {
@@ -28,6 +29,7 @@ import {
 } from "@/components/MotionPrimitives";
 import { NotificationsView } from "@/components/NotificationsView";
 import { PersonalHubModal } from "@/components/PersonalHubModal";
+import { PullToRefreshMain } from "@/components/PullToRefresh";
 import { QuickLinksPanel } from "@/components/QuickLinksPanel";
 import { SettingsView } from "@/components/SettingsView";
 import { useSmartCache } from "@/hooks/useSmartCache";
@@ -40,9 +42,16 @@ import {
   setInvalidTokenListener,
 } from "@/lib/moodle";
 import { getUnreadConversationsCount } from "@/lib/moodleSocial";
-import { checkAndNotifyDeadlines } from "@/lib/notifications";
+import {
+  clearAllScheduledReminders,
+  initNotificationActionListener,
+  notifyNewMoodleUpdates,
+  setMinimizeToTray,
+  syncDeadlineReminders,
+} from "@/lib/notifications";
 import { flushOfflineQueue } from "@/lib/offlineQueue";
 import {
+  clampUiScale,
   clearSession,
   DEFAULT_SETTINGS,
   loadQuickLinks,
@@ -53,6 +62,8 @@ import {
   saveQuickLinks,
   saveSession,
   saveSettings,
+  UI_SCALE_DEFAULT,
+  UI_SCALE_STEP,
   upsertSavedAccount,
 } from "@/lib/storage";
 import type {
@@ -81,12 +92,6 @@ interface PrimaryNavItem {
   icon: React.ReactNode;
   badge?: number;
 }
-
-const FONT_SIZE_CLASSES: Record<AppSettings["fontSize"], string> = {
-  compact: "text-[13px]",
-  normal: "",
-  large: "text-[15px]",
-};
 
 const CONTENT_WIDTH_CLASSES: Record<AppSettings["contentWidth"], string> = {
   compact: "max-w-3xl",
@@ -183,7 +188,7 @@ function MobileNotifButton({
       <Bell className="h-3.5 w-3.5" />
       <PopBadge
         count={unreadNotifs}
-        className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px]"
+        className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.5625rem]"
       />
     </button>
   );
@@ -236,10 +241,10 @@ function TopBarActions({
         onClick={onRefreshAll}
         disabled={isSyncing}
         title={`Terakhir sinkron: ${formatSyncTime(lastSyncedAt)}`}
-        className="fb-nav-btn inline-flex items-center justify-center gap-1 px-2.5 py-1.5 disabled:opacity-70"
+        className="fb-nav-btn hidden items-center justify-center gap-1 px-2.5 py-1.5 disabled:opacity-70 md:inline-flex"
       >
         <RefreshCw className={cn("h-3.5 w-3.5", isSyncing && "animate-spin")} />
-        <span className="hidden sm:inline">Sinkron</span>
+        <span>Sinkron</span>
       </button>
 
       <button
@@ -367,12 +372,12 @@ function SidebarPinnedCourses({
 }) {
   return (
     <div className="border-t border-[#c5cedd] px-2.5 py-3">
-      <p className="mb-1.5 flex items-center gap-1 px-2 text-[10px] font-extrabold tracking-wider text-[#5b6b86] uppercase">
+      <p className="mb-1.5 flex items-center gap-1 px-2 text-[0.625rem] font-extrabold tracking-wider text-[#5b6b86] uppercase">
         <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
         Matkul Favorit ({pinnedCourses.length})
       </p>
       {pinnedCourses.length === 0 ? (
-        <div className="flex items-center justify-between gap-1 px-2 text-[11px] text-[#475569]">
+        <div className="flex items-center justify-between gap-1 px-2 text-[0.6875rem] text-[#475569]">
           <span>Belum ada favorit.</span>
           <button
             type="button"
@@ -444,7 +449,7 @@ function SidebarNavButton({
       {badge !== undefined && (
         <PopBadge
           count={badge}
-          className="flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px]"
+          className="flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[0.625rem]"
         />
       )}
     </button>
@@ -491,7 +496,7 @@ function DesktopSidebar({
         <p className="truncate text-xs font-bold text-[#1d3566]">
           {session.fullname}
         </p>
-        <p className="mt-0.5 truncate text-[11px] text-[#475569]">
+        <p className="mt-0.5 truncate text-[0.6875rem] text-[#475569]">
           NIM {session.username} &middot;{" "}
           {isSyncing ? "Menyinkronkan..." : formatSyncTime(lastSyncedAt)}
         </p>
@@ -550,7 +555,7 @@ function MobileBottomNav({
 }) {
   const mobileItems = primaryNavItems.filter((item) => item.id !== "notifications");
   return (
-    <nav className="safe-bottom fixed right-0 bottom-0 left-0 z-40 grid grid-cols-5 border-t border-[#1d315c] bg-[#2d467c] md:hidden">
+    <nav className="fb-mobile-tab-bar safe-bottom fixed right-0 bottom-0 left-0 z-40 grid grid-cols-5 md:hidden">
       {mobileItems.map((item) => {
         const active = !selectedCourse && nav === item.id;
         return (
@@ -562,17 +567,25 @@ function MobileBottomNav({
               onNavigate(item.id);
             }}
             className={cn(
-              "fb-seg-tab relative flex flex-col items-center justify-center py-2.5 text-[11px]",
-              active && "fb-seg-tab-active"
+              "fb-mobile-tab relative flex flex-col items-center justify-center gap-0.5 py-1.5 text-[0.625rem]",
+              active && "fb-mobile-tab-active"
             )}
           >
-            <span>{item.shortLabel}</span>
-            {item.badge !== undefined && (
-              <PopBadge
-                count={item.badge}
-                className="absolute -top-2 right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px]"
-              />
-            )}
+            <span
+              className={cn(
+                "relative flex h-6 w-6 items-center justify-center transition-transform duration-150 drop-shadow-[0_1px_1.5px_rgba(20,35,68,0.28)] [&>svg]:h-6 [&>svg]:w-6",
+                active && "scale-[1.08]"
+              )}
+            >
+              {item.icon}
+              {item.badge !== undefined && (
+                <PopBadge
+                  count={item.badge}
+                  className="absolute -top-1 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.5625rem]"
+                />
+              )}
+            </span>
+            <span className="leading-none">{item.shortLabel}</span>
           </button>
         );
       })}
@@ -698,27 +711,47 @@ function getContextualWebUrl(session: Session, selectedCourse: Course | null) {
     : `${session.baseUrl}/my/`;
 }
 
-function BootSplash() {
-  return (
-    <div
-      className="flex h-dvh items-center justify-center"
-      style={{ background: "linear-gradient(180deg, #5c76ab 0%, #3b5998 100%)" }}
-    >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.92 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={SPRING_FLUID}
-        className="flex flex-col items-center gap-2.5"
-      >
-        <BrandMascot variant="character" className="h-16 w-16" label="Better LMS ITK" />
-        <span className="fb-wordmark text-2xl">betterlms</span>
-      </motion.div>
-    </div>
-  );
+function resolveZoomShortcutDelta(e: KeyboardEvent): "reset" | number | null {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return null;
+  if (e.key === "0") return "reset";
+  if (e.key === "=" || e.key === "+") return UI_SCALE_STEP;
+  if (e.key === "-" || e.key === "_") return -UI_SCALE_STEP;
+  return null;
+}
+
+function applyRootZoomScale(appScalePct: number): void {
+  const root = document.documentElement;
+  const appScale = clampUiScale(appScalePct) / 100;
+  root.dataset.appScale = String(appScale);
+  const osScale = Number(root.dataset.simOsFontScale ?? "1") || 1;
+  const totalPct = Math.round(appScale * osScale * 1000) / 10;
+  root.style.fontSize = totalPct === 100 ? "" : `${totalPct}%`;
+}
+
+function useAppZoomScale(
+  uiScale: number,
+  onSetScale: (nextScale: number) => void
+) {
+  useEffect(() => {
+    applyRootZoomScale(uiScale);
+  }, [uiScale]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const action = resolveZoomShortcutDelta(e);
+      if (action === null) return;
+      e.preventDefault();
+      const next = action === "reset" ? UI_SCALE_DEFAULT : clampUiScale(uiScale + action);
+      if (next !== uiScale) onSetScale(next);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [uiScale, onSetScale]);
 }
 
 export function App() {
   const [booting, setBooting] = useState(true);
+  const [splashMinDone, setSplashMinDone] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [savedAccounts, setSavedAccounts] = useState<Session[]>([]);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
@@ -733,6 +766,20 @@ export function App() {
   const showToast = useCallback((msg: string) => {
     setToast(msg);
   }, []);
+
+  const handleSplashDone = useCallback(() => {
+    setSplashMinDone(true);
+  }, []);
+
+  const handleStepZoomScale = useCallback((nextScale: number) => {
+    setSettings((prev) => {
+      const next = { ...prev, uiScale: nextScale };
+      void saveSettings(next);
+      return next;
+    });
+  }, []);
+
+  useAppZoomScale(settings.uiScale ?? UI_SCALE_DEFAULT, handleStepZoomScale);
 
   useEffect(() => {
     if (!toast) return;
@@ -808,15 +855,68 @@ export function App() {
   }, [session, showToast]);
 
   useEffect(() => {
-    if (!eventsCache.data || eventsCache.data.length === 0) return;
-    const runCheck = () => void checkAndNotifyDeadlines(eventsCache.data!, settings);
-    runCheck();
+    void setMinimizeToTray(settings.minimizeToTray);
+  }, [settings.minimizeToTray]);
+
+  useEffect(() => {
+    if (!userId || !eventsCache.data) return;
+    const runSync = () =>
+      void syncDeadlineReminders(eventsCache.data!, settings, userId);
+    runSync();
     const onVis = () => {
-      if (document.visibilityState === "visible") runCheck();
+      if (document.visibilityState === "visible") runSync();
     };
+    // Re-arm desktop timers hourly so reminders >24h away arm automatically in tray
+    const hourlyRearm = setInterval(runSync, 60 * 60 * 1000);
     document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
-  }, [eventsCache.data, settings.notificationsEnabled, settings.reminderHours]);
+    return () => {
+      clearInterval(hourlyRearm);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [
+    userId,
+    eventsCache.data,
+    settings.notificationsEnabled,
+    settings.reminderHours,
+  ]);
+
+  useEffect(() => {
+    if (!userId || !notifsCache.data?.notifications) return;
+    void notifyNewMoodleUpdates(userId, notifsCache.data.notifications, settings);
+  }, [userId, notifsCache.data, settings.moodleNotificationsEnabled]);
+
+  useEffect(() => {
+    if (!session) return;
+    let disposed = false;
+    let cleanup: (() => void) | null = null;
+    void initNotificationActionListener((payload) => {
+      if (disposed) return;
+      if (payload.kind === "moodle_notif") {
+        setSelectedCourse(null);
+        setNav("notifications");
+        return;
+      }
+      if (payload.courseId) {
+        const match = (activeCoursesCache.data ?? []).find(
+          (c) => c.id === payload.courseId
+        );
+        if (match) {
+          setSelectedCourse(match);
+          return;
+        }
+      }
+      setSelectedCourse(null);
+      setNav("dashboard");
+    }).then((fn) => {
+      if (disposed) fn();
+      else cleanup = fn;
+    });
+    return () => {
+      disposed = true;
+      cleanup?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   useEffect(() => {
     if (!session || settings.autoSyncMinutes <= 0) return;
@@ -849,6 +949,7 @@ export function App() {
   }
 
   async function handleSwitchAccount(target: Session) {
+    await clearAllScheduledReminders();
     await saveSession(target);
     setSession(target);
     setTokenExpiredMsg(null);
@@ -864,6 +965,7 @@ export function App() {
   }
 
   async function handleLogout() {
+    await clearAllScheduledReminders();
     await clearSession();
     setSession(null);
     setTokenExpiredMsg(null);
@@ -930,15 +1032,29 @@ export function App() {
     showToast("Data berhasil disinkronkan");
   }
 
-  if (booting) return <BootSplash />;
-  if (!session) return <LoginView onSuccess={handleLoginSuccess} />;
+  const showBootSplash = booting || !splashMinDone;
+  const splashOverlay = (
+    <AnimatePresence>
+      {showBootSplash && <BootSplash onMinDurationDone={handleSplashDone} />}
+    </AnimatePresence>
+  );
+
+  if (booting) return splashOverlay;
+  if (!session) {
+    return (
+      <>
+        <LoginView onSuccess={handleLoginSuccess} />
+        {splashOverlay}
+      </>
+    );
+  }
   if (authOverlay) {
     return (
       <LoginView
         initialUsername={authOverlay === "reauth" ? session.username : ""}
         reasonBanner={
           authOverlay === "reauth"
-            ? "Sesi berakhir. Login ulang — pengaturan & file offline tetap aman."
+            ? "Sesi berakhir. Login ulang; pengaturan & file offline tetap aman."
             : "Masuk dengan akun lain."
         }
         onSuccess={handleLoginSuccess}
@@ -966,12 +1082,7 @@ export function App() {
   );
 
   return (
-    <div
-      className={cn(
-        "flex h-dvh flex-col bg-[#e5eaf1] text-[#1c1e21]",
-        FONT_SIZE_CLASSES[settings.fontSize]
-      )}
-    >
+    <div className="flex h-dvh flex-col bg-[#e5eaf1] text-[#1c1e21]">
       <AppTopBar
         nav={nav}
         selectedCourse={selectedCourse}
@@ -1003,10 +1114,15 @@ export function App() {
           onRemoveQuickLink={handleRemoveQuickLink}
         />
 
-        <main className="safe-bottom-main flex-1 overflow-y-auto px-3 py-4 sm:px-5 md:px-7 md:py-6">
+        <PullToRefreshMain
+          className="safe-bottom-main flex-1 overflow-y-auto"
+          isSyncing={isSyncing}
+          lastSyncedAt={activeCoursesCache.updatedAt}
+          onRefresh={handleRefreshAll}
+        >
           <div
             className={cn(
-              "mx-auto w-full transition-[max-width] duration-150",
+              "mx-auto w-full px-3 py-4 transition-[max-width] duration-150 sm:px-5 md:px-7 md:py-6",
               CONTENT_WIDTH_CLASSES[settings.contentWidth ?? "normal"]
             )}
           >
@@ -1014,7 +1130,7 @@ export function App() {
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-400 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
                 <span className="flex items-center gap-2 font-medium">
                   <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-                  Sesi berakhir. Login ulang — pengaturan &amp; file offline tetap aman.
+                  Sesi berakhir. Login ulang; pengaturan &amp; file offline tetap aman.
                 </span>
                 <button
                   type="button"
@@ -1065,7 +1181,7 @@ export function App() {
               </ViewTransition>
             </AnimatePresence>
           </div>
-        </main>
+        </PullToRefreshMain>
       </div>
 
       <MobileBottomNav
@@ -1102,6 +1218,8 @@ export function App() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {splashOverlay}
     </div>
   );
 }

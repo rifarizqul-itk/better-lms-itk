@@ -48,29 +48,40 @@ better-lms-itk/
 │   │   └── betterlms-brand-icon.png # Ikon brand Pocket Book Buddy untuk README
 │   ├── moodle-itk-api-research.md   # Hasil introspeksi 407 wsfunctions kuliah.itk.ac.id
 │   ├── moodle-api-audit-log.md      # Log audit live API, bug server ITK, & perbaikan skema
-│   ├── functional-gap-analysis.md   # Analisis gap fungsional & status implementasi Fase 1–3
+│   ├── functional-gap-analysis.md   # Analisis gap fungsional & status implementasi Fase 1-3
+│   ├── skeuomorphism-design-notes.md # Prinsip craft skeuomorfisme autentik & keputusan desain UI
 │   └── architecture.md              # Dokumen ini
+├── sim/                             # Isolated Browser UI Simulator Studio (dev-only, port 1425, nol koneksi Moodle)
+│   ├── simulator.html               # Host Studio (Win + And, Android Trio, 17 model Android, 3-button nav, KB, Font OS)
+│   ├── sim-app.html                 # Entry app terisolasi per-frame (zero-reload postMessage env bridge)
+│   ├── appEntry.tsx & simConfig.ts  # Bootstrap window.__TAURI_INTERNALS__, overlay safe-area/touch, & native event toast
+│   ├── mockData/                    # Dataset fiktif ITK stateful (rich, login, empty, stress)
+│   └── tauri-mock/                  # Mock @tauri-apps/* & router ~45 Moodle RPC (via alias vite.simulator.config.ts)
+├── vite.simulator.config.ts         # Konfigurasi Vite khusus simulator (`npm run sim`, 127.0.0.1:1425)
 ├── src/
 │   ├── main.tsx                     # Entry point dibungkus <MotionConfig reducedMotion="user">
-│   ├── App.tsx                      # App Shell 2-Area (Sidebar Desktop + Segmented Bottom Bar Mobile)
-│   ├── index.css                    # Classic 2010–2011 Light Design System, tactile motion tokens, safe-area & .moodle-html
+│   ├── App.tsx                      # App Shell 2-Area (Sidebar Desktop + Classic Silver Bottom Bar Mobile + Root Zoom)
+│   ├── index.css                    # Classic 2010-2011 Light Design System, tactile motion tokens, safe-area & .moodle-html
 │   ├── hooks/
 │   │   └── useSmartCache.ts         # Stale-While-Revalidate hook
 │   ├── lib/
-│   │   ├── types.ts                 # Model data Moodle, AppSettings, & kontrak API Fase 1–3
+│   │   ├── types.ts                 # Model data Moodle, AppSettings (termasuk uiScale), & kontrak API Fase 1-3
 │   │   ├── moodle.ts                # Wrapper IPC Rust, pagination, invalidtoken listener, & RPC inti
 │   │   ├── moodleModules.ts         # Activity view logging, Page, Book, Forum, & Submission Comments
 │   │   ├── moodleAcademic.ts        # Quiz, Participants/Groups, & Course Catalog / Self-Enrol
 │   │   ├── moodleSocial.ts          # Direct Messaging (core_message) & Full Calendar API
 │   │   ├── moodleEcosystem.ts       # Zoom (get_state), BigBlueButton, Choice, Journal, Private Files, Badges
 │   │   ├── offlineQueue.ts          # Antrean offline untuk manual activity completion
-│   │   ├── storage.ts               # Persistensi sesi, multi-akun, settings, quick links, & cache API
+│   │   ├── storage.ts               # Persistensi sesi, multi-akun, settings, uiScale clamp/migrasi, quick links, & cache API
 │   │   ├── notifications.ts         # Scheduler notifikasi OS lokal (deduplicated)
 │   │   └── utils.ts                 # Format tanggal Indonesia, ukuran file, stripHtml (teks polos)
 │   └── components/
-│       ├── BrandMascot.tsx          # Maskot brand orisinal Pocket Book Buddy (SVG vektor via useId)
-│       ├── ClassicIcons.tsx         # Ikon SVG ilustrasi kustom 2010–2011
-│       ├── MotionPrimitives.tsx     # Sistem gerak terpadu (ViewTransition, ModalShell, SmoothCollapse, dll.)
+│       ├── BootSplash.tsx           # Animasi boot-up ala Threads (SVG pathLength trace + materialisasi 3D skeuomorfik)
+│       ├── BrandMascot.tsx          # Maskot brand orisinal Pocket Book Buddy (SVG vektor via useId & MASCOT_PATHS)
+│       ├── ClassicIcons.tsx         # Ikon SVG ilustrasi kustom 2010-2011 (gradasi unik via React useId)
+│       ├── MotionPrimitives.tsx     # Sistem gerak terpadu (ViewTransition, ModalShell, SmoothCollapse, Aqua ProgressBar, dll.)
+│       ├── PullToRefresh.tsx        # Classic 2010-2011 recessed Pull-to-Refresh mobile (ikon koin bevel + timestamp singkat)
+│       ├── SkeuoControls.tsx        # Primitif kontrol taktil (SkeuoToggle, SkeuoSegmentedControl, SkeuoCheckMedal)
 │       ├── MoodleHtml.tsx           # Renderer & sanitizer HTML Moodle + gambar internal bertoken
 │       ├── LoginView.tsx            # Login NIM/Password, Google SSO ITK, & Token/JSON + Re-auth
 │       ├── DashboardView.tsx        # Dashboard Modular (widget dinamis + urutan kustom)
@@ -139,11 +150,18 @@ better-lms-itk/
 - URL gambar internal Moodle (`/pluginfile.php` / `/webservice/pluginfile.php`) otomatis diarahkan ke endpoint `/webservice/pluginfile.php` dengan parameter `token`, sementara klik pada `<a>` dicegat dan diteruskan ke `onOpenWeb`.
 - Styling tipografi dikelola melalui kelas `.moodle-html` di `src/index.css`. `stripHtml()` di `src/lib/utils.ts` tetap dipertahankan khusus untuk pencarian/deteksi teks kosong.
 
-### Sistem Motion & Interaksi UI (`MotionPrimitives.tsx` & `index.css`)
-- Mengusung karakter gerak **Fluid & Expressive** (200–300 ms dengan kurva `cubic-bezier(0.22, 1, 0.36, 1)` & *spring physics* ringan) di atas estetika **Classic 2010–2011 Light Skeuomorphic**, menggunakan `motion` (`motion/react`) dan transisi CSS GPU-composited (`transform`, `opacity`, `scaleX`) tanpa *layout shift*.
+### Sistem Motion, Skeuomorphic Craft & Interaksi UI (`MotionPrimitives.tsx`, `SkeuoControls.tsx`, `BootSplash.tsx`, `PullToRefresh.tsx`)
+- Mengusung karakter gerak **Fluid & Expressive** (200-300 ms dengan kurva `cubic-bezier(0.22, 1, 0.36, 1)` & *spring physics* ringan) di atas estetika **Classic 2010-2011 Light Skeuomorphic** (detail prinsip & keputusan desain dicatat di `docs/skeuomorphism-design-notes.md`), menggunakan `motion` (`motion/react`) dan transisi CSS GPU-composited (`transform`, `opacity`, `scaleX`) tanpa *layout shift*.
 - `src/main.tsx` membungkus seluruh aplikasi dengan `<MotionConfig reducedMotion="user">`, dipadukan media query `@media (prefers-reduced-motion: reduce)` di `src/index.css`.
-- `src/components/MotionPrimitives.tsx` memusatkan primitif lintas halaman: `ViewTransition` (perpindahan tab & *drill-down* matkul), `ModalShell` (animasi *spring* masuk/keluar pada seluruh 9 modal + tutup via `Esc` & klik backdrop), `SmoothCollapse` (accordion topik, rincian nilai, detail notifikasi, & form inline), `AnimatedProgressBar` (`scaleX`), `PopBadge`, `InteractiveChevron`, dan `StaggerItem`.
-- `src/index.css` menyediakan micro-interaction taktil pada seluruh tombol `.fb-*`, kartu (`.fb-card-interactive`), baris daftar (`.fb-row-interactive` + `.fb-chevron-nudge`), *focus-visible ring*, serta shimmer loading `.fb-skeleton`.
+- **Boot-Up Animation (`BootSplash.tsx`):** Animasi peluncuran ala Threads dengan `motion.path` `pathLength` trace pada `MASCOT_PATHS`, materialisasi 3D tile maskot glossy + kilauan kaca diagonal, wordmark `betterlms`, serta transisi keluar mulus begitu data awal selesai dimuat (otomatis dipersingkat pada `prefers-reduced-motion`).
+- **Pull-to-Refresh Mobile (`PullToRefresh.tsx`):** Pada mobile (`< md`), tombol `Sinkron` di top bar disembunyikan dan diganti *recessed* Pull-to-Refresh klasik (koin ikon silver bevel + timestamp sinkron singkat, mendukung sentuh di Android dan *mouse-drag* di simulator). Di desktop (`>= md`), tombol `Sinkron` tetap berada di top bar.
+- **Root `rem` Zoom (`uiScale` 75%-130%):** Kontrol Zoom bergaya Chrome (`[-] 100% [+]`, klik angka untuk reset, serta shortcut `Ctrl +`/`-`/`0`) di `SettingsView.tsx` mengubah `document.documentElement.style.fontSize` berbasis persentase. Seluruh tipografi UI di `src/` memakai satuan `rem` (`0` kelas `text-[Npx]`) agar seluruh elemen berskala proporsional tanpa merusak `100dvh`, safe-area, atau animasi `motion/react`.
+- **Skeuomorphic Controls (`SkeuoControls.tsx` & `index.css`):** `SkeuoToggle` (pill toggle switch iOS 4), `SkeuoSegmentedControl` (rel tombol pilihan menyatu di `CoursesView` & `SettingsView`), `SkeuoCheckMedal` (medali centang progres hijau glossy di `CourseDetailView`), Aqua glossy `AnimatedProgressBar`, ubin kalender embossed + titik marble (`CalendarView`), balon chat glossy (`MessagesView`), serta **Classic Silver Bottom Tab Bar** (`.fb-mobile-tab-bar`) dengan 5 ikon penuh warna `ClassicIcons` (`useId()` per-instance agar gradasi SVG tidak bentrok saat sidebar desktop tersembunyi). Kanvas utama (`#e5eaf1`) dan ruang chat (`#f7f9fc`) sengaja dipertahankan polos tanpa pinstripe demi keterbacaan akademik.
+
+### Isolated Browser UI Simulator (`npm run sim`, port `1425`)
+- Untuk mengecek konsistensi UI Windows Desktop dan Android Mobile secara cepat tanpa perlu bolak-balik build APK/installer, tersedia simulator terisolasi di folder `sim/` dengan konfigurasi `vite.simulator.config.ts` (`http://127.0.0.1:1425/`).
+- Menggunakan alias Vite untuk menggantikan seluruh `@tauri-apps/*` dengan mock lokal di `sim/tauri-mock/` dan state Moodle fiktif di `sim/mockData/` (`0` request ke `kuliah.itk.ac.id`, `0` perubahan pada kode produksi `src/`).
+- Mendukung mode **Win + And**, **Android Trio** (Galaxy A15 + Redmi Note 13 + Pixel 9), **17 preset model Android** (budget 320-360dp, mid-range 384-412dp, flagship, foldable, tablet), switch **Gesture vs 3-Button Bar (48dp)**, simulasi **Keyboard Virtual (`KB`)**, skala **Font OS**, skenario data (`rich`, `login`, `empty`, `stress`), serta update environment *zero-reload* via `postMessage`.
 
 ### Mobile/Desktop Multi-Platform, Safe-Area Insets & Code-Splitting
 - `index.html` memakai `viewport-fit=cover, interactive-widget=resizes-content` agar Tauri v2 Android/iOS *edge-to-edge* dan keyboard virtual menyesuaikan ruang konten dengan rapi; root shell & login menggunakan `100dvh` (`h-dvh`) dengan `overscroll-behavior: none` di root dan scroll terisolasi (`overscroll-behavior-y: contain`) di kontainer dalam.

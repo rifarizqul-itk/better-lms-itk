@@ -28,7 +28,7 @@ import type {
   ForumPostAttachment,
   Session,
 } from "@/lib/types";
-import { formatBytes, formatDateTime, stripHtml } from "@/lib/utils";
+import { escapeHtmlParagraphs, formatBytes, formatDateTime, stripHtml } from "@/lib/utils";
 import { MoodleHtml } from "./MoodleHtml";
 
 interface ForumModalProps {
@@ -43,15 +43,12 @@ interface ForumModalProps {
 
 const PAGE_SIZE = 20;
 
-function escapeHtmlParagraphs(text: string): string {
-  const escaped = text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-  return escaped
-    .split(/\n{2,}/)
-    .map((p) => `<p>${p.replace(/\n/g, "<br/>")}</p>`)
-    .join("");
+function formatReplySubject(subject: string): string {
+  return subject.startsWith("Re:") ? subject : `Re: ${subject}`;
+}
+
+function getDiscussionId(disc: ForumDiscussion): number {
+  return disc.discussion || disc.id;
 }
 
 function getSinglePostDepth(
@@ -103,7 +100,7 @@ function NewDiscussionForm({
 
   return (
     <div className="space-y-2.5 rounded-md border border-[#9aa8c2] bg-white p-3.5">
-      <p className="text-[11px] font-extrabold tracking-wide text-[#3b5998] uppercase">
+      <p className="text-[0.6875rem] font-extrabold tracking-wide text-[#3b5998] uppercase">
         Topik Diskusi Baru
       </p>
       <input
@@ -161,7 +158,7 @@ function PostAttachmentsList({
             key={`${att.filename}_${idx}`}
             type="button"
             onClick={() => onOpenAttachment(url, att.filename)}
-            className="flex w-full items-center justify-between rounded border border-[#d8dfea] bg-[#f7f9fc] px-2.5 py-1.5 text-left text-[11px] hover:bg-[#edeff4]"
+            className="flex w-full items-center justify-between rounded border border-[#d8dfea] bg-[#f7f9fc] px-2.5 py-1.5 text-left text-[0.6875rem] hover:bg-[#edeff4]"
           >
             <span className="fb-link flex items-center gap-1.5 truncate font-bold">
               <Paperclip className="h-3 w-3 shrink-0" />
@@ -317,7 +314,7 @@ function PostAuthorHeader({
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0">
         <p className="text-xs font-bold text-[#1d3566]">{subject}</p>
-        <p className="mt-0.5 text-[11px] text-[#475569]">
+        <p className="mt-0.5 text-[0.6875rem] text-[#475569]">
           <strong className="text-[#334155]">{authorName}</strong> &middot;{" "}
           {formatDateTime(timecreated)}
         </p>
@@ -326,7 +323,7 @@ function PostAuthorHeader({
         <button
           type="button"
           onClick={onStartReply}
-          className="fb-silver-btn inline-flex shrink-0 items-center gap-1 px-2 py-1 text-[11px]"
+          className="fb-silver-btn inline-flex shrink-0 items-center gap-1 px-2 py-1 text-[0.6875rem]"
         >
           <Reply className="h-3 w-3" />
           Balas
@@ -350,7 +347,7 @@ function DiscussionTitleRow({ discussion }: { discussion: ForumDiscussion }) {
 
 function DiscussionMetaLine({ discussion }: { discussion: ForumDiscussion }) {
   return (
-    <p className="mt-1 text-[11px] text-[#475569]">
+    <p className="mt-1 text-[0.6875rem] text-[#475569]">
       {discussion.userfullname || "Pengguna"} &middot;{" "}
       {formatDateTime(discussion.timemodified || discussion.created || 0)}
     </p>
@@ -377,7 +374,7 @@ function DiscussionRow({
         </p>
         <DiscussionMetaLine discussion={discussion} />
       </div>
-      <span className="shrink-0 rounded border border-[#c3cde0] bg-[#edeff4] px-2 py-0.5 text-[11px] font-bold text-[#3b5998]">
+      <span className="shrink-0 rounded border border-[#c3cde0] bg-[#edeff4] px-2 py-0.5 text-[0.6875rem] font-bold text-[#3b5998]">
         {discussion.numreplies} balasan
       </span>
     </button>
@@ -552,10 +549,11 @@ function ForumModalHeader({
           <button
             type="button"
             onClick={onBack}
-            className="fb-nav-btn inline-flex items-center gap-1 px-2 py-1 text-xs"
+            title="Kembali ke daftar topik"
+            aria-label="Kembali ke daftar topik"
+            className="fb-nav-btn inline-flex shrink-0 items-center justify-center p-1"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Daftar
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
           </button>
         ) : (
           <MessageSquare className="h-4 w-4 shrink-0 text-blue-100" />
@@ -564,11 +562,17 @@ function ForumModalHeader({
           <h2 className="truncate text-sm font-bold text-white drop-shadow-[0_-1px_0_rgba(0,0,0,0.5)]">
             {title}
           </h2>
-          <p className="text-[11px] text-blue-100">{subtitle}</p>
+          <p className="text-[0.6875rem] text-blue-100">{subtitle}</p>
         </div>
       </div>
-      <button type="button" onClick={onClose} className="fb-nav-btn p-1" title="Tutup">
-        <X className="h-3.5 w-3.5" />
+      <button
+        type="button"
+        onClick={onClose}
+        className="fb-nav-btn inline-flex shrink-0 items-center justify-center p-1"
+        title="Tutup"
+        aria-label="Tutup"
+      >
+        <X className="h-3.5 w-3.5 shrink-0" />
       </button>
     </div>
   );
@@ -639,7 +643,7 @@ export function ForumModal({
   const [sendingReply, setSendingReply] = useState(false);
 
   const fallbackWebUrl = activeDiscussion
-    ? `${session.baseUrl}/mod/forum/discuss.php?d=${activeDiscussion.discussion || activeDiscussion.id}`
+    ? `${session.baseUrl}/mod/forum/discuss.php?d=${getDiscussionId(activeDiscussion)}`
     : mod.url || `${session.baseUrl}/mod/forum/view.php?id=${mod.id}`;
 
   async function fetchDiscussionsPage(forumId: number, nextPage: number, append: boolean) {
@@ -694,7 +698,7 @@ export function ForumModal({
   }, [courseId, mod.id]);
 
   async function handleOpenDiscussion(disc: ForumDiscussion) {
-    const discId = disc.discussion || disc.id;
+    const discId = getDiscussionId(disc);
     setActiveDiscussion(disc);
     setReplyTargetId(null);
     setReplyText("");
@@ -738,7 +742,7 @@ export function ForumModal({
     if (!replyText.trim() || !activeDiscussion) return;
     setSendingReply(true);
     try {
-      const subject = post.subject.startsWith("Re:") ? post.subject : `Re: ${post.subject}`;
+      const subject = formatReplySubject(post.subject);
       await submitForumPost(session, {
         mode: "reply",
         postId: post.id,
@@ -748,8 +752,9 @@ export function ForumModal({
       setReplyTargetId(null);
       setReplyText("");
       onToast("Balasan terkirim!");
-      const discId = activeDiscussion.discussion || activeDiscussion.id;
-      const updated = await getDiscussionPosts(session, { discussionId: discId });
+      const updated = await getDiscussionPosts(session, {
+        discussionId: getDiscussionId(activeDiscussion),
+      });
       setPosts(updated);
     } catch (err) {
       onToast(`Gagal mengirim balasan: ${err instanceof Error ? err.message : String(err)}`);

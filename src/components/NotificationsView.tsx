@@ -84,7 +84,7 @@ function NotificationMetaFooter({
   onOpenWeb: (url: string) => void;
 }) {
   return (
-    <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-[#475569]">
+    <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[0.6875rem] text-[#475569]">
       <span>{formatDateTime(notif.timecreated)}</span>
       {notif.contexturl && (
         <button
@@ -158,7 +158,7 @@ function NotificationRow({
           type="button"
           onClick={onMarkRead}
           title="Tandai sudah dibaca"
-          className="fb-silver-btn shrink-0 p-1.5"
+          className="fb-silver-btn inline-flex shrink-0 items-center justify-center p-1.5"
         >
           <Check className="h-3.5 w-3.5 text-[#3b5998]" />
         </button>
@@ -186,7 +186,7 @@ function NotificationsHeader({
           type="button"
           disabled={markingAll}
           onClick={onMarkAllRead}
-          className="fb-silver-btn inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] disabled:opacity-50"
+          className="fb-silver-btn inline-flex items-center gap-1 px-2.5 py-0.5 text-[0.6875rem] disabled:opacity-50"
         >
           <CheckCheck className="h-3.5 w-3.5 text-[#3b5998]" />
           {markingAll ? "Menyimpan..." : "Tandai dibaca"}

@@ -1,17 +1,21 @@
+import { useId } from "react";
+
 interface IconProps {
   className?: string;
 }
 
 /**
- * Custom 2010–2011 iOS 4 / Facebook Classic Skeuomorphic Illustrated SVG Icons
+ * Custom 2010-2011 iOS 4 / Facebook Classic Skeuomorphic Illustrated SVG Icons
  * Directly inspired by design-references/facebook-2011-02.jpg
  */
 
 export function ClassicNewsFeedIcon({ className = "h-12 w-12" }: IconProps) {
+  const uid = useId();
+  const paperId = `${uid}-nfPaper`;
   return (
     <svg viewBox="0 0 64 64" className={className} fill="none">
       <defs>
-        <linearGradient id="nfPaper" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={paperId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#FFFFFF" />
           <stop offset="100%" stopColor="#DDE3EC" />
         </linearGradient>
@@ -19,7 +23,7 @@ export function ClassicNewsFeedIcon({ className = "h-12 w-12" }: IconProps) {
       {/* Back folded page */}
       <rect x="7" y="13" width="44" height="40" rx="2" fill="#CBD3E0" stroke="#5A667A" strokeWidth="2" />
       {/* Front paper */}
-      <rect x="12" y="10" width="45" height="42" rx="2" fill="url(#nfPaper)" stroke="#4C586C" strokeWidth="2" />
+      <rect x="12" y="10" width="45" height="42" rx="2" fill={`url(#${paperId})`} stroke="#4C586C" strokeWidth="2" />
       {/* Top left avatar box */}
       <rect x="17" y="16" width="11" height="11" rx="1" fill="#6D84B4" stroke="#4C586C" strokeWidth="1.2" />
       {/* Lines */}
@@ -34,16 +38,18 @@ export function ClassicNewsFeedIcon({ className = "h-12 w-12" }: IconProps) {
 }
 
 export function ClassicCoursesIcon({ className = "h-12 w-12" }: IconProps) {
+  const uid = useId();
+  const bgId = `${uid}-grpBg`;
   return (
     <svg viewBox="0 0 64 64" className={className} fill="none">
       <defs>
-        <linearGradient id="grpBg" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={bgId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#FFF7DC" />
           <stop offset="100%" stopColor="#EED9A4" />
         </linearGradient>
       </defs>
       {/* Classic Groups/Courses golden framed card (facebook-2011-02 Groups) */}
-      <rect x="7" y="12" width="50" height="40" rx="3" fill="url(#grpBg)" stroke="#706246" strokeWidth="2" />
+      <rect x="7" y="12" width="50" height="40" rx="3" fill={`url(#${bgId})`} stroke="#706246" strokeWidth="2" />
       <rect x="7" y="12" width="50" height="9" rx="2" fill="#E3C77C" stroke="#706246" strokeWidth="1.6" />
       {/* Open book / silhouettes inside */}
       <path d="M16 47V29c0-2 5-3 15-3v21c-9 0-15 1-15 0z" fill="#8E7246" opacity="0.85" />
@@ -54,22 +60,25 @@ export function ClassicCoursesIcon({ className = "h-12 w-12" }: IconProps) {
 }
 
 export function ClassicCalendarIcon({ className = "h-12 w-12" }: IconProps) {
+  const uid = useId();
+  const redId = `${uid}-calRed`;
+  const bodyId = `${uid}-calBody`;
   const day = new Date().getDate();
   return (
     <svg viewBox="0 0 64 64" className={className} fill="none">
       <defs>
-        <linearGradient id="calRed" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={redId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#D64949" />
           <stop offset="100%" stopColor="#A62424" />
         </linearGradient>
-        <linearGradient id="calBody" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={bodyId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#FFFFFF" />
           <stop offset="100%" stopColor="#DCDFE6" />
         </linearGradient>
       </defs>
       {/* Classic Red-Top Events Calendar (facebook-2011-02 Events 31) */}
-      <rect x="10" y="10" width="44" height="44" rx="3" fill="url(#calBody)" stroke="#555C68" strokeWidth="2" />
-      <path d="M10 13a3 3 0 013-3h38a3 3 0 013 3v11H10V13z" fill="url(#calRed)" stroke="#6B1B1B" strokeWidth="1.6" />
+      <rect x="10" y="10" width="44" height="44" rx="3" fill={`url(#${bodyId})`} stroke="#555C68" strokeWidth="2" />
+      <path d="M10 13a3 3 0 013-3h38a3 3 0 013 3v11H10V13z" fill={`url(#${redId})`} stroke="#6B1B1B" strokeWidth="1.6" />
       <text
         x="32"
         y="46"
@@ -86,16 +95,18 @@ export function ClassicCalendarIcon({ className = "h-12 w-12" }: IconProps) {
 }
 
 export function ClassicAssignmentsIcon({ className = "h-12 w-12" }: IconProps) {
+  const uid = useId();
+  const padId = `${uid}-padYellow`;
   return (
     <svg viewBox="0 0 64 64" className={className} fill="none">
       <defs>
-        <linearGradient id="padYellow" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={padId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#FFF6C4" />
           <stop offset="100%" stopColor="#F2DC88" />
         </linearGradient>
       </defs>
       {/* Classic Status/Assignment yellow notepad (facebook-2011-03 Status icon) */}
-      <rect x="12" y="10" width="40" height="44" rx="3" fill="url(#padYellow)" stroke="#75633A" strokeWidth="2" />
+      <rect x="12" y="10" width="40" height="44" rx="3" fill={`url(#${padId})`} stroke="#75633A" strokeWidth="2" />
       <rect x="12" y="10" width="40" height="8" rx="2" fill="#C9A857" stroke="#75633A" strokeWidth="1.5" />
       <line x1="19" y1="26" x2="45" y2="26" stroke="#968152" strokeWidth="2.2" strokeLinecap="round" />
       <line x1="19" y1="34" x2="45" y2="34" stroke="#968152" strokeWidth="2.2" strokeLinecap="round" />
@@ -108,10 +119,12 @@ export function ClassicAssignmentsIcon({ className = "h-12 w-12" }: IconProps) {
 }
 
 export function ClassicGradesIcon({ className = "h-12 w-12" }: IconProps) {
+  const uid = useId();
+  const blueId = `${uid}-grdBlue`;
   return (
     <svg viewBox="0 0 64 64" className={className} fill="none">
       <defs>
-        <linearGradient id="grdBlue" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={blueId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#89A4D4" />
           <stop offset="100%" stopColor="#5270A8" />
         </linearGradient>
@@ -119,7 +132,7 @@ export function ClassicGradesIcon({ className = "h-12 w-12" }: IconProps) {
       {/* Stacked polaroid/report card (facebook-2011-02 Photos/Profile feel) */}
       <rect x="8" y="12" width="38" height="32" rx="2" fill="#E3E8F2" stroke="#4F607D" strokeWidth="2" />
       <rect x="16" y="19" width="40" height="33" rx="2" fill="#FFFFFF" stroke="#4F607D" strokeWidth="2" />
-      <rect x="21" y="24" width="30" height="23" fill="url(#grdBlue)" />
+      <rect x="21" y="24" width="30" height="23" fill={`url(#${blueId})`} />
       {/* Bar chart inside */}
       <rect x="25" y="37" width="5" height="8" fill="#FFFFFF" opacity="0.9" />
       <rect x="33" y="32" width="5" height="13" fill="#FFFFFF" opacity="0.95" />
@@ -170,15 +183,17 @@ export function ClassicMessagesIcon({ className = "h-12 w-12" }: IconProps) {
 }
 
 export function ClassicWebPortalIcon({ className = "h-12 w-12" }: IconProps) {
+  const uid = useId();
+  const globeId = `${uid}-webGlobe`;
   return (
     <svg viewBox="0 0 64 64" className={className} fill="none">
       <defs>
-        <linearGradient id="webGlobe" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={globeId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#9AB5E1" />
           <stop offset="100%" stopColor="#5272A8" />
         </linearGradient>
       </defs>
-      <circle cx="32" cy="32" r="22" fill="url(#webGlobe)" stroke="#324B78" strokeWidth="2.2" />
+      <circle cx="32" cy="32" r="22" fill={`url(#${globeId})`} stroke="#324B78" strokeWidth="2.2" />
       <ellipse cx="32" cy="32" rx="10" ry="22" stroke="#E4ECF9" strokeWidth="1.8" />
       <line x1="10" y1="32" x2="54" y2="32" stroke="#E4ECF9" strokeWidth="1.8" />
       <path d="M14 21h36M14 43h36" stroke="#E4ECF9" strokeWidth="1.5" opacity="0.8" />
@@ -187,10 +202,12 @@ export function ClassicWebPortalIcon({ className = "h-12 w-12" }: IconProps) {
 }
 
 export function ClassicProfileIcon({ className = "h-12 w-12" }: IconProps) {
+  const uid = useId();
+  const profId = `${uid}-profSil`;
   return (
     <svg viewBox="0 0 64 64" className={className} fill="none">
       <defs>
-        <linearGradient id="profSil" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={profId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#B8C7DF" />
           <stop offset="100%" stopColor="#899FC4" />
         </linearGradient>
@@ -198,7 +215,7 @@ export function ClassicProfileIcon({ className = "h-12 w-12" }: IconProps) {
       {/* Classic Facebook Blue Silhouette (facebook-2011-02 Profile) */}
       <path
         d="M32 10c-6.5 0-11 5.5-11 12.5 0 4.5 2 8.2 4.5 10.2v3.3c-8 2.2-15.5 7-15.5 13.5 0 1.4 1.1 2.5 2.5 2.5h39c1.4 0 2.5-1.1 2.5-2.5 0-6.5-7.5-11.3-15.5-13.5v-3.3C41 30.7 43 27 43 22.5 43 15.5 38.5 10 32 10z"
-        fill="url(#profSil)"
+        fill={`url(#${profId})`}
         stroke="#4B628A"
         strokeWidth="2"
         strokeLinejoin="round"
@@ -208,10 +225,12 @@ export function ClassicProfileIcon({ className = "h-12 w-12" }: IconProps) {
 }
 
 export function ClassicNotificationBubbleIcon({ className = "h-5 w-5" }: IconProps) {
+  const uid = useId();
+  const glossId = `${uid}-notifGloss`;
   return (
     <svg viewBox="0 0 28 28" className={className} fill="none">
       <defs>
-        <linearGradient id="notifGloss" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={glossId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#C8D7F0" />
           <stop offset="48%" stopColor="#8AA3CE" />
           <stop offset="52%" stopColor="#6985B8" />
@@ -220,7 +239,7 @@ export function ClassicNotificationBubbleIcon({ className = "h-5 w-5" }: IconPro
       </defs>
       <path
         d="M4 5a3 3 0 013-3h14a3 3 0 013 3v12a3 3 0 01-3 3h-7l-5 5v-5H7a3 3 0 01-3-3V5z"
-        fill="url(#notifGloss)"
+        fill={`url(#${glossId})`}
         stroke="#FFFFFF"
         strokeWidth="1.8"
         strokeLinejoin="round"
