@@ -1,11 +1,12 @@
 <p align="center">
-  <img src="docs/assets/betterlms-brand-icon.png" alt="Better LMS ITK — Pocket Book Buddy" width="112" height="112" />
+  <img src="docs/assets/betterlms-brand-icon.png" alt="Better LMS ITK - Pocket Book Buddy" width="112" height="112" />
 </p>
 
 <h1 align="center">Better LMS ITK</h1>
 
 <p align="center">
-  Client <strong>native multi-platform</strong> (Windows &amp; Android) yang cepat, ringan, dan bebas <em>auto-logout</em> untuk <strong>E-Learning Institut Teknologi Kalimantan (<code>kuliah.itk.ac.id</code>)</strong> — dibalut gaya visual <strong>Classic 2010–2011 Skeuomorphic Light</strong> dengan maskot orisinal <em>Pocket Book Buddy</em> dan UX LMS yang fokus pada produktivitas mahasiswa.
+  Aplikasi <strong>E-Learning ITK (<code>kuliah.itk.ac.id</code>)</strong> untuk <strong>Windows &amp; Android</strong>.<br />
+  Buka sekali langsung masuk tanpa sering <em>auto-logout</em>, pantau deadline tugas, baca materi secara offline, dan kumpulkan tugas dengan lebih cepat.
 </p>
 
 <p align="center">
@@ -19,54 +20,122 @@
 
 <p align="center">
   <sub>
-    Juga tersedia: <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/download/v0.7.0-beta/Better.LMS.ITK_0.7.0_x64_en-US.msi">Windows Installer (.msi)</a> · <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/tag/v0.7.0-beta">Catatan Rilis v0.7.0-beta</a> · <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases">Semua Rilis</a>
+    Opsi lain: <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/download/v0.7.0-beta/Better.LMS.ITK_0.7.0_x64_en-US.msi">Windows Installer (.msi)</a> · <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/tag/v0.7.0-beta">Catatan Rilis v0.7.0-beta</a> · <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases">Semua Rilis</a>
   </sub>
 </p>
 
 ---
 
-## Kenapa Better LMS ITK?
+## Kenapa Memakai Better LMS ITK?
 
-- **Tanpa Sering Auto-Logout**: Sesi token disimpan lokal di perangkat — buka aplikasi langsung masuk tanpa redirect login berulang.
-- **Instan (Smart Cache)**: Menggunakan strategi *stale-while-revalidate* — data matkul, materi, deadline, dan nilai tampil seketika dari cache lokal, lalu sinkron otomatis di background.
-- **100% Tanpa Server Pihak Ketiga**: Aplikasi berkomunikasi **langsung** dari perangkatmu ke `https://kuliah.itk.ac.id` (bebas CORS melalui backend Rust Tauri v2). Password **tidak pernah disimpan**.
-- **Submit Tugas Native**: Unggah file & kumpulkan tugas (`draft` / `final`) langsung dari aplikasi lengkap dengan validasi ukuran & jumlah file dari Moodle.
-- **In-App Browser + Auto-Login**: Kuis, absensi (`attendance`), dan halaman web Moodle lainnya dapat dibuka langsung di **In-App Browser** (atau **External Browser**) dengan *auto-login* otomatis.
-- **Dashboard Modular & Settings Komprehensif**: Tambah, hapus, dan atur urutan widget Dashboard, kustomisasi pengingat deadline lokal (H-48 / H-24 / H-6 / H-3 / H-1 jam), kelola file materi offline, atur skala ukuran teks, hingga lebar area konten desktop (`Ramping`, `Standar`, `Lebar`, `Penuh`).
+- **Sekali Login, Bebas Auto-Logout:** Tidak perlu login ulang setiap kali ingin mengecek tugas atau materi kuliah.
+- **Cepat & Tetap Bisa Dibuka Saat Sinyal Susah:** Daftar matkul, deadline, dan materi yang sudah diunduh tersimpan di perangkatmu sehingga langsung terbuka tanpa menunggu lama.
+- **Pengingat Deadline Otomatis:** Dapatkan pengingat tugas di HP Android (tetap bunyi walau aplikasi ditutup) maupun di laptop Windows (tetap aktif ringan di *System Tray*).
+- **Kumpulkan Tugas & Baca Materi di Satu Aplikasi:** Unduh slide satu mata kuliah sekaligus, unggah jawaban tugas, baca pengumuman dosen, balas pesan, hingga cek nilai semester tanpa bolak-balik browser.
+- **Aman & Langsung ke Server Kampus:** Aplikasi terhubung langsung ke `https://kuliah.itk.ac.id` tanpa server perantara. Password kamu tidak pernah disimpan.
+
+---
+
+## Cara Mengunduh & Memasang
+
+Kamu **tidak perlu paham coding** untuk memakai aplikasi ini. Cukup pilih perangkatmu di bawah lalu ikuti langkah singkatnya:
+
+### Windows (Laptop / PC)
+1. Klik tombol biru **Download Windows (.exe)** di bagian atas halaman ini.
+2. Buka file **`Better.LMS.ITK_0.7.0_x64-setup.exe`** yang selesai diunduh.
+3. **Jika muncul layar biru *"Windows protected your PC"*:**
+   - Klik tulisan kecil **"More info"** (Informasi selengkapnya).
+   - Klik tombol **"Run anyway"** (Tetap jalankan).
+   - *Kenapa muncul?* Peringatan ini hal wajar pada aplikasi gratis & open-source yang belum membeli sertifikat berbayar Microsoft.
+4. Ikuti proses instalasi sampai selesai, lalu buka **Better LMS ITK** dari Start Menu atau Desktop.
+
+### Android (HP)
+1. Klik tombol hijau **Download Android (.apk)** di bagian atas lewat browser HP (Chrome/lainnya).
+2. Jika browser menampilkan peringatan *"File mungkin berbahaya"*, pilih **Tetap download**.
+3. Ketuk file **`Better-LMS-ITK-v0.7.0-beta-android-arm64.apk`** untuk mulai memasang.
+4. **Jika HP meminta izin pemasangan:**
+   - Ketuk **Pengaturan (Settings)** pada pop-up yang muncul.
+   - Aktifkan **"Izinkan dari sumber ini"** (*Allow from this source*) untuk browser atau File Manager yang kamu gunakan, lalu tekan kembali dan pilih **Instal**.
+5. Buka **Better LMS ITK** dari daftar aplikasi di HP-mu.
+
+> **Info Pembaruan (Upgrade):** Saat memperbarui dari versi sebelumnya (`v0.1.1` ke atas), kamu cukup langsung memasang versi terbaru tanpa perlu menghapus aplikasi lama. Data login, pengaturan, dan file offline akan tetap tersimpan. *(Khusus pengguna `v0.1.0` paling awal di Android, hapus instalasi lama sekali terlebih dahulu.)*
+
+---
+
+## Cara Login Pertama Kali
+
+1. **Pakai NIM & Password (Paling Mudah):**
+   - Buka aplikasi, masukkan **NIM** dan **Password** E-Learning ITK kamu, lalu klik **Log In**.
+2. **Pakai Google SSO ITK:**
+   - Pilih tab **Google SSO**, klik **Buka Login Google SSO ITK**, selesaikan login di browser, lalu salin tautan/token hasil login dan tempel ke kolom di aplikasi.
+
+Punya lebih dari satu akun? Kamu bisa menambah dan berpindah akun kapan saja lewat menu **Pengaturan**.
 
 ---
 
 ## Fitur Utama
 
-| Area | Fitur |
+| Menu | Yang Bisa Kamu Lakukan |
 |---|---|
-| **Autentikasi & Multi-Akun** | Login NIM & Password (`/login/token.php`), alur **Google SSO ITK** (`/admin/tool/mobile/launch.php` + callback `betterlms://token=...`), tempel Token/JSON manual, **multi-akun** (tambah/ganti/hapus), serta deteksi `invalidtoken` otomatis dengan banner re-auth non-destruktif. |
-| **Dashboard Modular** | Banner Deadline Urgent, Deadline Mendatang, Ringkasan Progres Semester, Matkul Favorit, Grid Matkul Aktif, dan Quick Links — semua bisa dinyalakan/matikan & diurutkan ulang. |
-| **Mata Kuliah & Katalog** | Filter `Semester Aktif`, `Favorit`, `Lampau`, `Semua` dengan pagination penuh (>60 matkul), pencarian cepat, pengelompokan otomatis per kode semester, serta modal **Cari & Daftar Matkul** (*self-enrollment* dengan *enrolment key*). |
-| **Detail Matkul & Offline** | Section collapsible, render **rich HTML Moodle + gambar internal bertoken**, **activity view logging** (memicu auto-completion), modal native **`mod_folder`** (multi-file), **`mod_page`**, **`mod_book`** (daftar isi & navigasi bab), **`mod_forum`** (baca, buat topik, balas), **`mod_quiz`** (jadwal, skor, riwayat & review attempt), **Peserta & Grup**, serta **Batch Download Offline** per matkul/section dengan validasi `timemodified` dan antrean *completion* offline. |
-| **Tugas (`mod_assign`)** | Baca instruksi, unduh lampiran soal & **file feedback dosen**, **komentar submission**, validasi ukuran/ekstensi/tanggal (`cutoffdate`, `extensionduedate`), info **tugas kelompok (`teamsubmission`)**, dan Submit Tugas Native (`draft` / `final`). |
-| **Modul Khusus ITK** | Modal native untuk **Zoom** (jadwal & status via `mod_zoom_get_state` + gabung via Web Auto-Login), **BigBlueButton** (status ruang, tombol gabung, daftar rekaman), **Choice** (voting native), **Journal** (editor refleksi + fallback Web), **Checklist**, dan **CustomCert**, serta fallback Web Auto-Login untuk **Attendance**, **Publication**, **MS Teams**, dan **Google Meet**. |
-| **Kalender, Pesan, Nilai & Notifikasi** | **Kalender Bulanan Penuh** (termasuk buat/hapus event pribadi), **Direct Messaging** (inbox, thread, cari kontak, kirim pesan + *auto-recovery* bug `force_process_messages()` server ITK), **Nilai** (rekap, bobot, rentang, HTML feedback, filter semester, *fallback* `gradereport_user_get_grades_table`, & tautan verifikasi ke web), serta **Notifikasi** (tandai semua dibaca, pagination, render HTML penuh, dan pengingat OS lokal). |
-| **Pengaturan & Hub Pribadi** | **Private Files** (kuota 100 MB) & **Badges**, kontrol Widget Dashboard, In-App vs Browser OS, Auto-Login, jadwal pengingat, manajemen file offline & cache data, ukuran teks & lebar konten desktop, preview token (icon-only + peringatan kerahasiaan), tes koneksi, dan **Salin Diagnostik** aman. |
+| **Dashboard** | Lihat tugas yang paling mepet (*Deadline Urgent*), daftar tenggat mendatang, progres semester, matkul favorit, dan tautan cepat. Susunan widget bisa diubah dengan menggeser pegangan `≡` di Pengaturan. |
+| **Mata Kuliah & Materi** | Cari matkul lintas semester (`Aktif`, `Favorit`, `Lampau`, `Semua`), daftar matkul baru lewat **Katalog**, baca halaman & buku materi, buka folder multi-file, lihat daftar dosen/teman sekelas, dan **Unduh Semua** materi untuk dibaca offline. |
+| **Tugas & Kuis** | Baca soal & unduh lampiran, unggah file jawaban (*Simpan Draft* atau *Kumpulkan Final*), baca komentar & file koreksi dosen, serta cek jadwal, skor terbaik, dan review hasil kuis (pengerjaan kuis tetap dibuka aman di browser). |
+| **Kalender, Forum & Pesan** | Lihat agenda bulanan + tambah pengingat pribadi, baca/balas pengumuman dan forum diskusi kelas, serta kirim pesan langsung ke dosen atau teman sekelas. |
+| **Nilai & Notifikasi** | Cek rekap nilai akhir, rincian bobot, rentang nilai, dan feedback dosen per semester; baca seluruh notifikasi Moodle; serta terima pop-up pengingat deadline (`48 jam` s.d. `1 jam` sebelum tenggat) dan notifikasi baru. |
+| **Pengaturan & Hub Pribadi** | Kelola **Private Files** (kuota 100 MB) & **Badges**, atur ukuran tampilan (*Zoom*), pilih buka tautan di *In-App Browser* atau browser bawaan, atur *System Tray* (Windows), serta kelola folder & file materi offline. |
 
 ---
 
-## Tech Stack
+## Pertanyaan Umum (FAQ)
 
-- **Desktop & Mobile Shell**: [Tauri v2](https://v2.tauri.app/) (Rust + `reqwest` with `rustls-tls`)
-- **Frontend**: React 19, TypeScript, Vite 6, Tailwind CSS v4, Motion (`motion/react`), Lucide Icons + Custom Classic 2010–2011 SVG Icons
-- **Plugins**: `tauri-plugin-store`, `tauri-plugin-opener`, `tauri-plugin-dialog`, `tauri-plugin-notification`, `tauri-plugin-single-instance` (Desktop)
+<details>
+<summary><strong>Apakah akun dan password saya aman?</strong></summary>
+
+Ya. Aplikasi ini berkomunikasi **langsung** dari perangkatmu ke `https://kuliah.itk.ac.id` tanpa server pihak ketiga. Password hanya dipakai sekali saat masuk untuk menukar token resmi Moodle, lalu tidak pernah disimpan. Seluruh kode program juga terbuka di halaman ini untuk diperiksa siapa saja.
+</details>
+
+<details>
+<summary><strong>Kenapa muncul peringatan Windows SmartScreen atau Android "Sumber Tidak Dikenal"?</strong></summary>
+
+Karena aplikasi ini dibuat secara mandiri oleh mahasiswa (gratis & open-source) dan belum didaftarkan ke Microsoft Store maupun Google Play Store. Peringatan tersebut muncul otomatis untuk semua aplikasi di luar toko resmi.
+</details>
+
+<details>
+<summary><strong>Kenapa saat membuka kuis atau absensi di browser kadang tetap diminta login?</strong></summary>
+
+Server Moodle ITK secara bawaan membatasi fitur *auto-login* maksimal **1 kali setiap 6 menit**. Jika kamu membuka halaman web kedua kalinya dalam rentang 6 menit, aplikasi tetap membuka halaman tujuan secara normal dan kamu bisa login manual di browser tersebut.
+</details>
+
+<details>
+<summary><strong>Di HP Android, kenapa pengingat deadline kadang muncul agak terlambat?</strong></summary>
+
+Beberapa merek HP (seperti Xiaomi/HyperOS, Oppo, Realme, Vivo, dan Samsung) memiliki penghemat baterai agresif yang menunda pengingat aplikasi yang lama tidak dibuka. Jika ingin lebih tepat waktu, buka **Pengaturan HP > Aplikasi > Better LMS ITK > Baterai**, lalu pilih **Tidak dibatasi (Unrestricted)**.
+</details>
+
+<details>
+<summary><strong>Saya menemukan bug atau punya saran fitur, lapor ke mana?</strong></summary>
+
+Silakan buat laporan di halaman **[GitHub Issues](https://github.com/rifarizqul-itk/better-lms-itk/issues)**. Jika perlu melampirkan info teknis, kamu bisa klik tombol **Salin Diagnostik** di menu *Pengaturan* (aman, tidak menyertakan token maupun data pribadi).
+</details>
 
 ---
 
-## Instalasi & Menjalankan Lokal (Development)
+## Untuk Developer & Kontributor
+
+<details>
+<summary><strong>Lihat Tech Stack, Cara Menjalankan Lokal, Build, & Dokumentasi Teknis</strong></summary>
+
+### Tech Stack
+- **Desktop & Mobile Shell:** [Tauri v2](https://v2.tauri.app/) (Rust + `reqwest` with `rustls-tls`)
+- **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, Motion (`motion/react`), Lucide Icons + Custom Classic 2010-2011 SVG Icons
+- **Plugins:** `tauri-plugin-store`, `tauri-plugin-opener`, `tauri-plugin-dialog`, `tauri-plugin-notification`, `tauri-plugin-single-instance` (Desktop)
 
 ### Prasyarat
 - **Node.js** 20+ & `npm`
 - **Rust** (`rustup`, `cargo`) + Windows MSVC Build Tools (untuk Windows)
-- **WebView2 Runtime** (sudah bawaan di Windows 11)
+- **WebView2 Runtime** (bawaan Windows 11)
 
-### Langkah Menjalankan
+### Menjalankan Secara Lokal
 ```powershell
 git clone https://github.com/rifarizqul-itk/better-lms-itk.git
 cd better-lms-itk
@@ -74,46 +143,37 @@ npm install
 npm run tauri dev
 ```
 
-> **Catatan untuk Windows**: Jalankan `npm run tauri dev` dari **Windows Terminal / PowerShell reguler** (bukan terminal embedded yang berjalan di desktop tersembunyi). Pastikan hanya 1 instance `better-lms-itk.exe` yang berjalan agar folder cache WebView2 tidak terkena lock (`0x800700AA`).
+> **Catatan Windows:** Jalankan `npm run tauri dev` dari Windows Terminal / PowerShell reguler (bukan terminal embedded IDE). Untuk inspeksi cepat UI Windows & Android secara terisolasi tanpa build native maupun koneksi ke server kampus, gunakan **Browser UI Simulator**:
+> ```powershell
+> npm run sim
+> ```
 
-### Build Produksi (Windows Installer `.exe` / `.msi`)
+### Build Produksi
 ```powershell
+# Windows (.exe & .msi)
 npm run tauri build
-```
 
-### Build Android (`.apk`)
-Membutuhkan Android SDK, Android NDK, JDK 17, dan Rust Android targets (`rustup target add aarch64-linux-android`):
-```powershell
+# Android (.apk arm64 - membutuhkan Android SDK, NDK, JDK 17, dan target aarch64-linux-android)
 npm run tauri android init
 npm run tauri android build
 ```
 
-> **Build via GitHub Actions**: Rilis resmi (`v*`) dibangun otomatis lewat `.github/workflows/release.yml` menggunakan **permanent Android keystore** dari GitHub Secrets. Untuk uji coba tanpa merilis publik, push ke branch `preview/*` agar `.github/workflows/android-preview.yml` membangun APK *side-by-side* (`id.ac.itk.betterlms.dev` / **Better LMS Dev**). *(Catatan: jika meng-upgrade dari `v0.1.0` ke `v0.1.1+`, uninstall `v0.1.0` 1 kali terlebih dahulu karena versi awal masih memakai ephemeral keystore.)*
+> **CI / GitHub Actions:** Push tag `v*` memicu `.github/workflows/release.yml` untuk membangun installer Windows & APK Android bertanda tangan permanen. Push ke branch `preview/*` memicu `.github/workflows/android-preview.yml` untuk APK uji coba *side-by-side* (`Better LMS Dev`).
 
----
-
-## Keamanan & Privasi
-
-- **Tidak ada backend / server proxy**: Semua request dikirim langsung dari perangkat pengguna ke `https://kuliah.itk.ac.id`.
-- **Password tidak disimpan**: Password hanya dipakai sekali saat menukar token di `/login/token.php`, setelah itu hanya `token` & `privatetoken` yang disimpan di penyimpanan lokal aplikasi.
-- **Auto-Login Cooldown**: Moodle secara bawaan membatasi `tool_mobile_get_autologin_key` menjadi 1× per 6 menit. Jika terkena cooldown, aplikasi otomatis membuka URL target secara normal.
-- **Sanitasi HTML Moodle**: Konten HTML dari deskripsi/label matkul dan instruksi tugas disanitasi di `src/components/MoodleHtml.tsx` memakai `DOMParser` *allowlist* (menghapus `<script>`, `<iframe>`, dan protokol non-`http`/`https`/`mailto`), serta membuka tautan melalui handler `onOpenWeb`.
-- **Info Diagnostik Aman**: Tombol *Salin Diagnostik* di halaman Pengaturan tidak pernah menyertakan token, NIM, maupun data pribadi.
-
----
-
-## Dokumentasi Tambahan
-
+### Dokumentasi Teknis
 - [Riset Moodle Web Services API (`kuliah.itk.ac.id`)](docs/moodle-itk-api-research.md)
 - [Log Audit & Perbaikan API Moodle](docs/moodle-api-audit-log.md)
 - [Analisis Gap Fungsional & Status Implementasi](docs/functional-gap-analysis.md)
 - [Arsitektur Aplikasi](docs/architecture.md)
+- [Catatan Desain Skeuomorfisme](docs/skeuomorphism-design-notes.md)
 - [Panduan Kontribusi](CONTRIBUTING.md)
+
+</details>
 
 ---
 
 ## Lisensi & Disclaimer
 
-- **Lisensi Proyek:** Copyright © 2026 `rifarizqul-itk`. Proyek ini dilisensikan di bawah **Apache License 2.0 + NO ANTHROPIC License (`LicenseRef-Apache-2.0NA-1.3`)** — lisensi *source-available* khusus berbasis Apache-2.0 (bukan Apache-2.0 standar/OSI) yang menambahkan ketentuan adendum NA-1.3. Lihat berkas [LICENSE](LICENSE) dan [NOTICE](NOTICE) untuk teks lengkapnya.
+- **Lisensi Proyek:** Copyright © 2026 `rifarizqul-itk`. Proyek ini dilisensikan di bawah **Apache License 2.0 + NO ANTHROPIC License (`LicenseRef-Apache-2.0NA-1.3`)**, lisensi *source-available* khusus berbasis Apache-2.0 (bukan Apache-2.0 standar/OSI) yang menambahkan ketentuan adendum NA-1.3. Lihat berkas [LICENSE](LICENSE) dan [NOTICE](NOTICE) untuk teks lengkapnya.
 - **Merek & Dependensi:** Nama **Better LMS ITK** dan maskot orisinal *Pocket Book Buddy* dilindungi oleh ketentuan *Trademarks* (Bagian 6 lisensi). Seluruh dependensi pihak ketiga tetap tunduk pada lisensi *upstream* masing-masing.
 - **Disclaimer:** Project ini adalah client pihak ketiga tidak resmi (*unofficial*) yang dibuat oleh mahasiswa untuk meningkatkan pengalaman belajar menggunakan API resmi Moodle Mobile Web Services milik E-Learning ITK. Gunakan secara bertanggung jawab sesuai ketentuan kampus.
