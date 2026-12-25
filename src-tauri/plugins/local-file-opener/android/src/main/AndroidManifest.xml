@@ -4,7 +4,7 @@
 
     <application>
         <provider
-            android:name="androidx.core.content.FileProvider"
+            android:name="id.ac.itk.betterlms.fileopener.BetterLmsFileProvider"
             android:authorities="${applicationId}.betterlms.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
