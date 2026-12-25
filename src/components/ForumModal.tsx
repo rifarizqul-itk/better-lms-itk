@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useFilePreview } from "@/components/FilePreviewModal";
 import { ModalShell } from "@/components/MotionPrimitives";
 import {
   ArrowLeft,
@@ -12,7 +13,6 @@ import {
   Send,
   X,
 } from "lucide-react";
-import { downloadAndOpenFile } from "@/lib/moodle";
 import {
   getCourseForums,
   getDiscussionPosts,
@@ -231,7 +231,6 @@ function ForumPostCard({
   onChangeReplyText,
   onSendReply,
   onOpenWeb,
-  onToast,
 }: {
   session: Session;
   post: ForumPost;
@@ -244,16 +243,17 @@ function ForumPostCard({
   onChangeReplyText: (val: string) => void;
   onSendReply: () => void;
   onOpenWeb: (url: string) => void;
-  onToast: (msg: string) => void;
+  onToast?: (msg: string) => void;
 }) {
+  const { openPreview } = useFilePreview();
   const authorName = post.author?.fullname || "Pengguna";
 
-  async function handleOpenAttachment(url: string, filename: string) {
-    try {
-      await downloadAndOpenFile(session, url, `forum_p${post.id}_${filename}`);
-    } catch (err) {
-      onToast(`Gagal buka lampiran: ${err instanceof Error ? err.message : String(err)}`);
-    }
+  function handleOpenAttachment(url: string, filename: string) {
+    openPreview({
+      filename,
+      fileUrl: url,
+      cacheKey: `forum_p${post.id}_${filename}`,
+    });
   }
 
   return (
@@ -539,7 +539,7 @@ function ForumModalHeader({
   const subtitle = activeDiscussion
     ? `${postCount} postingan`
     : forumType === "news"
-      ? "Pengumuman"
+      ? `${discussionCount} pengumuman`
       : `${discussionCount} topik`;
 
   return (
@@ -786,7 +786,7 @@ export function ForumModal({
           onClose={onClose}
         />
 
-        <div className="flex-1 space-y-3 overflow-y-auto bg-[#f7f9fc] px-4 py-4">
+        <div className="flex-1 space-y-3 overflow-y-auto overscroll-y-contain bg-[#f7f9fc] px-4 py-4">
           {!activeDiscussion ? (
             <>
               {stripHtml(forumIntro) && (

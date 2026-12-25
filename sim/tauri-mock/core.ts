@@ -94,6 +94,65 @@ function handleLocalMetadata(args: InvokeArgs): LocalFileMeta[] {
   }));
 }
 
+function buildSamplePdfBytes(title: string): Uint8Array {
+  const safe = title.replace(/[()\\]/g, " ").slice(0, 64);
+  const page1Stream = `BT /F1 18 Tf 50 740 Td (Better LMS ITK - Preview PDF Simulasi) Tj 0 -28 Td /F1 12 Tf (Berkas: ${safe}) Tj 0 -22 Td (Halaman 1 dari 2 - Mode Offline In-App Viewer) Tj ET`;
+  const page2Stream = `BT /F1 18 Tf 50 740 Td (Halaman 2 - Ringkasan Materi) Tj 0 -28 Td /F1 12 Tf (Navigasi halaman dan kontrol zoom berfungsi normal.) Tj ET`;
+  const objs = [
+    "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+    "2 0 obj\n<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>\nendobj\n",
+    "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 7 0 R >> >> >>\nendobj\n",
+    "4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 7 0 R >> >> >>\nendobj\n",
+    `5 0 obj\n<< /Length ${page1Stream.length} >>\nstream\n${page1Stream}\nendstream\nendobj\n`,
+    `6 0 obj\n<< /Length ${page2Stream.length} >>\nstream\n${page2Stream}\nendstream\nendobj\n`,
+    "7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets: number[] = [0];
+  for (const obj of objs) {
+    offsets.push(pdf.length);
+    pdf += obj;
+  }
+  const xrefPos = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= objs.length; i++) {
+    pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+  return new TextEncoder().encode(pdf);
+}
+
+function handleReadLocalFileBytes(args: InvokeArgs): Uint8Array {
+  const rawPath = String(args.path ?? "materi.pdf");
+  const filename = rawPath.split(/[\\/]/).pop() || "materi.pdf";
+  const lower = filename.toLowerCase();
+  if (lower.endsWith(".pdf")) {
+    return buildSamplePdfBytes(filename);
+  }
+  if (lower.endsWith(".svg")) {
+    return new TextEncoder().encode(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#edf2fa"/><text x="20" y="95" font-size="16" fill="#1d3566">${filename}</text></svg>`
+    );
+  }
+  return new TextEncoder().encode(
+    `Better LMS ITK - Preview Teks Simulasi\nBerkas: ${filename}\nStatus: Tersimpan offline.\n`
+  );
+}
+
+function handleExportOfflineFile(args: InvokeArgs): string {
+  const displayName = String(args.displayName ?? "materi.pdf");
+  const isAndroid = getSimConfig().platform === "android";
+  const saved = isAndroid
+    ? `Downloads/BetterLMS/${displayName}`
+    : `C:\\Users\\Simulasi\\Downloads\\${displayName}`;
+  emitSimNativeEvent({
+    kind: "file",
+    title: "Ekspor ke Downloads (Simulasi)",
+    detail: saved,
+  });
+  return saved;
+}
+
 const COMMAND_HANDLERS: Record<string, (args: InvokeArgs) => unknown> = {
   moodle_login: handleMoodleLogin,
   moodle_call: (args) =>
@@ -126,6 +185,8 @@ const COMMAND_HANDLERS: Record<string, (args: InvokeArgs) => unknown> = {
     });
     return null;
   },
+  read_local_file_bytes: handleReadLocalFileBytes,
+  export_offline_file: handleExportOfflineFile,
   get_offline_files_stats: handleOfflineStats,
   clear_offline_files: () => {
     const state = getSimState();
@@ -138,6 +199,18 @@ const COMMAND_HANDLERS: Record<string, (args: InvokeArgs) => unknown> = {
   get_runtime_platform: () => getSimConfig().platform,
   set_minimize_to_tray: () => null,
   take_pending_notification_action: () => null,
+  take_pending_deep_link: () => null,
+  check_android_update: () => {
+    emitSimNativeEvent({
+      kind: "notification",
+      title: "Cek Pembaruan Android (Simulasi)",
+      detail: "Versi terbaru sudah terpasang (v0.8.0).",
+    });
+    return null;
+  },
+  download_and_install_android_update: () => "launched",
+  install_cached_android_apk: () => "launched",
+  cleanup_update_installers: () => 0,
   "plugin:notification|is_permission_granted": () => true,
   "plugin:notification|batch": (args) => {
     const items = Array.isArray(args.notifications) ? args.notifications : [];

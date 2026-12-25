@@ -25,6 +25,7 @@ import type {
   QuizAttemptReview,
   Session,
 } from "@/lib/types";
+import { formatQuizReviewStatus } from "@/lib/moodleLabels";
 import { formatDateTime } from "@/lib/utils";
 import { MoodleHtml } from "./MoodleHtml";
 
@@ -148,7 +149,10 @@ function QuizAttemptReviewPanel({
               <div className="mb-2 flex items-center justify-between border-b border-[#eceff5] pb-1.5 text-[0.6875rem]">
                 <span className="font-bold text-[#1a305e]">Soal #{q.slot}</span>
                 <span className="text-[#475569]">
-                  {[q.status, q.mark !== undefined ? `Skor: ${q.mark}` : null]
+                  {[
+                    formatQuizReviewStatus(q.status),
+                    q.mark !== undefined ? `Skor: ${q.mark}` : null,
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
@@ -503,7 +507,7 @@ export function QuizModal({
       panelClassName="safe-bottom flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-lg border border-[#1d315c] bg-white text-[#1c1e21] shadow-2xl sm:rounded-lg"
     >
         <QuizModalHeader title={mod.name} onClose={onClose} />
-        <div className="flex-1 space-y-4 overflow-y-auto p-4">
+        <div className="flex-1 space-y-4 overflow-y-auto overscroll-y-contain p-4">
           <QuizModalBody
             session={session}
             loading={loading}

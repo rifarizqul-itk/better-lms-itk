@@ -56,14 +56,9 @@ function SelfEnrolDialog({
 }) {
   return (
     <div className="rounded border border-[#8b9dc3] bg-[#edf2fa] p-3.5 space-y-2.5">
-      <div>
-        <p className="text-xs font-bold text-[#1a305e]">
-          Daftar ke: {prompt.course.fullname}
-        </p>
-        <p className="text-[0.6875rem] text-[#475569]">
-          Metode: {prompt.instance.name || "Self enrolment"}
-        </p>
-      </div>
+      <p className="text-xs font-bold text-[#1a305e]">
+        Daftar ke: {prompt.course.fullname}
+      </p>
 
       {prompt.needsPassword && (
         <div className="space-y-1">
@@ -177,7 +172,7 @@ export function CourseCatalogModal({
 
   async function handleSearch() {
     if (!query.trim() && categoryId <= 0) {
-      onToast("Masukkan kata kunci matkul atau pilih kategori terlebih dahulu.");
+      onToast("Masukkan kata kunci atau pilih kategori.");
       return;
     }
     setSearching(true);
@@ -194,7 +189,7 @@ export function CourseCatalogModal({
       setTotal(res.total);
     } catch (err) {
       onToast(
-        `Pencarian matkul gagal: ${err instanceof Error ? err.message : String(err)}`
+        `Pencarian gagal: ${err instanceof Error ? err.message : String(err)}`
       );
     } finally {
       setSearching(false);
@@ -208,7 +203,7 @@ export function CourseCatalogModal({
       const methods = await getCourseEnrolmentMethods(session, course.id);
       const selfMethod = methods.find((m) => m.type === "self");
       if (!selfMethod) {
-        onToast("Mata kuliah ini tidak membuka pendaftaran mandiri (self-enrollment).");
+        onToast("Pendaftaran mandiri tidak tersedia untuk mata kuliah ini.");
         return;
       }
       const info = await getSelfEnrolInstanceInfo(session, selfMethod.id);
@@ -321,7 +316,7 @@ export function CourseCatalogModal({
           )}
         </div>
 
-        <div className="flex-1 space-y-3 overflow-y-auto p-3.5">
+        <div className="flex-1 space-y-3 overflow-y-auto overscroll-y-contain p-3.5">
           {enrolPrompt && (
             <SelfEnrolDialog
               prompt={enrolPrompt}
@@ -341,7 +336,7 @@ export function CourseCatalogModal({
           ) : !hasSearched ? (
             <div className="flex flex-col items-center justify-center gap-2 py-10 text-center text-xs text-[#475569]">
               <Search className="h-6 w-6 text-[#8b9dc3]" />
-              <span>Cari mata kuliah atau pilih kategori</span>
+              <span>Katalog E-Learning ITK</span>
             </div>
           ) : results.length === 0 ? (
             <p className="py-10 text-center text-xs text-[#475569]">

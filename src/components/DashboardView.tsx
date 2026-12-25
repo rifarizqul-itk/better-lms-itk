@@ -16,6 +16,7 @@ import {
   StaggerItem,
 } from "@/components/MotionPrimitives";
 import { QuickLinksPanel } from "@/components/QuickLinksPanel";
+import { formatModuleLabel } from "@/lib/moodleLabels";
 import type {
   AppSettings,
   CalendarEvent,
@@ -70,24 +71,6 @@ function getCourseInitials(fullname: string): string {
   return initials || "MK";
 }
 
-const EVENT_MODULE_LABELS: Record<string, string> = {
-  assign: "Tugas",
-  quiz: "Kuis",
-  forum: "Forum",
-  choice: "Polling",
-  feedback: "Survei",
-  lesson: "Pelajaran",
-  workshop: "Workshop",
-  attendance: "Presensi",
-  bigbluebuttonbn: "Kelas Virtual",
-  zoom: "Zoom",
-};
-
-function formatEventModuleLabel(modulename?: string): string {
-  if (!modulename) return "Tugas";
-  return EVENT_MODULE_LABELS[modulename] ?? modulename;
-}
-
 function getDeadlineAccentClass(timesort: number): string {
   const diffHours = (timesort - Math.floor(Date.now() / 1000)) / 3600;
   if (diffHours <= 0) return "bg-gradient-to-b from-[#ef4444] to-[#b52626]";
@@ -121,7 +104,7 @@ function UrgentEventsWidget({
       >
         <AlertTriangle className="h-4 w-4 shrink-0" />
         <span>
-          Deadline Urgent (&lt; {thresholdHours} Jam) ({urgentEvents.length} Tugas)
+          Deadline Urgent (&lt; {thresholdHours} jam) &middot; {urgentEvents.length}
         </span>
       </div>
       <div className="divide-y divide-[#f0d0d0]">
@@ -202,7 +185,7 @@ function UpcomingEventRow({
               {formatRelativeDeadline(ev.timesort)}
             </span>
             <span className="rounded-full border border-[#d8dfea] bg-[#f4f6fa] px-2 py-0.5 text-[0.6875rem] font-medium text-[#475569]">
-              {formatEventModuleLabel(ev.modulename)}
+              {formatModuleLabel(ev.modulename, "Tugas")}
             </span>
           </div>
         </div>
@@ -295,7 +278,7 @@ function SemesterProgressWidget({
       </div>
       <div className="p-4">
         <div className="mb-1 flex items-center justify-between text-xs text-[#556075]">
-          <span>Rata-rata progres {courseCount} mata kuliah aktif</span>
+          <span>Rata-rata progres</span>
           <span className="font-bold text-[#3b5998]">{avgProgress}%</span>
         </div>
         <AnimatedProgressBar value={avgProgress} trackClassName="h-2.5" />
@@ -380,7 +363,7 @@ function ActiveCoursesWidget({
                     {getCourseInitials(course.fullname)}
                   </div>
                   <span className="rounded border border-[#d0d8e8] bg-[#edeff4] px-1.5 py-0.5 text-[0.625rem] font-bold text-[#3b5998]">
-                    {course.coursecategory || course.shortname}
+                    {course.shortname || course.coursecategory}
                   </span>
                 </div>
                 <motion.button
@@ -484,12 +467,13 @@ export function DashboardView({
       />
     ),
     pinnedCourses: () => (
-      <PinnedCoursesWidget
-        key="pinnedCourses"
-        pinnedCourses={pinnedCourses}
-        onOpenCourse={onOpenCourse}
-        onGoToCourses={onGoToCourses}
-      />
+      <div key="pinnedCourses" className="md:hidden">
+        <PinnedCoursesWidget
+          pinnedCourses={pinnedCourses}
+          onOpenCourse={onOpenCourse}
+          onGoToCourses={onGoToCourses}
+        />
+      </div>
     ),
     activeCourses: () => (
       <ActiveCoursesWidget
@@ -500,7 +484,7 @@ export function DashboardView({
       />
     ),
     quickLinks: () => (
-      <div key="quickLinks">
+      <div key="quickLinks" className="md:hidden">
         <QuickLinksPanel
           quickLinks={quickLinks}
           variant="card"

@@ -26,6 +26,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   notificationsEnabled: true,
   moodleNotificationsEnabled: true,
   minimizeToTray: true,
+  autoCheckUpdates: true,
   reminderHours: [24, 3],
   urgentThresholdHours: 48,
   autoSyncMinutes: 15,
@@ -245,4 +246,17 @@ export async function removeSavedAccount(target: {
   );
   await storeSet("savedAccounts", next);
   return next;
+}
+
+export interface UpdatePrefs {
+  lastCheckedAt?: number;
+  skippedVersion?: string;
+}
+
+export async function loadUpdatePrefs(): Promise<UpdatePrefs> {
+  return (await storeGet<UpdatePrefs>("updatePrefs")) ?? {};
+}
+
+export async function saveUpdatePrefs(prefs: UpdatePrefs): Promise<void> {
+  await storeSet("updatePrefs", prefs);
 }

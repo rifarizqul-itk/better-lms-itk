@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle, Bell, ExternalLink, RefreshCw, Settings, Star } from "lucide-react";
+import { AlertTriangle, Bell, ExternalLink, RefreshCw, Settings, Star, X } from "lucide-react";
 import { BootSplash } from "@/components/BootSplash";
 import { BrandMascot } from "@/components/BrandMascot";
 import { CalendarView } from "@/components/CalendarView";
@@ -16,6 +16,7 @@ import {
 import { CourseDetailView } from "@/components/CourseDetailView";
 import { CoursesView } from "@/components/CoursesView";
 import { DashboardView } from "@/components/DashboardView";
+import { FilePreviewProvider } from "@/components/FilePreviewModal";
 import { GradesView } from "@/components/GradesView";
 import { LoginView } from "@/components/LoginView";
 import { MessagesView } from "@/components/MessagesView";
@@ -29,10 +30,14 @@ import {
 } from "@/components/MotionPrimitives";
 import { NotificationsView } from "@/components/NotificationsView";
 import { PersonalHubModal } from "@/components/PersonalHubModal";
+import { ProfileModal, UserAvatar } from "@/components/ProfileModal";
 import { PullToRefreshMain } from "@/components/PullToRefresh";
 import { QuickLinksPanel } from "@/components/QuickLinksPanel";
 import { SettingsView } from "@/components/SettingsView";
+import { UpdateModal } from "@/components/UpdateModal";
+import { useAppUpdater, type AppUpdaterState } from "@/hooks/useAppUpdater";
 import { useSmartCache } from "@/hooks/useSmartCache";
+import { useBackHandler } from "@/lib/backNavigation";
 import {
   getEnrolledCourses,
   getNotifications,
@@ -41,6 +46,7 @@ import {
   setCourseFavourite,
   setInvalidTokenListener,
 } from "@/lib/moodle";
+import { resolveMoodleAvatarUrl } from "@/lib/moodleEcosystem";
 import { getUnreadConversationsCount } from "@/lib/moodleSocial";
 import {
   clearAllScheduledReminders,
@@ -109,7 +115,7 @@ function buildPrimaryNavItems(counts: {
     {
       id: "dashboard",
       label: "Dashboard",
-      shortLabel: "Home",
+      shortLabel: "Beranda",
       icon: <ClassicNewsFeedIcon className="h-6 w-6 shrink-0" />,
     },
     {
@@ -151,7 +157,7 @@ function getWebButtonMeta(spec: {
   selectedCourse: Course | null;
   webOpenMode: AppSettings["webOpenMode"];
 }) {
-  const modeLabel = spec.webOpenMode === "in-app" ? "In-App Browser" : "External Browser";
+  const modeLabel = spec.webOpenMode === "in-app" ? "In-App" : "Browser OS";
   if (spec.selectedCourse) {
     return {
       title: `Buka matkul ini (${modeLabel})`,
@@ -467,6 +473,7 @@ function DesktopSidebar({
   lastSyncedAt,
   onSelectCourse,
   onNavigate,
+  onOpenProfile,
   onOpenWeb,
   onAddQuickLink,
   onRemoveQuickLink,
@@ -481,6 +488,7 @@ function DesktopSidebar({
   lastSyncedAt: number | null;
   onSelectCourse: (course: Course | null) => void;
   onNavigate: (tab: NavTab) => void;
+  onOpenProfile: () => void;
   onOpenWeb: (url: string) => void;
   onAddQuickLink: (link: Omit<QuickLink, "id">) => Promise<void>;
   onRemoveQuickLink: (id: string) => Promise<void>;
@@ -492,15 +500,27 @@ function DesktopSidebar({
 
   return (
     <aside className="fb-sidebar hidden w-64 shrink-0 flex-col overflow-y-auto md:flex">
-      <div className="border-b border-[#c5cedd] bg-white/60 px-3.5 py-3">
-        <p className="truncate text-xs font-bold text-[#1d3566]">
-          {session.fullname}
-        </p>
-        <p className="mt-0.5 truncate text-[0.6875rem] text-[#475569]">
-          NIM {session.username} &middot;{" "}
-          {isSyncing ? "Menyinkronkan..." : formatSyncTime(lastSyncedAt)}
-        </p>
-      </div>
+      <button
+        type="button"
+        onClick={onOpenProfile}
+        title="Lihat Profil Mahasiswa"
+        className="flex w-full items-center gap-2.5 border-b border-[#c5cedd] bg-white/60 px-3.5 py-3 text-left transition-colors hover:bg-white/90"
+      >
+        <UserAvatar
+          url={resolveMoodleAvatarUrl({ rawUrl: session.userpictureurl, session })}
+          fullname={session.fullname}
+          size="sm"
+        />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-bold text-[#1d3566]">
+            {session.fullname}
+          </p>
+          <p className="mt-0.5 truncate text-[0.6875rem] text-[#475569]">
+            NIM {session.username} &middot;{" "}
+            {isSyncing ? "Menyinkronkan..." : formatSyncTime(lastSyncedAt)}
+          </p>
+        </div>
+      </button>
 
       <nav className="space-y-1 p-2.5">
         {primaryNavItems.map((item) => (
@@ -618,9 +638,11 @@ interface MainContentProps {
   onSwitchAccount: (target: Session) => void;
   onAddAccount: () => void;
   onRemoveAccount: (target: Session) => void;
+  onOpenProfile: () => void;
   onOpenPersonalHub: (tab: "files" | "badges") => void;
   onLogout: () => void;
   onRefreshAll: () => void;
+  appUpdater: AppUpdaterState;
   onToast: (msg: string) => void;
 }
 
@@ -697,9 +719,11 @@ function MainContent(props: MainContentProps) {
       onSwitchAccount={props.onSwitchAccount}
       onAddAccount={props.onAddAccount}
       onRemoveAccount={props.onRemoveAccount}
+      onOpenProfile={props.onOpenProfile}
       onOpenPersonalHub={props.onOpenPersonalHub}
       onLogout={props.onLogout}
       onAfterClearCache={props.onRefreshAll}
+      appUpdater={props.appUpdater}
       onToast={onToast}
     />
   );
@@ -749,6 +773,225 @@ function useAppZoomScale(
   }, [uiScale, onSetScale]);
 }
 
+function isErrorToast(spec: { text: string }): boolean {
+  return /^(gagal|error)\b|ditolak|lockout|tidak tersedia/i.test(spec.text);
+}
+
+function ToastBanner({
+  toast,
+  onDismiss,
+}: {
+  toast: string;
+  onDismiss: () => void;
+}) {
+  const isError = isErrorToast({ text: toast });
+  return (
+    <motion.div
+      key={toast}
+      initial={{ opacity: 0, y: 14, scale: 0.94 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 8, scale: 0.96 }}
+      transition={SPRING_FLUID}
+      role={isError ? "alert" : "status"}
+      className={cn(
+        "safe-toast-bottom fixed right-4 left-4 z-50 flex items-start justify-between gap-2.5 rounded-md border px-3.5 py-2 text-xs font-bold text-white shadow-lg sm:left-auto sm:max-w-md",
+        isError
+          ? "border-[#7f1d1d] bg-[#991b1b]/95"
+          : "border-[#1d315c] bg-[#294174]/95"
+      )}
+    >
+      <span className="flex min-w-0 flex-1 items-start gap-1.5 break-words">
+        {isError && <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-200" />}
+        <span className="min-w-0 break-words">{toast}</span>
+      </span>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Tutup notifikasi"
+        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-white/80 transition-colors hover:bg-white/15 hover:text-white"
+      >
+        <X className="h-3.5 w-3.5 shrink-0" />
+      </button>
+    </motion.div>
+  );
+}
+
+function AppOverlays({
+  session,
+  personalHubTab,
+  profileOpen,
+  toast,
+  onClosePersonalHub,
+  onCloseProfile,
+  onDismissToast,
+  onOpenWeb,
+  onAvatarUpdated,
+  onToast,
+}: {
+  session: Session;
+  personalHubTab: "files" | "badges" | null;
+  profileOpen: boolean;
+  toast: string | null;
+  onClosePersonalHub: () => void;
+  onCloseProfile: () => void;
+  onDismissToast: () => void;
+  onOpenWeb: (url: string, title?: string) => void;
+  onAvatarUpdated: (update: { url?: string }) => void;
+  onToast: (msg: string) => void;
+}) {
+  return (
+    <>
+      <AnimatePresence>
+        {personalHubTab && (
+          <PersonalHubModal
+            key="personal-hub-modal"
+            session={session}
+            initialTab={personalHubTab}
+            onClose={onClosePersonalHub}
+            onToast={onToast}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {profileOpen && (
+          <ProfileModal
+            key="profile-modal"
+            session={session}
+            onClose={onCloseProfile}
+            onOpenWeb={onOpenWeb}
+            onAvatarUpdated={onAvatarUpdated}
+            onToast={onToast}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {toast && <ToastBanner toast={toast} onDismiss={onDismissToast} />}
+      </AnimatePresence>
+    </>
+  );
+}
+
+function TokenExpiredBanner({
+  open,
+  onReauth,
+}: {
+  open: boolean;
+  onReauth: () => void;
+}) {
+  return (
+    <SmoothCollapse isOpen={open}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-400 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
+        <span className="flex items-center gap-2 font-medium">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+          Sesi berakhir. Login ulang; pengaturan &amp; file offline tetap aman.
+        </span>
+        <button
+          type="button"
+          onClick={onReauth}
+          className="fb-blue-btn px-3 py-1 text-xs"
+        >
+          Login Ulang
+        </button>
+      </div>
+    </SmoothCollapse>
+  );
+}
+
+function formatToastText(spec: { raw: string }): string {
+  const compact = spec.raw.replace(/\s+/g, " ").trim();
+  return compact.length > 200 ? `${compact.slice(0, 197)}...` : compact;
+}
+
+function resolveAuthOverlayProps(spec: {
+  session: Session;
+  authOverlay: "reauth" | "addAccount";
+}) {
+  if (spec.authOverlay === "reauth") {
+    return {
+      initialUsername: spec.session.username,
+      reasonBanner:
+        "Sesi berakhir. Login ulang; pengaturan & file offline tetap aman.",
+    };
+  }
+  return {
+    initialUsername: "",
+    reasonBanner: "Masuk dengan akun lain.",
+  };
+}
+
+function ScreenRouter({
+  booting,
+  session,
+  authOverlay,
+  onLoginSuccess,
+  onCancelAuthOverlay,
+  authenticatedView,
+}: {
+  booting: boolean;
+  session: Session | null;
+  authOverlay: "reauth" | "addAccount" | null;
+  onLoginSuccess: (next: Session) => void;
+  onCancelAuthOverlay: () => void;
+  authenticatedView: React.ReactNode;
+}) {
+  if (booting) return null;
+  if (!session) return <LoginView onSuccess={onLoginSuccess} />;
+  if (authOverlay) {
+    const overlayProps = resolveAuthOverlayProps({ session, authOverlay });
+    return (
+      <LoginView
+        initialUsername={overlayProps.initialUsername}
+        reasonBanner={overlayProps.reasonBanner}
+        onSuccess={onLoginSuccess}
+        onCancel={onCancelAuthOverlay}
+      />
+    );
+  }
+  return <>{authenticatedView}</>;
+}
+
+function useAppBackNavigation(opts: {
+  hasSession: boolean;
+  hasSelectedCourse: boolean;
+  hasAuthOverlay: boolean;
+  nav: NavTab;
+  onClearCourse: () => void;
+  onClearAuthOverlay: () => void;
+  onGoHome: () => void;
+}) {
+  useBackHandler({
+    enabled:
+      opts.hasSession &&
+      !opts.hasSelectedCourse &&
+      !opts.hasAuthOverlay &&
+      opts.nav !== "dashboard",
+    onBack: opts.onGoHome,
+  });
+  useBackHandler({
+    enabled: opts.hasSession && opts.hasSelectedCourse && !opts.hasAuthOverlay,
+    onBack: opts.onClearCourse,
+  });
+  useBackHandler({
+    enabled: opts.hasAuthOverlay,
+    onBack: opts.onClearAuthOverlay,
+  });
+}
+
+function useToastAutoDismiss(opts: {
+  toast: string | null;
+  onClear: () => void;
+}) {
+  const { toast, onClear } = opts;
+  useEffect(() => {
+    if (!toast) return;
+    const ms = isErrorToast({ text: toast }) ? 5500 : 3500;
+    const timer = setTimeout(onClear, ms);
+    return () => clearTimeout(timer);
+  }, [toast, onClear]);
+}
+
 export function App() {
   const [booting, setBooting] = useState(true);
   const [splashMinDone, setSplashMinDone] = useState(false);
@@ -762,9 +1005,10 @@ export function App() {
   const [tokenExpiredMsg, setTokenExpiredMsg] = useState<string | null>(null);
   const [authOverlay, setAuthOverlay] = useState<"reauth" | "addAccount" | null>(null);
   const [personalHubTab, setPersonalHubTab] = useState<"files" | "badges" | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const showToast = useCallback((msg: string) => {
-    setToast(msg);
+    setToast(formatToastText({ raw: msg }));
   }, []);
 
   const handleSplashDone = useCallback(() => {
@@ -781,11 +1025,22 @@ export function App() {
 
   useAppZoomScale(settings.uiScale ?? UI_SCALE_DEFAULT, handleStepZoomScale);
 
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3500);
-    return () => clearTimeout(t);
-  }, [toast]);
+  useAppBackNavigation({
+    hasSession: Boolean(session),
+    hasSelectedCourse: Boolean(selectedCourse),
+    hasAuthOverlay: Boolean(authOverlay),
+    nav,
+    onClearCourse: () => setSelectedCourse(null),
+    onClearAuthOverlay: () => setAuthOverlay(null),
+    onGoHome: () => setNav("dashboard"),
+  });
+
+  const dismissToast = useCallback(() => setToast(null), []);
+  useToastAutoDismiss({ toast, onClear: dismissToast });
+  const appUpdater = useAppUpdater({
+    enabled: !booting && settings.autoCheckUpdates,
+    onToast: showToast,
+  });
 
   useEffect(() => {
     setInvalidTokenListener((reason) => {
@@ -964,6 +1219,15 @@ export function App() {
     showToast(`Akun ${target.fullname} dihapus dari daftar tersimpan.`);
   }
 
+  async function handleAvatarUpdated(update: { url?: string }) {
+    if (!session || !update.url) return;
+    const updated: Session = { ...session, userpictureurl: update.url };
+    setSession(updated);
+    await saveSession(updated);
+    const updatedAccounts = await upsertSavedAccount(updated);
+    setSavedAccounts(updatedAccounts);
+  }
+
   async function handleLogout() {
     await clearAllScheduledReminders();
     await clearSession();
@@ -1033,36 +1297,6 @@ export function App() {
   }
 
   const showBootSplash = booting || !splashMinDone;
-  const splashOverlay = (
-    <AnimatePresence>
-      {showBootSplash && <BootSplash onMinDurationDone={handleSplashDone} />}
-    </AnimatePresence>
-  );
-
-  if (booting) return splashOverlay;
-  if (!session) {
-    return (
-      <>
-        <LoginView onSuccess={handleLoginSuccess} />
-        {splashOverlay}
-      </>
-    );
-  }
-  if (authOverlay) {
-    return (
-      <LoginView
-        initialUsername={authOverlay === "reauth" ? session.username : ""}
-        reasonBanner={
-          authOverlay === "reauth"
-            ? "Sesi berakhir. Login ulang; pengaturan & file offline tetap aman."
-            : "Masuk dengan akun lain."
-        }
-        onSuccess={handleLoginSuccess}
-        onCancel={() => setAuthOverlay(null)}
-      />
-    );
-  }
-
   const activeCourses = activeCoursesCache.data ?? [];
   const pinnedCourses = activeCourses.filter((c) => c.isfavourite);
   const unreadCount = notifsCache.data?.unreadcount ?? 0;
@@ -1074,14 +1308,15 @@ export function App() {
     unreadMsgsCache.syncing,
   ].some(Boolean);
   const primaryNavItems = buildPrimaryNavItems({ unreadNotifs: unreadCount, unreadMessages });
-  const contextualWebUrl = getContextualWebUrl(session, selectedCourse);
+  const contextualWebUrl = session ? getContextualWebUrl(session, selectedCourse) : "";
   const eventsList = eventsCache.data ?? [];
   const notificationsList = notifsCache.data?.notifications ?? [];
   const dashboardLoading = [activeCoursesCache.loading, eventsCache.loading].some(
     Boolean
   );
+  const viewKey = selectedCourse ? `course-${selectedCourse.id}` : nav;
 
-  return (
+  const authenticatedView = session && (
     <div className="flex h-dvh flex-col bg-[#e5eaf1] text-[#1c1e21]">
       <AppTopBar
         nav={nav}
@@ -1109,6 +1344,7 @@ export function App() {
           lastSyncedAt={activeCoursesCache.updatedAt}
           onSelectCourse={setSelectedCourse}
           onNavigate={setNav}
+          onOpenProfile={() => setProfileOpen(true)}
           onOpenWeb={(url) => void handleOpenWeb(url)}
           onAddQuickLink={handleAddQuickLink}
           onRemoveQuickLink={handleRemoveQuickLink}
@@ -1126,26 +1362,15 @@ export function App() {
               CONTENT_WIDTH_CLASSES[settings.contentWidth ?? "normal"]
             )}
           >
-            <SmoothCollapse isOpen={Boolean(tokenExpiredMsg)}>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-400 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950">
-                <span className="flex items-center gap-2 font-medium">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-                  Sesi berakhir. Login ulang; pengaturan &amp; file offline tetap aman.
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setAuthOverlay("reauth")}
-                  className="fb-blue-btn px-3 py-1 text-xs"
-                >
-                  Login Ulang
-                </button>
-              </div>
-            </SmoothCollapse>
+            <TokenExpiredBanner
+              open={Boolean(tokenExpiredMsg)}
+              onReauth={() => setAuthOverlay("reauth")}
+            />
 
             <AnimatePresence mode="wait" initial={false}>
               <ViewTransition
-                key={selectedCourse ? `course-${selectedCourse.id}` : nav}
-                viewKey={selectedCourse ? `course-${selectedCourse.id}` : nav}
+                key={viewKey}
+                viewKey={viewKey}
                 direction={selectedCourse ? "forward" : "vertical"}
               >
                 <MainContent
@@ -1173,9 +1398,11 @@ export function App() {
                   onSwitchAccount={(target) => void handleSwitchAccount(target)}
                   onAddAccount={() => setAuthOverlay("addAccount")}
                   onRemoveAccount={(target) => void handleRemoveAccount(target)}
+                  onOpenProfile={() => setProfileOpen(true)}
                   onOpenPersonalHub={(tab) => setPersonalHubTab(tab)}
                   onLogout={() => void handleLogout()}
                   onRefreshAll={() => void handleRefreshAll()}
+                  appUpdater={appUpdater}
                   onToast={showToast}
                 />
               </ViewTransition>
@@ -1192,35 +1419,46 @@ export function App() {
         onNavigate={setNav}
       />
 
+      <AppOverlays
+        session={session}
+        personalHubTab={personalHubTab}
+        profileOpen={profileOpen}
+        toast={toast}
+        onClosePersonalHub={() => setPersonalHubTab(null)}
+        onCloseProfile={() => setProfileOpen(false)}
+        onDismissToast={dismissToast}
+        onOpenWeb={(url, title) => void handleOpenWeb(url, title)}
+        onAvatarUpdated={(update) => void handleAvatarUpdated(update)}
+        onToast={showToast}
+      />
+    </div>
+  );
+
+  return (
+    <FilePreviewProvider session={session} onToast={showToast}>
+      <ScreenRouter
+        booting={booting}
+        session={session}
+        authOverlay={authOverlay}
+        onLoginSuccess={(next) => void handleLoginSuccess(next)}
+        onCancelAuthOverlay={() => setAuthOverlay(null)}
+        authenticatedView={authenticatedView}
+      />
       <AnimatePresence>
-        {personalHubTab && (
-          <PersonalHubModal
-            key="personal-hub-modal"
-            session={session}
-            initialTab={personalHubTab}
-            onClose={() => setPersonalHubTab(null)}
+        {appUpdater.modalOpen && appUpdater.availableUpdate && (
+          <UpdateModal
+            key="app-update-modal"
+            update={appUpdater.availableUpdate}
+            isAutoPrompt={appUpdater.isAutoPrompt}
+            onClose={appUpdater.closeUpdateModal}
             onToast={showToast}
           />
         )}
       </AnimatePresence>
-
       <AnimatePresence>
-        {toast && (
-          <motion.div
-            key={toast}
-            initial={{ opacity: 0, y: 14, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.96 }}
-            transition={SPRING_FLUID}
-            className="safe-toast-bottom fixed right-4 z-50 rounded-md border border-[#1d315c] bg-[#294174]/95 px-3.5 py-2 text-xs font-bold text-white shadow-lg"
-          >
-            {toast}
-          </motion.div>
-        )}
+        {showBootSplash && <BootSplash key="boot-splash" onMinDurationDone={handleSplashDone} />}
       </AnimatePresence>
-
-      {splashOverlay}
-    </div>
+    </FilePreviewProvider>
   );
 }
 

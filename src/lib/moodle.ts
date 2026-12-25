@@ -438,15 +438,21 @@ export async function markAllNotificationsRead(session: Session): Promise<void> 
   });
 }
 
-export async function openInWebAutologin(
-  session: Session,
-  targetUrl: string,
-  options?: {
-    mode?: "in-app" | "external";
-    useAutologin?: boolean;
-    title?: string;
-  }
-): Promise<{ usedAutologin: boolean; note?: string }> {
+type WebOpenResult = { usedAutologin: boolean; note?: string };
+type WebOpenOptions = {
+  mode?: "in-app" | "external";
+  useAutologin?: boolean;
+  title?: string;
+};
+
+const inFlightWebOpens = new Map<string, Promise<WebOpenResult>>();
+
+async function executeOpenInWebAutologin(spec: {
+  session: Session;
+  targetUrl: string;
+  options?: WebOpenOptions;
+}): Promise<WebOpenResult> {
+  const { session, targetUrl, options } = spec;
   const mode = options?.mode ?? "in-app";
   const allowAutologin = options?.useAutologin ?? true;
 
@@ -455,7 +461,7 @@ export async function openInWebAutologin(
       try {
         await invoke("open_in_app_browser", {
           url: urlToOpen,
-          title: options?.title ?? "E-Learning ITK - In-App Browser",
+          title: options?.title ?? "E-Learning ITK",
         });
         return;
       } catch {
@@ -484,13 +490,33 @@ export async function openInWebAutologin(
       return {
         usedAutologin: false,
         note: msg.includes("lockout")
-          ? "Auto-login kena cooldown 6 menit Moodle, dibuka langsung tanpa auto-login."
-          : `Auto-login tidak tersedia (${msg}), dibuka langsung.`,
+          ? "Masuk otomatis sedang dibatasi sementara, dibuka langsung."
+          : `Masuk otomatis tidak tersedia (${msg}), dibuka langsung.`,
       };
     }
   }
   await launchUrl(targetUrl);
   return { usedAutologin: false };
+}
+
+export function openInWebAutologin(
+  session: Session,
+  targetUrl: string,
+  options?: WebOpenOptions
+): Promise<WebOpenResult> {
+  const flightKey = `${session.userid}|${targetUrl}`;
+  const existing = inFlightWebOpens.get(flightKey);
+  if (existing) return existing;
+
+  const pending = executeOpenInWebAutologin({
+    session,
+    targetUrl,
+    options,
+  }).finally(() => {
+    inFlightWebOpens.delete(flightKey);
+  });
+  inFlightWebOpens.set(flightKey, pending);
+  return pending;
 }
 
 export async function getOfflineFilesStats(
@@ -541,25 +567,49 @@ export async function checkCachedFilesBatch(
   return new Set(cachedKeys);
 }
 
-export async function downloadFileOnly(
+const inFlightDownloads = new Map<string, Promise<string>>();
+
+async function executeDownloadFileOnly(spec: {
+  session: Session;
+  fileUrl: string;
+  cacheKey: string;
+  timemodified?: number;
+}): Promise<string> {
+  const settings = await loadSettings();
+  const customDir = settings.downloadDir?.trim() || undefined;
+  const cached = await checkCachedFile(spec.cacheKey, customDir, spec.timemodified);
+  if (cached) return cached;
+  return invoke<string>("moodle_download_file", {
+    req: {
+      file_url: spec.fileUrl,
+      token: spec.session.token,
+      cache_key: spec.cacheKey,
+      custom_dir: customDir ?? null,
+      base_url: spec.session.baseUrl,
+    },
+  });
+}
+
+export function downloadFileOnly(
   session: Session,
   fileUrl: string,
   cacheKey: string,
   timemodified?: number
 ): Promise<string> {
-  const settings = await loadSettings();
-  const customDir = settings.downloadDir?.trim() || undefined;
-  const cached = await checkCachedFile(cacheKey, customDir, timemodified);
-  if (cached) return cached;
-  return invoke<string>("moodle_download_file", {
-    req: {
-      file_url: fileUrl,
-      token: session.token,
-      cache_key: cacheKey,
-      custom_dir: customDir ?? null,
-      base_url: session.baseUrl,
-    },
+  const flightKey = `${session.baseUrl}|${cacheKey}|${timemodified ?? ""}`;
+  const existing = inFlightDownloads.get(flightKey);
+  if (existing) return existing;
+
+  const pending = executeDownloadFileOnly({
+    session,
+    fileUrl,
+    cacheKey,
+    timemodified,
+  }).finally(() => {
+    inFlightDownloads.delete(flightKey);
   });
+  inFlightDownloads.set(flightKey, pending);
+  return pending;
 }
 
 export async function downloadAndOpenFile(
@@ -598,4 +648,13 @@ export async function getUnusedDraftItemId(session: Session): Promise<number> {
     "core_files_get_unused_draft_itemid"
   );
   return res?.itemid ?? 0;
+}
+
+export async function takePendingDeepLink(): Promise<string | null> {
+  if (!isTauriEnv()) return null;
+  try {
+    return await invoke<string | null>("take_pending_deep_link");
+  } catch {
+    return null;
+  }
 }

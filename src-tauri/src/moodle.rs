@@ -6,10 +6,11 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 use std::time::Duration;
 use tauri::Manager;
+#[cfg(mobile)]
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
 
-const MOODLE_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BetterLMSITK/0.7 MoodleMobile 4.4.0";
+const MOODLE_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) BetterLMSITK/0.8 MoodleMobile 4.4.0";
 const HTTP_TIMEOUT_SECS: u64 = 30;
 const TRANSFER_TIMEOUT_SECS: u64 = 300;
 const CONNECT_TIMEOUT_SECS: u64 = 15;
@@ -199,21 +200,19 @@ pub async fn moodle_get_autologin_url(
 
 #[tauri::command]
 pub async fn moodle_upload_file(
+    app: tauri::AppHandle,
     base_url: String,
     token: String,
     file_path: String,
     itemid: Option<u64>,
 ) -> Result<Value, String> {
-    let path = PathBuf::from(&file_path);
-    let file_name = path
-        .file_name()
-        .and_then(|n| n.to_str())
-        .ok_or_else(|| "Nama file tidak valid.".to_string())?
-        .to_string();
-
-    let bytes = tokio::fs::read(&path)
+    let resolved = crate::local_files::resolve_upload_file(&app, &file_path)?;
+    let bytes = tokio::fs::read(&resolved.path)
         .await
         .map_err(|e| format!("Gagal membaca file lokal: {e}"))?;
+    if resolved.temp_staged {
+        crate::local_files::cleanup_staged_file(&resolved.path).await;
+    }
 
     let client = http_client()?;
     let mut url = Url::parse(&format!("{}/webservice/upload.php", normalize_base_url(&base_url)))
@@ -224,7 +223,7 @@ pub async fn moodle_upload_file(
         .append_pair("filearea", "draft")
         .append_pair("itemid", &itemid.unwrap_or(0).to_string());
 
-    let part = multipart::Part::bytes(bytes).file_name(file_name);
+    let part = multipart::Part::bytes(bytes).file_name(resolved.name);
     let form = multipart::Form::new().part("file_1", part);
 
     let resp = client
@@ -259,7 +258,7 @@ fn is_windows_reserved_name(name: &str) -> bool {
         .any(|reserved| reserved.eq_ignore_ascii_case(stem))
 }
 
-fn sanitize_filename(name: &str) -> String {
+pub(crate) fn sanitize_filename(name: &str) -> String {
     let cleaned: String = name
         .chars()
         .filter(|c| !c.is_control())
@@ -278,7 +277,7 @@ fn sanitize_filename(name: &str) -> String {
     trimmed.to_string()
 }
 
-fn resolve_downloads_dir(
+pub(crate) fn resolve_downloads_dir(
     app: &tauri::AppHandle,
     custom_dir: Option<String>,
 ) -> Result<PathBuf, String> {
@@ -411,13 +410,6 @@ pub async fn moodle_download_file(
     Ok(dest.to_string_lossy().to_string())
 }
 
-#[tauri::command]
-pub async fn open_local_path(app: tauri::AppHandle, path: String) -> Result<(), String> {
-    app.opener()
-        .open_path(path, None::<&str>)
-        .map_err(|e| format!("Gagal membuka path lokal: {e}"))
-}
-
 #[derive(Debug, Serialize)]
 pub struct OfflineFilesStats {
     pub count: usize,
@@ -502,8 +494,8 @@ pub async fn open_in_app_browser(
         let _ = title;
         return app
             .opener()
-            .open_url(url, None::<&str>)
-            .map_err(|e| format!("Gagal membuka browser: {e}"));
+            .open_url(url, Some("inAppBrowser"))
+            .map_err(|e| format!("Gagal membuka browser in-app: {e}"));
     }
 
     #[cfg(desktop)]
@@ -566,33 +558,4 @@ pub async fn moodle_fetch_text(req: FetchTextRequest) -> Result<String, String> 
     resp.text()
         .await
         .map_err(|e| format!("Gagal membaca teks konten: {e}"))
-}
-
-#[derive(Debug, Serialize)]
-pub struct LocalFileMeta {
-    pub path: String,
-    pub name: String,
-    pub size: u64,
-}
-
-#[tauri::command]
-pub async fn get_local_files_metadata(paths: Vec<String>) -> Result<Vec<LocalFileMeta>, String> {
-    let mut results = Vec::with_capacity(paths.len());
-    for raw_path in paths {
-        let pb = PathBuf::from(&raw_path);
-        let name = pb
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or(&raw_path)
-            .to_string();
-        let meta = tokio::fs::metadata(&pb)
-            .await
-            .map_err(|e| format!("Gagal membaca info file {name}: {e}"))?;
-        results.push(LocalFileMeta {
-            path: raw_path,
-            name,
-            size: meta.len(),
-        });
-    }
-    Ok(results)
 }

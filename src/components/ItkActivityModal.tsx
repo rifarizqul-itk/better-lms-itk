@@ -350,14 +350,12 @@ function JournalBody({
       )}
 
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-[#1a305e]">
-          Isi Jurnal / Refleksi Anda
-        </label>
+        <label className="text-xs font-bold text-[#1a305e]">Catatan Jurnal</label>
         <textarea
           rows={6}
           value={text}
           onChange={(e) => onChangeText(e.target.value)}
-          placeholder="Tulis catatan refleksi atau logbook perkuliahan di sini..."
+          placeholder="Tulis catatan..."
           className="w-full rounded border border-[#b4bcc8] bg-white p-2.5 text-xs text-[#1c1e21] outline-none focus:border-[#3b5998]"
         />
       </div>
@@ -378,11 +376,12 @@ function JournalBody({
 function getHeaderMeta(modname: string): { label: string; Icon: typeof Video } {
   if (modname === "zoom") return { label: "Zoom Meeting", Icon: Video };
   if (modname === "msteams") return { label: "Microsoft Teams", Icon: Video };
-  if (modname === "bigbluebuttonbn") return { label: "BigBlueButton", Icon: Video };
-  if (modname === "choice") return { label: "Polling / Pilihan", Icon: ClipboardList };
-  if (modname === "journal") return { label: "Jurnal Perkuliahan", Icon: PenLine };
-  if (modname === "customcert") return { label: "Sertifikat Kursus", Icon: Award };
-  return { label: "Aktivitas ITK", Icon: ClipboardList };
+  if (modname === "bigbluebuttonbn") return { label: "Kelas Virtual", Icon: Video };
+  if (modname === "choice") return { label: "Polling", Icon: ClipboardList };
+  if (modname === "journal") return { label: "Jurnal", Icon: PenLine };
+  if (modname === "checklist") return { label: "Checklist", Icon: ClipboardList };
+  if (modname === "customcert") return { label: "Sertifikat", Icon: Award };
+  return { label: "Aktivitas", Icon: ClipboardList };
 }
 
 interface ItkActivityPayload {
@@ -551,7 +550,7 @@ export function ItkActivityModal({
         cmid: mod.id,
         text: journalText.trim(),
       });
-      onToast("Jurnal berhasil disimpan ke Moodle!");
+      onToast("Jurnal tersimpan.");
     } catch (err) {
       onToast(`Gagal menyimpan jurnal: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
@@ -591,7 +590,7 @@ export function ItkActivityModal({
           </button>
         </div>
 
-        <div className="flex-1 space-y-3 overflow-y-auto p-4">
+        <div className="flex-1 space-y-3 overflow-y-auto overscroll-y-contain p-4">
           {loading ? (
             <div className="flex items-center justify-center gap-2 py-10 text-xs text-[#475569]">
               <Loader2 className="h-4 w-4 animate-spin text-[#3b5998]" />
@@ -667,8 +666,8 @@ export function ItkActivityModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#d8dfea] bg-[#f4f6fa] px-4 py-2.5">
-          {!hasBodyWebCta ? (
+        {!hasBodyWebCta && (
+          <div className="flex items-center justify-between border-t border-[#d8dfea] bg-[#f4f6fa] px-4 py-2.5">
             <button
               type="button"
               onClick={() => onOpenWeb(fallbackUrl)}
@@ -677,13 +676,11 @@ export function ItkActivityModal({
               <ExternalLink className="h-3.5 w-3.5" />
               Buka di Web
             </button>
-          ) : (
-            <span />
-          )}
-          <button type="button" onClick={onClose} className="fb-silver-btn px-3 py-1 text-xs">
-            Tutup
-          </button>
-        </div>
+            <button type="button" onClick={onClose} className="fb-silver-btn px-3 py-1 text-xs">
+              Tutup
+            </button>
+          </div>
+        )}
     </ModalShell>
   );
 }

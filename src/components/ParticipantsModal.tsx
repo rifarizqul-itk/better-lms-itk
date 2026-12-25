@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Loader2, Mail, MessageSquare, Search, Send, Users, X } from "lucide-react";
 import { ModalShell } from "@/components/MotionPrimitives";
 import { getCourseParticipants, getCourseUserGroups } from "@/lib/moodleAcademic";
+import { formatParticipantRoleLabel } from "@/lib/moodleLabels";
 import { sendInstantMessage } from "@/lib/moodleSocial";
 import type { CourseGroup, CourseParticipant, Session } from "@/lib/types";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -20,14 +21,6 @@ function isTeacherRole(participant: CourseParticipant): boolean {
   return (participant.roles ?? []).some(
     (r) => r.shortname === "editingteacher" || r.shortname === "teacher"
   );
-}
-
-function getRoleLabel(participant: CourseParticipant): string {
-  const roles = participant.roles ?? [];
-  if (roles.some((r) => r.shortname === "editingteacher" || r.shortname === "teacher")) {
-    return "Dosen";
-  }
-  return roles[0]?.name || "Mahasiswa";
 }
 
 function QuickMessageBox({
@@ -82,13 +75,39 @@ function QuickMessageBox({
   );
 }
 
+function ParticipantGroupChips({
+  groups,
+  show,
+}: {
+  groups: CourseGroup[];
+  show: boolean;
+}) {
+  if (!show || groups.length === 0) return null;
+  return (
+    <div className="mt-1 flex flex-wrap gap-1">
+      {groups.map((g) => (
+        <span
+          key={g.id}
+          className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[0.625rem] font-semibold text-emerald-800"
+        >
+          {g.name}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function ParticipantRow({
   participant,
   isSelf,
+  showRoleBadge,
+  showGroupChips,
   onStartMessage,
 }: {
   participant: CourseParticipant;
   isSelf: boolean;
+  showRoleBadge: boolean;
+  showGroupChips: boolean;
   onStartMessage: (p: CourseParticipant) => void;
 }) {
   const teacher = isTeacherRole(participant);
@@ -102,16 +121,18 @@ function ParticipantRow({
             {participant.fullname}
             {isSelf && <span className="ml-1 font-normal text-[#475569]">(Anda)</span>}
           </p>
-          <span
-            className={cn(
-              "rounded px-1.5 py-0.5 text-[0.625rem] font-bold",
-              teacher
-                ? "border border-[#b59c5c] bg-[#fff7cc] text-[#6b5620]"
-                : "border border-[#d0d8e8] bg-[#edeff4] text-[#3b5998]"
-            )}
-          >
-            {getRoleLabel(participant)}
-          </span>
+          {showRoleBadge && (
+            <span
+              className={cn(
+                "rounded px-1.5 py-0.5 text-[0.625rem] font-bold",
+                teacher
+                  ? "border border-[#b59c5c] bg-[#fff7cc] text-[#6b5620]"
+                  : "border border-[#d0d8e8] bg-[#edeff4] text-[#3b5998]"
+              )}
+            >
+              {formatParticipantRoleLabel(participant.roles)}
+            </span>
+          )}
         </div>
 
         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[0.6875rem] text-[#475569]">
@@ -126,18 +147,7 @@ function ParticipantRow({
           ) : null}
         </div>
 
-        {groups.length > 0 && (
-          <div className="mt-1 flex flex-wrap gap-1">
-            {groups.map((g) => (
-              <span
-                key={g.id}
-                className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[0.625rem] font-semibold text-emerald-800"
-              >
-                {g.name}
-              </span>
-            ))}
-          </div>
-        )}
+        <ParticipantGroupChips groups={groups} show={showGroupChips} />
       </div>
 
       {!isSelf && (
@@ -234,12 +244,16 @@ function ParticipantsListBody({
   error,
   filtered,
   selfUserId,
+  showRoleBadge,
+  showGroupChips,
   onStartMessage,
 }: {
   loading: boolean;
   error: string | null;
   filtered: CourseParticipant[];
   selfUserId: number;
+  showRoleBadge: boolean;
+  showGroupChips: boolean;
   onStartMessage: (p: CourseParticipant) => void;
 }) {
   if (loading) {
@@ -271,6 +285,8 @@ function ParticipantsListBody({
           key={p.id}
           participant={p}
           isSelf={p.id === selfUserId}
+          showRoleBadge={showRoleBadge}
+          showGroupChips={showGroupChips}
           onStartMessage={onStartMessage}
         />
       ))}
@@ -385,8 +401,8 @@ export function ParticipantsModal({
           onChangeFilter={setFilter}
         />
 
-        <div className="flex-1 space-y-3 overflow-y-auto p-3.5">
-          {myGroups.length > 0 && (
+        <div className="flex-1 space-y-3 overflow-y-auto overscroll-y-contain p-3.5">
+          {filter === "mygroups" && myGroups.length > 0 && (
             <div className="rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
               <span className="font-bold">Grup Anda:</span>{" "}
               {myGroups.map((g) => g.name).join(", ")}
@@ -412,6 +428,8 @@ export function ParticipantsModal({
             error={error}
             filtered={filtered}
             selfUserId={session.userid}
+            showRoleBadge={filter === "all" || filter === "mygroups"}
+            showGroupChips={!(filter === "mygroups" && myGroups.length === 1)}
             onStartMessage={setMsgTarget}
           />
         </div>

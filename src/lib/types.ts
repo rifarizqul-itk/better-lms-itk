@@ -242,6 +242,7 @@ export interface AppSettings {
   notificationsEnabled: boolean;
   moodleNotificationsEnabled: boolean;
   minimizeToTray: boolean;
+  autoCheckUpdates: boolean;
   reminderHours: number[]; // e.g., [24, 3]
   urgentThresholdHours: number; // default 48
   autoSyncMinutes: number; // 0 = manual, 15, 30, 60
@@ -641,4 +642,31 @@ export interface UserBadge {
   badgeurl?: string;
   uniquehash?: string;
   courseid?: number;
+}
+
+export interface UserProfileCustomField {
+  name: string;
+  shortname: string;
+  type?: string;
+  value: string;
+}
+
+export interface UserProfile {
+  id: number;
+  username?: string;
+  fullname: string;
+  firstname?: string;
+  lastname?: string;
+  email?: string;
+  department?: string;
+  institution?: string;
+  idnumber?: string;
+  city?: string;
+  country?: string;
+  description?: string;
+  profileimageurl?: string;
+  profileimageurlsmall?: string;
+  firstaccess?: number;
+  lastaccess?: number;
+  customfields?: UserProfileCustomField[];
 }

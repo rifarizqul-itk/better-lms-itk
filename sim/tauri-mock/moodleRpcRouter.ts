@@ -19,6 +19,29 @@ const HANDLER_MAP: Record<string, RpcHandler> = {
   ...SOCIAL_RPC_HANDLERS,
   core_webservice_get_site_info: (_params, state) => state.siteInfo,
   core_files_get_unused_draft_itemid: () => ({ itemid: allocateSimId() }),
+  core_user_get_users_by_field: (_params, state) => [
+    {
+      id: state.siteInfo.userid,
+      username: state.siteInfo.username,
+      fullname: state.siteInfo.fullname,
+      email: `${state.siteInfo.username}@student.itk.ac.id`,
+      department: "Informatika",
+      institution: "Institut Teknologi Kalimantan",
+      city: "Balikpapan",
+      country: "ID",
+      description: "<p>Mahasiswa aktif Informatika ITK (Mode Simulasi).</p>",
+      profileimageurl: state.siteInfo.userpictureurl,
+      firstaccess: Math.floor(Date.now() / 1000) - 86400 * 320,
+      lastaccess: Math.floor(Date.now() / 1000) - 120,
+      customfields: [
+        { name: "Angkatan", shortname: "angkatan", value: "2022" },
+      ],
+    },
+  ],
+  core_user_update_picture: (_params, state) => ({
+    success: true,
+    profileimageurl: state.siteInfo.userpictureurl,
+  }),
 };
 
 export function routeMockMoodleCall(wsfunction: string, params: RpcParams): unknown {

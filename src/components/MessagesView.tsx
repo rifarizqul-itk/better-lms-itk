@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import { EASE_ORGANIC } from "@/components/MotionPrimitives";
+import { useBackHandler } from "@/lib/backNavigation";
 import {
   getConversationMessages,
   getConversations,
@@ -168,7 +169,9 @@ function ContactResultsList({
           )}
         >
           <span className="font-bold text-[#1c1e21]">{c.fullname}</span>
-          <span className="text-[0.6875rem] font-semibold text-[#3b5998]">Pilih</span>
+          {selectedId === c.id && (
+            <span className="text-[0.6875rem] font-semibold text-[#3b5998]">Dipilih</span>
+          )}
         </button>
       ))}
     </div>
@@ -212,7 +215,7 @@ function ContactSearchPanel({
           className="inline-flex shrink-0 items-center gap-1 text-[0.6875rem] font-bold text-[#3b5998] hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
-          Inbox
+          Kembali
         </button>
       </div>
 
@@ -393,7 +396,10 @@ function ThreadMessagesList({
   }, [loadingMessages, messages.length]);
 
   return (
-    <div className="flex-1 space-y-2.5 overflow-y-auto bg-[#f7f9fc] p-3.5">
+    <div
+      data-ptr-ignore="true"
+      className="flex-1 space-y-2.5 overflow-y-auto overscroll-y-contain bg-[#f7f9fc] p-3.5"
+    >
       {loadingMessages ? (
         <div className="flex items-center justify-center gap-2 py-10 text-xs text-[#475569]">
           <Loader2 className="h-4 w-4 animate-spin text-[#3b5998]" />
@@ -411,6 +417,22 @@ function ThreadMessagesList({
       )}
     </div>
   );
+}
+
+function useMessagesBackNavigation(opts: {
+  composeMode: boolean;
+  hasSelectedConv: boolean;
+  onCloseCompose: () => void;
+  onClearSelected: () => void;
+}) {
+  useBackHandler({
+    enabled: opts.composeMode,
+    onBack: opts.onCloseCompose,
+  });
+  useBackHandler({
+    enabled: !opts.composeMode && opts.hasSelectedConv,
+    onBack: opts.onClearSelected,
+  });
 }
 
 export function MessagesView({
@@ -432,6 +454,13 @@ export function MessagesView({
   const [searchingContacts, setSearchingContacts] = useState(false);
   const [selectedContact, setSelectedContact] = useState<MessageContact | null>(null);
   const [composeText, setComposeText] = useState("");
+
+  useMessagesBackNavigation({
+    composeMode,
+    hasSelectedConv: Boolean(selectedConv),
+    onCloseCompose: () => setComposeMode(false),
+    onClearSelected: () => setSelectedConv(null),
+  });
 
   const loadInbox = useCallback(async () => {
     setLoadingList(true);

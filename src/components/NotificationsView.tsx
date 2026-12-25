@@ -303,7 +303,7 @@ export function NotificationsView({
                 onClick={() => void handleLoadMore()}
                 className="fb-silver-btn px-4 py-1.5 text-xs disabled:opacity-50"
               >
-                {loadingMore ? "Memuat..." : "Muat lebih lama"}
+                {loadingMore ? "Memuat..." : "Muat sebelumnya"}
               </button>
             </div>
           )}

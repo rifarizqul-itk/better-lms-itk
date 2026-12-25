@@ -11,6 +11,7 @@ import type {
   PrivateFilesInfo,
   Session,
   UserBadge,
+  UserProfile,
   ZoomState,
 } from "./types";
 
@@ -186,4 +187,73 @@ export async function getUserBadges(session: Session): Promise<UserBadge[]> {
     { userid: session.userid, page: 0, perpage: 50 }
   );
   return res?.badges ?? [];
+}
+
+// ─── User Profile ───────────────────────────────────────────────────────────
+
+function rewriteMoodlePluginfileUrl(spec: { parsed: URL; token: string }): string {
+  const { parsed, token } = spec;
+  const isRawPluginfile =
+    parsed.pathname.includes("/pluginfile.php/") &&
+    !parsed.pathname.includes("/webservice/pluginfile.php/");
+  if (isRawPluginfile) {
+    parsed.pathname = parsed.pathname.replace(
+      "/pluginfile.php/",
+      "/webservice/pluginfile.php/"
+    );
+  }
+  const isWsPluginfile = parsed.pathname.includes("/webservice/pluginfile.php/");
+  if (isWsPluginfile && !parsed.searchParams.has("token")) {
+    parsed.searchParams.set("token", token);
+  }
+  return parsed.toString();
+}
+
+export function resolveMoodleAvatarUrl(
+  spec: { rawUrl?: string; session: Pick<Session, "baseUrl" | "token"> }
+): string | undefined {
+  const trimmed = spec.rawUrl?.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith("data:") || trimmed.startsWith("blob:")) return trimmed;
+
+  try {
+    const parsed = new URL(trimmed);
+    const base = new URL(spec.session.baseUrl);
+    if (parsed.host.toLowerCase() !== base.host.toLowerCase()) return trimmed;
+    return rewriteMoodlePluginfileUrl({ parsed, token: spec.session.token });
+  } catch {
+    return trimmed;
+  }
+}
+
+export async function getUserProfile(session: Session): Promise<UserProfile | null> {
+  const res = await moodleCall<UserProfile[]>(
+    session,
+    "core_user_get_users_by_field",
+    {
+      field: "id",
+      "values[0]": session.userid,
+    }
+  );
+  if (!Array.isArray(res) || res.length === 0) return null;
+  return res[0];
+}
+
+export async function updateUserProfilePicture(
+  session: Session,
+  req: { draftItemId: number }
+): Promise<{ success: boolean; profileimageurl?: string }> {
+  const res = await moodleCall<{ success?: boolean; profileimageurl?: string }>(
+    session,
+    "core_user_update_picture",
+    {
+      draftitemid: req.draftItemId,
+      userid: 0,
+      delete: 0,
+    }
+  );
+  return {
+    success: Boolean(res?.success),
+    profileimageurl: res?.profileimageurl,
+  };
 }

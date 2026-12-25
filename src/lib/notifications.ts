@@ -41,6 +41,9 @@ let androidChannelsReady = false;
 let permissionPromptedThisSession = false;
 
 const desktopTimers = new Map<string, ReturnType<typeof setTimeout>>();
+let deadlineSyncChain: Promise<void> = Promise.resolve();
+let deadlineSyncSeq = 0;
+const moodleNotifChains = new Map<number, Promise<void>>();
 
 function fallbackPlatformFromAgent(): RuntimePlatform {
   return /android/i.test(navigator.userAgent) ? "android" : "windows";
@@ -315,14 +318,12 @@ async function armDesktopTimers(items: ScheduledReminderItem[]): Promise<void> {
   }
 }
 
-export async function syncDeadlineReminders(
-  events: CalendarEvent[],
-  settings: Pick<AppSettings, "notificationsEnabled" | "reminderHours">,
-  userId: number
-): Promise<void> {
-  if (!isTauriEnv()) return;
-
-  if (!settings.notificationsEnabled || settings.reminderHours.length === 0) {
+async function executeDeadlineReminderSync(spec: {
+  events: CalendarEvent[];
+  settings: Pick<AppSettings, "notificationsEnabled" | "reminderHours">;
+  userId: number;
+}): Promise<void> {
+  if (!spec.settings.notificationsEnabled || spec.settings.reminderHours.length === 0) {
     await clearAllScheduledReminders();
     return;
   }
@@ -332,10 +333,10 @@ export async function syncDeadlineReminders(
     return;
   }
 
-  const validHours = settings.reminderHours.filter((h) => h > 0);
-  const items = buildFutureReminders(events, {
+  const validHours = spec.settings.reminderHours.filter((h) => h > 0);
+  const items = buildFutureReminders(spec.events, {
     validHours,
-    userId,
+    userId: spec.userId,
     nowMs: Date.now(),
   });
   if (isMobilePlatform(await getRuntimePlatform())) {
@@ -343,6 +344,23 @@ export async function syncDeadlineReminders(
   } else {
     await armDesktopTimers(items);
   }
+}
+
+export function syncDeadlineReminders(
+  events: CalendarEvent[],
+  settings: Pick<AppSettings, "notificationsEnabled" | "reminderHours">,
+  userId: number
+): Promise<void> {
+  if (!isTauriEnv()) return Promise.resolve();
+  const seq = ++deadlineSyncSeq;
+  const run = deadlineSyncChain
+    .catch(() => {})
+    .then(async () => {
+      if (seq !== deadlineSyncSeq) return;
+      await executeDeadlineReminderSync({ events, settings, userId });
+    });
+  deadlineSyncChain = run;
+  return run;
 }
 
 function formatMoodleNotifBody(item: MoodleNotification): string {
@@ -385,14 +403,11 @@ function dispatchMoodlePopups(
   }
 }
 
-export async function notifyNewMoodleUpdates(
-  userId: number,
-  notifications: MoodleNotification[],
-  settings: Pick<AppSettings, "moodleNotificationsEnabled">
-): Promise<void> {
-  if (!isTauriEnv() || !settings.moodleNotificationsEnabled) return;
-  if (notifications.length === 0) return;
-
+async function executeNotifyNewMoodleUpdates(spec: {
+  userId: number;
+  notifications: MoodleNotification[];
+}): Promise<void> {
+  const { userId, notifications } = spec;
   const seenIds = await loadSeenMoodleNotifIds({ userId });
   const currentIds = notifications.map((n) => n.id);
   if (seenIds === null) {
@@ -413,6 +428,27 @@ export async function notifyNewMoodleUpdates(
 
   await ensureAndroidChannels();
   dispatchMoodlePopups(freshUnread, userId);
+}
+
+export function notifyNewMoodleUpdates(
+  userId: number,
+  notifications: MoodleNotification[],
+  settings: Pick<AppSettings, "moodleNotificationsEnabled">
+): Promise<void> {
+  if (!isTauriEnv() || !settings.moodleNotificationsEnabled) return Promise.resolve();
+  if (notifications.length === 0) return Promise.resolve();
+
+  const prev = moodleNotifChains.get(userId) ?? Promise.resolve();
+  const next = prev
+    .catch(() => {})
+    .then(() => executeNotifyNewMoodleUpdates({ userId, notifications }));
+  const tracked = next.finally(() => {
+    if (moodleNotifChains.get(userId) === tracked) {
+      moodleNotifChains.delete(userId);
+    }
+  });
+  moodleNotifChains.set(userId, tracked);
+  return tracked;
 }
 
 export async function sendTestNotification(): Promise<boolean> {

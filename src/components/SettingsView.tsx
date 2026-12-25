@@ -12,6 +12,7 @@ import {
 } from "@/components/SkeuoControls";
 import {
   AlertTriangle,
+  ArrowDownToLine,
   Award,
   BarChart3,
   BellRing,
@@ -33,9 +34,12 @@ import {
   Sliders,
   Star,
   Trash2,
+  User,
   UserPlus,
   ZoomIn,
 } from "lucide-react";
+import { UserAvatar } from "@/components/ProfileModal";
+import { resolveMoodleAvatarUrl } from "@/lib/moodleEcosystem";
 import {
   clearOfflineFiles,
   getOfflineFilesStats,
@@ -59,6 +63,8 @@ import {
   UI_SCALE_MIN,
   UI_SCALE_STEP,
 } from "@/lib/storage";
+import { getAppVersion } from "@/lib/updater";
+import type { AppUpdaterState } from "@/hooks/useAppUpdater";
 import type {
   AppSettings,
   DashboardWidgetConfig,
@@ -66,7 +72,7 @@ import type {
   OfflineFilesStats,
   Session,
 } from "@/lib/types";
-import { cn, formatBytes } from "@/lib/utils";
+import { cn, copyTextToClipboard, formatBytes } from "@/lib/utils";
 
 interface SettingsViewProps {
   session: Session;
@@ -76,9 +82,11 @@ interface SettingsViewProps {
   onSwitchAccount: (target: Session) => void;
   onAddAccount: () => void;
   onRemoveAccount: (target: Session) => void;
+  onOpenProfile: () => void;
   onOpenPersonalHub: (tab: "files" | "badges") => void;
   onLogout: () => void;
   onAfterClearCache: () => void;
+  appUpdater: AppUpdaterState;
   onToast: (msg: string) => void;
 }
 
@@ -91,7 +99,7 @@ const WIDGET_META: Record<
   progress: { title: "Progres Semester", Icon: BarChart3 },
   pinnedCourses: { title: "Matkul Favorit", Icon: Star },
   activeCourses: { title: "Grid Mata Kuliah", Icon: LayoutGrid },
-  quickLinks: { title: "Quick Links", Icon: Link2 },
+  quickLinks: { title: "Tautan Cepat", Icon: Link2 },
 };
 
 const REMINDER_OPTIONS = [
@@ -156,6 +164,7 @@ function WidgetReorderRow({
       onDragEnd={() => setDragging(false)}
       className={cn(
         "fb-row-interactive flex items-center justify-between gap-3 bg-white px-4 py-2.5",
+        (widget.id === "pinnedCourses" || widget.id === "quickLinks") && "md:hidden",
         dragging && "fb-drag-row-active"
       )}
     >
@@ -250,7 +259,10 @@ function DashboardWidgetsSection({
 
       <SmoothCollapse isOpen={urgentWidgetOn}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#d8dfea] bg-[#f7f9fc] px-4 py-3">
-          <p className="text-sm font-bold text-[#1d3566]">Batas Deadline Urgent</p>
+          <div>
+            <p className="text-sm font-bold text-[#1d3566]">Batas Deadline Urgent</p>
+            <p className="text-xs text-[#475569]">Hanya tampil jika ada tenggat</p>
+          </div>
           <SkeuoSegmentedControl
             options={URGENT_OPTIONS}
             value={settings.urgentThresholdHours}
@@ -287,14 +299,11 @@ function WebIntegrationSection({
         </div>
 
         <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <div>
-            <p className="text-sm font-bold text-[#1d3566]">Auto-Login Web</p>
-            <p className="text-xs text-[#475569]">Batas Moodle 1× per 6 menit</p>
-          </div>
+          <p className="text-sm font-bold text-[#1d3566]">Masuk Otomatis Web</p>
           <SkeuoToggle
             checked={settings.useAutologin}
             onChange={(useAutologin) => patch({ useAutologin })}
-            ariaLabel="Auto-Login Web"
+            ariaLabel="Masuk Otomatis Web"
           />
         </div>
       </div>
@@ -497,9 +506,9 @@ function StorageSyncSection({
   async function handleClearCache() {
     setBusyStorage(true);
     try {
-      const removed = await clearApiCache();
+      await clearApiCache();
       onAfterClearCache();
-      onToast(`Cache API dibersihkan (${removed} entri) & mulai sinkron ulang`);
+      onToast("Cache data dibersihkan, menyinkronkan ulang...");
     } finally {
       setBusyStorage(false);
     }
@@ -522,7 +531,7 @@ function StorageSyncSection({
 
   const downloadDirLabel = settings.downloadDir?.trim()
     ? settings.downloadDir
-    : offlineStats?.folder_path || "Default (AppLocalData/offline_files)";
+    : offlineStats?.folder_path || "Folder bawaan aplikasi";
 
   return (
     <section className="fb-panel overflow-hidden">
@@ -533,7 +542,12 @@ function StorageSyncSection({
 
       <div className="divide-y divide-[#d8dfea]">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <p className="text-sm font-bold text-[#1d3566]">Sinkronisasi Otomatis</p>
+          <div>
+            <p className="text-sm font-bold text-[#1d3566]">Sinkronisasi Otomatis</p>
+            {isMobile && (
+              <p className="text-xs text-[#475569]">Aktif saat aplikasi dibuka</p>
+            )}
+          </div>
           <SkeuoSegmentedControl
             options={AUTO_SYNC_OPTIONS}
             value={settings.autoSyncMinutes}
@@ -555,40 +569,42 @@ function StorageSyncSection({
           </div>
         )}
 
-        <div className="space-y-2 px-4 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-[#1d3566]">Folder Unduhan</p>
-              <p className="truncate font-mono text-[0.6875rem] text-[#475569]">
-                {downloadDirLabel}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => void handlePickDownloadDir()}
-                className="fb-silver-btn inline-flex items-center gap-1 px-2.5 py-1.5"
-              >
-                <FolderOpen className="h-3.5 w-3.5 text-[#3b5998]" />
-                Ubah
-              </button>
-              {settings.downloadDir?.trim() && (
+        {!isMobile && (
+          <div className="space-y-2 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-[#1d3566]">Folder Unduhan</p>
+                <p className="truncate font-mono text-[0.6875rem] text-[#475569]">
+                  {downloadDirLabel}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    patch({ downloadDir: "" });
-                    onToast("Lokasi download dikembalikan ke default");
-                  }}
-                  title="Reset ke folder default"
-                  aria-label="Reset ke folder default"
-                  className="fb-silver-btn inline-flex items-center justify-center p-1.5"
+                  onClick={() => void handlePickDownloadDir()}
+                  className="fb-silver-btn inline-flex items-center gap-1 px-2.5 py-1.5"
                 >
-                  <RotateCcw className="h-3.5 w-3.5 text-[#3b5998]" />
+                  <FolderOpen className="h-3.5 w-3.5 shrink-0 text-[#3b5998]" />
+                  Ubah
                 </button>
-              )}
+                {settings.downloadDir?.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      patch({ downloadDir: "" });
+                      onToast("Lokasi download dikembalikan ke default");
+                    }}
+                    title="Reset ke folder default"
+                    aria-label="Reset ke folder default"
+                    className="fb-silver-btn inline-flex shrink-0 items-center justify-center p-1.5"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5 text-[#3b5998]" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div>
@@ -600,13 +616,13 @@ function StorageSyncSection({
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {offlineStats?.folder_path && (
+            {!isMobile && offlineStats?.folder_path && (
               <button
                 type="button"
                 onClick={() => void openLocalFolder(offlineStats.folder_path)}
                 className="fb-silver-btn inline-flex items-center gap-1 px-2.5 py-1.5"
               >
-                <FolderOpen className="h-3.5 w-3.5 text-[#3b5998]" />
+                <FolderOpen className="h-3.5 w-3.5 shrink-0 text-[#3b5998]" />
                 Buka Folder
               </button>
             )}
@@ -616,7 +632,7 @@ function StorageSyncSection({
               onClick={() => void handleClearOfflineFiles()}
               className="fb-silver-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-red-700"
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 className="h-3.5 w-3.5 shrink-0" />
               Hapus
             </button>
           </div>
@@ -701,7 +717,7 @@ function DisplayBehaviorSection({
             type="button"
             onClick={() => patch({ uiScale: UI_SCALE_DEFAULT })}
             disabled={(settings.uiScale ?? UI_SCALE_DEFAULT) === UI_SCALE_DEFAULT}
-            title="Klik untuk reset ke 100%"
+            title="Reset ke 100%"
             className="min-w-[3rem] shrink-0 rounded px-1.5 py-0.5 text-right text-sm font-bold tabular-nums text-[#1d3566] transition-colors hover:bg-[#edf2fa] disabled:cursor-default disabled:hover:bg-transparent"
           >
             {settings.uiScale ?? UI_SCALE_DEFAULT}%
@@ -731,12 +747,8 @@ function TokenPreviewBar({
   const [showToken, setShowToken] = useState(false);
 
   async function handleCopyToken() {
-    try {
-      await navigator.clipboard.writeText(token);
-      onToast("Token berhasil disalin ke clipboard");
-    } catch {
-      onToast("Gagal menyalin token");
-    }
+    const ok = await copyTextToClipboard(token);
+    onToast(ok ? "Token berhasil disalin ke clipboard" : "Gagal menyalin token");
   }
 
   return (
@@ -785,69 +797,52 @@ function SavedAccountsList({
   session,
   savedAccounts,
   onSwitchAccount,
-  onAddAccount,
   onRemoveAccount,
 }: {
   session: Session;
   savedAccounts: Session[];
   onSwitchAccount: (target: Session) => void;
-  onAddAccount: () => void;
   onRemoveAccount: (target: Session) => void;
 }) {
-  if (savedAccounts.length === 0) return null;
+  const otherAccounts = savedAccounts.filter(
+    (acc) => !(acc.userid === session.userid && acc.baseUrl === session.baseUrl)
+  );
+  if (otherAccounts.length === 0) return null;
   return (
     <div className="space-y-1.5 rounded border border-[#d8dfea] bg-[#f7f9fc] p-2.5">
-      <div className="flex items-center justify-between">
-        <p className="text-[0.6875rem] font-bold text-[#1d3566]">
-          Akun Tersimpan ({savedAccounts.length})
-        </p>
-        <button
-          type="button"
-          onClick={onAddAccount}
-          className="fb-silver-btn inline-flex items-center gap-1 px-2 py-0.5 text-[0.6875rem]"
-        >
-          <UserPlus className="h-3 w-3 text-[#3b5998]" />
-          Tambah Akun
-        </button>
-      </div>
+      <p className="text-[0.6875rem] font-bold text-[#1d3566]">
+        Akun Lainnya ({otherAccounts.length})
+      </p>
       <div className="divide-y divide-[#d8dfea]">
-        {savedAccounts.map((acc) => {
-          const isCurrent =
-            acc.userid === session.userid && acc.baseUrl === session.baseUrl;
-          return (
-            <div
-              key={`${acc.baseUrl}:${acc.userid}`}
-              className="flex items-center justify-between gap-2 py-1.5"
-            >
-              <div className="min-w-0">
-                <p className="truncate font-bold text-[#1c1e21]">
-                  {acc.fullname} {isCurrent && "(Aktif)"}
-                </p>
-                <p className="truncate text-[0.625rem] text-[#475569]">
-                  NIM {acc.username}
-                </p>
-              </div>
-              {!isCurrent && (
-                <div className="flex shrink-0 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => onSwitchAccount(acc)}
-                    className="fb-blue-btn px-2 py-0.5 text-[0.625rem]"
-                  >
-                    Pakai
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onRemoveAccount(acc)}
-                    className="fb-silver-btn px-2 py-0.5 text-[0.625rem] text-red-700"
-                  >
-                    Hapus
-                  </button>
-                </div>
-              )}
+        {otherAccounts.map((acc) => (
+          <div
+            key={`${acc.baseUrl}:${acc.userid}`}
+            className="flex items-center justify-between gap-2 py-1.5"
+          >
+            <div className="min-w-0">
+              <p className="truncate font-bold text-[#1c1e21]">{acc.fullname}</p>
+              <p className="truncate text-[0.625rem] text-[#475569]">
+                NIM {acc.username}
+              </p>
             </div>
-          );
-        })}
+            <div className="flex shrink-0 gap-1">
+              <button
+                type="button"
+                onClick={() => onSwitchAccount(acc)}
+                className="fb-blue-btn px-2 py-0.5 text-[0.625rem]"
+              >
+                Pakai
+              </button>
+              <button
+                type="button"
+                onClick={() => onRemoveAccount(acc)}
+                className="fb-silver-btn px-2 py-0.5 text-[0.625rem] text-red-700"
+              >
+                Hapus
+              </button>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -859,6 +854,7 @@ interface AccountConnectionProps {
   onSwitchAccount: (target: Session) => void;
   onAddAccount: () => void;
   onRemoveAccount: (target: Session) => void;
+  onOpenProfile: () => void;
   onOpenPersonalHub: (tab: "files" | "badges") => void;
   onLogout: () => void;
   onMoodleRelease: (release: string) => void;
@@ -871,6 +867,7 @@ function AccountConnectionSection({
   onSwitchAccount,
   onAddAccount,
   onRemoveAccount,
+  onOpenProfile,
   onOpenPersonalHub,
   onLogout,
   onMoodleRelease,
@@ -902,19 +899,22 @@ function AccountConnectionSection({
 
       <div className="space-y-3 px-4 py-3.5 text-xs">
         <div className="grid gap-2 sm:grid-cols-2">
-          <div className="rounded border border-[#d8dfea] bg-[#f7f9fc] p-2.5">
-            <p className="text-[0.6875rem] text-[#475569]">Mahasiswa</p>
-            <p className="font-bold text-[#1d3566]">{session.fullname}</p>
-            <p className="text-[#556075]">
-              NIM {session.username} &middot; User ID #{session.userid}
-            </p>
+          <div className="flex items-center gap-2.5 rounded border border-[#d8dfea] bg-[#f7f9fc] p-2.5">
+            <UserAvatar
+              url={resolveMoodleAvatarUrl({ rawUrl: session.userpictureurl, session })}
+              fullname={session.fullname}
+              size="md"
+            />
+            <div className="min-w-0">
+              <p className="text-[0.6875rem] text-[#475569]">Mahasiswa</p>
+              <p className="truncate font-bold text-[#1d3566]">{session.fullname}</p>
+              <p className="truncate text-[#556075]">NIM {session.username}</p>
+            </div>
           </div>
           <div className="rounded border border-[#d8dfea] bg-[#f7f9fc] p-2.5">
-            <p className="text-[0.6875rem] text-[#475569]">Server &amp; Auto-Login</p>
+            <p className="text-[0.6875rem] text-[#475569]">Server</p>
             <p className="truncate font-bold text-[#1d3566]">{session.baseUrl}</p>
-            <p className="text-[#556075]">
-              Auto-Login: {session.privatetoken ? "Aktif" : "Nonaktif"}
-            </p>
+            <p className="text-[#556075]">Tersambung</p>
           </div>
         </div>
 
@@ -923,19 +923,35 @@ function AccountConnectionSection({
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
+            onClick={onOpenProfile}
+            className="fb-silver-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 md:hidden"
+          >
+            <User className="h-3.5 w-3.5 shrink-0 text-[#3b5998]" />
+            Profil
+          </button>
+          <button
+            type="button"
             onClick={() => onOpenPersonalHub("files")}
             className="fb-silver-btn inline-flex items-center gap-1.5 px-2.5 py-1.5"
           >
-            <FolderLock className="h-3.5 w-3.5 text-[#3b5998]" />
-            Private Files
+            <FolderLock className="h-3.5 w-3.5 shrink-0 text-[#3b5998]" />
+            File Pribadi
           </button>
           <button
             type="button"
             onClick={() => onOpenPersonalHub("badges")}
             className="fb-silver-btn inline-flex items-center gap-1.5 px-2.5 py-1.5"
           >
-            <Award className="h-3.5 w-3.5 text-[#3b5998]" />
-            Badges
+            <Award className="h-3.5 w-3.5 shrink-0 text-[#3b5998]" />
+            Lencana
+          </button>
+          <button
+            type="button"
+            onClick={onAddAccount}
+            className="fb-silver-btn inline-flex items-center gap-1.5 px-2.5 py-1.5"
+          >
+            <UserPlus className="h-3.5 w-3.5 shrink-0 text-[#3b5998]" />
+            Tambah Akun
           </button>
         </div>
 
@@ -943,7 +959,6 @@ function AccountConnectionSection({
           session={session}
           savedAccounts={savedAccounts}
           onSwitchAccount={onSwitchAccount}
-          onAddAccount={onAddAccount}
           onRemoveAccount={onRemoveAccount}
         />
 
@@ -955,7 +970,7 @@ function AccountConnectionSection({
             className="fb-silver-btn inline-flex items-center gap-1.5 px-3 py-1.5"
           >
             <RefreshCw className={cn("h-3.5 w-3.5 text-[#3b5998]", testingConn && "animate-spin")} />
-            {testingConn ? "Menguji..." : "Tes Koneksi & Token"}
+            {testingConn ? "Menguji..." : "Tes Koneksi"}
           </button>
           <button
             type="button"
@@ -963,7 +978,7 @@ function AccountConnectionSection({
             className="fb-silver-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-red-700"
           >
             <LogOut className="h-3.5 w-3.5" />
-            Keluar / Ganti Akun
+            Keluar
           </button>
         </div>
       </div>
@@ -972,31 +987,82 @@ function AccountConnectionSection({
 }
 
 function AboutDiagnosticsSection({
+  appVersion,
+  autoCheckUpdates,
+  appUpdater,
+  onToggleAutoCheck,
   onCopyDiagnostics,
 }: {
+  appVersion: string;
+  autoCheckUpdates: boolean;
+  appUpdater: AppUpdaterState;
+  onToggleAutoCheck: (next: boolean) => void;
   onCopyDiagnostics: () => Promise<void>;
 }) {
+  const pendingVersion = appUpdater.availableUpdate?.version;
+
   return (
     <section className="fb-panel overflow-hidden">
       <div className="fb-section-header flex items-center gap-1.5 px-3.5 py-2 text-xs">
         <Info className="h-3.5 w-3.5" />
         Tentang &amp; Diagnostik
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
-        <div className="flex items-center gap-2.5">
-          <BrandMascot variant="badge" className="h-9 w-9 shrink-0" label="Better LMS ITK" />
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="font-bold text-[#1d3566]">Better LMS ITK v0.7.0-beta</span>
-            <span className="text-[#475569]">&middot; kuliah.itk.ac.id</span>
+      <div className="divide-y divide-[#d8dfea]">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
+          <div className="flex items-center gap-2.5">
+            <BrandMascot variant="badge" className="h-9 w-9 shrink-0" label="Better LMS ITK" />
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className="font-bold text-[#1d3566]">Better LMS ITK v{appVersion}</span>
+              <span className="text-[#475569]">&middot; kuliah.itk.ac.id</span>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {pendingVersion ? (
+              <button
+                type="button"
+                onClick={appUpdater.openUpdateModal}
+                className="fb-blue-btn inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5"
+              >
+                <ArrowDownToLine className="h-3.5 w-3.5 shrink-0" />
+                Update v{pendingVersion}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={appUpdater.checking}
+                onClick={() => void appUpdater.checkNow()}
+                className="fb-silver-btn inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 disabled:opacity-60"
+              >
+                <RefreshCw
+                  className={cn(
+                    "h-3.5 w-3.5 shrink-0 text-[#3b5998]",
+                    appUpdater.checking && "animate-spin"
+                  )}
+                />
+                {appUpdater.checking ? "Memeriksa..." : "Cek Pembaruan"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void onCopyDiagnostics()}
+              className="fb-silver-btn shrink-0 px-3 py-1.5"
+            >
+              Salin Diagnostik
+            </button>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => void onCopyDiagnostics()}
-          className="fb-silver-btn shrink-0 px-3 py-1.5"
-        >
-          Salin Diagnostik
-        </button>
+
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <p className="text-sm font-bold text-[#1d3566]">Cek Pembaruan Otomatis</p>
+            <p className="text-xs text-[#475569]">Setiap 12 jam</p>
+          </div>
+          <SkeuoToggle
+            checked={autoCheckUpdates}
+            onChange={onToggleAutoCheck}
+            ariaLabel="Cek Pembaruan Otomatis"
+          />
+        </div>
       </div>
     </section>
   );
@@ -1010,17 +1076,21 @@ export function SettingsView({
   onSwitchAccount,
   onAddAccount,
   onRemoveAccount,
+  onOpenProfile,
   onOpenPersonalHub,
   onLogout,
   onAfterClearCache,
+  appUpdater,
   onToast,
 }: SettingsViewProps) {
   const [moodleRelease, setMoodleRelease] = useState<string | null>(null);
   const [offlineStats, setOfflineStats] = useState<OfflineFilesStats | null>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const [appVersion, setAppVersion] = useState("0.8.0");
 
   useEffect(() => {
     void getRuntimePlatform().then((p) => setIsMobile(isMobilePlatform(p)));
+    void getAppVersion().then(setAppVersion);
   }, []);
 
   async function refreshOfflineStats(dirOverride?: string) {
@@ -1044,7 +1114,7 @@ export function SettingsView({
   async function handleCopyDiagnostics() {
     const diag = {
       app: "better-lms-itk",
-      version: "0.7.0-beta",
+      version: appVersion,
       server: session.baseUrl,
       moodleRelease: moodleRelease ?? "4.1+",
       hasPrivateToken: Boolean(session.privatetoken),
@@ -1054,6 +1124,7 @@ export function SettingsView({
         notificationsEnabled: settings.notificationsEnabled,
         moodleNotificationsEnabled: settings.moodleNotificationsEnabled,
         minimizeToTray: settings.minimizeToTray,
+        autoCheckUpdates: settings.autoCheckUpdates,
         reminderHours: settings.reminderHours,
         urgentThresholdHours: settings.urgentThresholdHours,
         autoSyncMinutes: settings.autoSyncMinutes,
@@ -1066,12 +1137,12 @@ export function SettingsView({
         ? { count: offlineStats.count, totalBytes: offlineStats.total_bytes }
         : null,
     };
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(diag, null, 2));
-      onToast("Info diagnostik (tanpa token/PII) disalin ke clipboard");
-    } catch {
-      onToast("Gagal menyalin info diagnostik");
-    }
+    const ok = await copyTextToClipboard(JSON.stringify(diag, null, 2));
+    onToast(
+      ok
+        ? "Info diagnostik disalin (tanpa data pribadi)"
+        : "Gagal menyalin info diagnostik"
+    );
   }
 
   return (
@@ -1095,12 +1166,19 @@ export function SettingsView({
         onSwitchAccount={onSwitchAccount}
         onAddAccount={onAddAccount}
         onRemoveAccount={onRemoveAccount}
+        onOpenProfile={onOpenProfile}
         onOpenPersonalHub={onOpenPersonalHub}
         onLogout={onLogout}
         onMoodleRelease={setMoodleRelease}
         onToast={onToast}
       />
-      <AboutDiagnosticsSection onCopyDiagnostics={handleCopyDiagnostics} />
+      <AboutDiagnosticsSection
+        appVersion={appVersion}
+        autoCheckUpdates={settings.autoCheckUpdates}
+        appUpdater={appUpdater}
+        onToggleAutoCheck={(autoCheckUpdates) => patch({ autoCheckUpdates })}
+        onCopyDiagnostics={handleCopyDiagnostics}
+      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
+import { useFilePreview } from "@/components/FilePreviewModal";
 import { ModalShell } from "@/components/MotionPrimitives";
 import {
   CheckCircle2,
@@ -13,7 +14,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  downloadAndOpenFile,
   getLocalFilesMetadata,
   getSubmissionStatus,
   getUnusedDraftItemId,
@@ -22,6 +22,7 @@ import {
   uploadDraftFile,
 } from "@/lib/moodle";
 import { logActivityView } from "@/lib/moodleModules";
+import { formatAllowedFileTypes } from "@/lib/moodleLabels";
 import type {
   Assignment,
   Session,
@@ -253,11 +254,11 @@ function AssignmentModalHeader({
 }
 
 function buildScheduleRows(assignment: Assignment, extensionDueDate?: number) {
+  const hasExtension = Boolean(extensionDueDate && extensionDueDate > 0);
   const candidates: Array<{ label: string; ts?: number }> = [
     { label: "Dibuka", ts: assignment.allowsubmissionsfromdate },
-    { label: "Tenggat", ts: assignment.duedate },
-    { label: "Perpanjangan Khusus", ts: extensionDueDate },
-    { label: "Batas Akhir (Cut-off)", ts: assignment.cutoffdate },
+    ...(hasExtension ? [{ label: "Tenggat Awal", ts: assignment.duedate }] : []),
+    { label: "Batas Akhir", ts: assignment.cutoffdate },
   ];
   return candidates
     .filter((c): c is { label: string; ts: number } => Boolean(c.ts && c.ts > 0))
@@ -272,7 +273,7 @@ function AssignmentScheduleMeta({
   extensionDueDate?: number;
 }) {
   const rows = buildScheduleRows(assignment, extensionDueDate);
-  if (rows.length <= 1) return null;
+  if (rows.length === 0) return null;
 
   return (
     <div className="grid grid-cols-1 gap-1.5 rounded-md border border-[#d8dfea] bg-white px-3.5 py-2.5 text-[0.6875rem] sm:grid-cols-2">
@@ -364,15 +365,9 @@ function FeedbackBlock({
   );
 }
 
-function formatTeamMetaLine(status: SubmissionStatus | null): string {
-  const last = status?.lastattempt;
-  const groupId = last?.submissiongroup ?? last?.teamsubmission?.groupid;
+function formatSubmissionModifiedLine(status: SubmissionStatus | null): string | null {
   const modified = getActiveSubmission(status)?.timemodified;
-  const parts = [
-    groupId ? `Mode Kelompok (Grup #${groupId})` : "Mode Kelompok",
-    modified ? `Terakhir diubah ${formatDateTime(modified)}` : null,
-  ];
-  return parts.filter(Boolean).join(" · ");
+  return modified ? `Terakhir diubah ${formatDateTime(modified)}` : null;
 }
 
 function SubmissionStatusBadge({
@@ -403,29 +398,29 @@ function SubmissionStatusCard({
   status,
   loading,
   onOpenWeb,
-  onToast,
 }: {
   session: Session;
   assignment: Assignment;
   status: SubmissionStatus | null;
   loading: boolean;
   onOpenWeb: (url: string) => void;
-  onToast: (msg: string) => void;
 }) {
+  const { openPreview } = useFilePreview();
   const subStatus = getActiveSubmission(status)?.status ?? "new";
   const submittedFiles = extractSubmittedFiles(status);
 
-  async function handleOpenFile(prefix: string, file: SubmissionPluginFile) {
-    try {
-      await downloadAndOpenFile(
-        session,
-        file.fileurl,
-        `${prefix}_${assignment.id}_${file.filename}`
-      );
-    } catch (e) {
-      onToast(`Gagal buka file: ${e instanceof Error ? e.message : String(e)}`);
-    }
+  function handleOpenFile(prefix: string, file: SubmissionPluginFile) {
+    openPreview({
+      filename: file.filename,
+      fileUrl: file.fileurl,
+      cacheKey: `${prefix}_${assignment.id}_${file.filename}`,
+      filesize: file.filesize,
+      timemodified: file.timemodified,
+      mimetype: file.mimetype,
+    });
   }
+
+  const modifiedLine = formatSubmissionModifiedLine(status);
 
   return (
     <div className="rounded-md border border-[#c5cedd] bg-white p-4">
@@ -436,8 +431,8 @@ function SubmissionStatusCard({
         <SubmissionStatusBadge loading={loading} subStatus={subStatus} />
       </div>
 
-      {assignment.teamsubmission === 1 && (
-        <p className="mt-2 text-[0.6875rem] text-[#475569]">{formatTeamMetaLine(status)}</p>
+      {modifiedLine && (
+        <p className="mt-2 text-[0.6875rem] text-[#475569]">{modifiedLine}</p>
       )}
 
       <FeedbackBlock
@@ -605,7 +600,8 @@ function SubmissionFormCard({
   onSetConfirmFinal: (val: boolean) => void;
   onSubmit: (finalize: boolean) => void;
 }) {
-  const allowedSuffix = config.allowedTypes ? ` (${config.allowedTypes})` : "";
+  const readableTypes = formatAllowedFileTypes(config.allowedTypes);
+  const allowedSuffix = readableTypes ? ` (${readableTypes})` : "";
 
   return (
     <div className="space-y-3 rounded-md border border-[#c5cedd] bg-white p-4">
@@ -724,6 +720,7 @@ export function AssignmentModal({
   onToast,
   onViewed,
 }: AssignmentModalProps) {
+  const { openPreview } = useFilePreview();
   const [status, setStatus] = useState<SubmissionStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
@@ -845,7 +842,7 @@ export function AssignmentModal({
           onClose={onClose}
         />
 
-        <div className="flex-1 space-y-4 overflow-y-auto bg-[#f7f9fc] px-5 py-4">
+        <div className="flex-1 space-y-4 overflow-y-auto overscroll-y-contain bg-[#f7f9fc] px-5 py-4">
           <AssignmentScheduleMeta
             assignment={assignment}
             extensionDueDate={lastAttempt?.extensionduedate}
@@ -868,13 +865,14 @@ export function AssignmentModal({
                 title="Lampiran Soal:"
                 files={assignment.introattachments}
                 onOpenFile={(file) =>
-                  void downloadAndOpenFile(
-                    session,
-                    file.fileurl,
-                    `assign_${assignment.id}_${file.filename}`
-                  ).catch((e) =>
-                    onToast(`Gagal buka file: ${e instanceof Error ? e.message : String(e)}`)
-                  )
+                  openPreview({
+                    filename: file.filename,
+                    fileUrl: file.fileurl,
+                    cacheKey: `assign_${assignment.id}_${file.filename}`,
+                    filesize: file.filesize,
+                    timemodified: file.timemodified,
+                    mimetype: file.mimetype,
+                  })
                 }
               />
             </div>
@@ -886,7 +884,6 @@ export function AssignmentModal({
             status={status}
             loading={loading}
             onOpenWeb={onOpenWeb}
-            onToast={onToast}
           />
 
           <AssignmentCommentsSection

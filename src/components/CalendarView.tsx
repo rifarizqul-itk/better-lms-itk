@@ -22,7 +22,8 @@ import type {
   MonthlyCalendarEvent,
   Session,
 } from "@/lib/types";
-import { cn, formatDateTime } from "@/lib/utils";
+import { formatEventTypeLabel } from "@/lib/moodleLabels";
+import { cn } from "@/lib/utils";
 import { MoodleHtml } from "./MoodleHtml";
 
 interface CalendarViewProps {
@@ -63,16 +64,11 @@ function resolveWeekdayLabels(daynames?: CalendarMonthView["daynames"]): string[
   return daynames.map((d) => DAYNO_LABELS[d.dayno] ?? d.shortname);
 }
 
-function formatEventTypeBadge(eventtype: string): string {
-  const map: Record<string, string> = {
-    user: "Pribadi",
-    course: "Matkul",
-    due: "Deadline",
-    open: "Dibuka",
-    close: "Ditutup",
-    site: "Kampus",
-  };
-  return map[eventtype] ?? eventtype;
+function formatEventTime(unixSeconds: number): string {
+  return new Date(unixSeconds * 1000).toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function AddEventForm({
@@ -98,7 +94,7 @@ function AddEventForm({
   return (
     <div className="space-y-2.5 border-b border-[#cfd7e6] bg-[#edf2fa] p-3.5">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-bold text-[#1a305e]">Event Baru</p>
+        <p className="text-xs font-bold text-[#1a305e]">Agenda Baru</p>
         <button
           type="button"
           onClick={onCancel}
@@ -113,7 +109,7 @@ function AddEventForm({
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Judul event atau pengingat..."
+          placeholder="Judul agenda atau pengingat..."
           className="rounded border border-[#b4bcc8] bg-white px-2.5 py-1.5 text-xs text-[#1c1e21] outline-none sm:col-span-2"
         />
         <div className="flex gap-1.5">
@@ -176,12 +172,12 @@ function DayEventRow({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="rounded border border-[#c3cde0] bg-[#edeff4] px-1.5 py-0.5 text-[0.625rem] font-bold text-[#3b5998]">
-              {formatEventTypeBadge(ev.eventtype)}
+              {formatEventTypeLabel(ev.eventtype)}
             </span>
             <p className="text-xs font-bold text-[#1a305e]">{ev.name}</p>
           </div>
           <p className="mt-0.5 text-[0.6875rem] text-[#475569]">
-            {formatDateTime(ev.timestart)}
+            {formatEventTime(ev.timestart)}
             {ev.course?.fullname ? ` · ${ev.course.fullname}` : ""}
           </p>
         </div>
@@ -202,7 +198,7 @@ function DayEventRow({
               type="button"
               disabled={isDeleting}
               onClick={() => onDelete(ev.id)}
-              title="Hapus event pribadi"
+              title="Hapus agenda pribadi"
               className="fb-silver-btn inline-flex items-center justify-center p-1 text-red-600 hover:bg-red-50"
             >
               {isDeleting ? (
@@ -470,11 +466,11 @@ export function CalendarView({ session, onOpenWeb, onToast }: CalendarViewProps)
         description: data.description,
         timestart: ts,
       });
-      onToast("Event pribadi berhasil ditambahkan ke kalender Moodle.");
+      onToast("Agenda pribadi ditambahkan.");
       setShowAddForm(false);
       await loadMonth();
     } catch (err) {
-      onToast(`Gagal membuat event: ${err instanceof Error ? err.message : String(err)}`);
+      onToast(`Gagal membuat agenda: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setSavingEvent(false);
     }
@@ -484,10 +480,10 @@ export function CalendarView({ session, onOpenWeb, onToast }: CalendarViewProps)
     setDeletingId(eventId);
     try {
       await deletePersonalCalendarEvent(session, eventId);
-      onToast("Event pribadi dihapus.");
+      onToast("Agenda pribadi dihapus.");
       await loadMonth();
     } catch (err) {
-      onToast(`Gagal menghapus event: ${err instanceof Error ? err.message : String(err)}`);
+      onToast(`Gagal menghapus agenda: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setDeletingId(null);
     }
@@ -535,7 +531,7 @@ export function CalendarView({ session, onOpenWeb, onToast }: CalendarViewProps)
               className="fb-blue-btn inline-flex items-center gap-1 px-2.5 py-1 text-[0.6875rem]"
             >
               <Plus className="h-3.5 w-3.5" />
-              Event
+              Agenda
             </button>
           </div>
         </div>

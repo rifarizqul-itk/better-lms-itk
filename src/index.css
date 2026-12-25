@@ -22,6 +22,10 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  #root:empty {
+    background: radial-gradient(circle at 50% 34%, #6a86bc 0%, #415e9b 44%, #263f73 100%);
+  }
+
   button,
   a,
   input,

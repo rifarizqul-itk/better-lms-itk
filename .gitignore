@@ -17,6 +17,7 @@ dist/
 build/
 src-tauri/target/
 src-tauri/gen/
+**/.gradle/
 
 # OS & Editor
 .DS_Store

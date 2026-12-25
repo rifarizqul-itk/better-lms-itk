@@ -78,7 +78,9 @@
 ### A. Autentikasi & Profil
 - `POST /login/token.php` (`username`, `password`, `service=moodle_mobile_app`) → `{ token, privatetoken }`
 - `core_webservice_get_site_info` → `userid`, `fullname`, `username`, `userpictureurl`, `usermaxuploadfilesize`
-- `tool_mobile_get_autologin_key` (`privatetoken`, header `User-Agent: ...MoodleMobile...`) → `{ key, autologinurl }`
+- `core_user_get_users_by_field` (`field=id`, `values[0]=<userid>`) → Detail profil mahasiswa (*read-only*: email, departemen/prodi, institusi, kota, deskripsi, akses pertama/terakhir, custom fields). Edit field profil mahasiswa sendiri belum didukung Moodle Mobile Web Services di 4.1–5.x (masih diusulkan di `MDL-88839` untuk 6.0), sehingga edit detail diarahkan ke `/user/edit.php` via Auto-Login.
+- `core_user_update_picture` (`draftitemid`, `userid=0`, `delete=0|1`) → Ganti/hapus foto profil melalui draft area `/webservice/upload.php` (selama server tidak mengunci perubahan avatar).
+- `tool_mobile_get_autologin_key` (`privatetoken`, header `User-Agent: ...MoodleMobile...`) → `{ key, autologinurl }` (TTL 60 detik, terikat IP, cooldown 6 menit)
 
 ### B. Dashboard & Deadline
 - `core_calendar_get_action_events_by_timesort` (`timesortfrom`, `timesortto`, `limitnum`) → Daftar deadline tugas/kuis terurut waktu (`timesort`, `overdue`, `course`, `action.url`, `modulename`)

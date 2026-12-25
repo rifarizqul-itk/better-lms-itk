@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Download, ExternalLink, FileText, FolderOpen, X } from "lucide-react";
+import { Download, ExternalLink, Eye, FileText, FolderOpen, X } from "lucide-react";
+import { useFilePreview } from "@/components/FilePreviewModal";
 import { ModalShell } from "@/components/MotionPrimitives";
-import { downloadAndOpenFile, downloadFileOnly } from "@/lib/moodle";
+import { downloadFileOnly } from "@/lib/moodle";
 import { logActivityView } from "@/lib/moodleModules";
 import type { CourseModule, ModuleContent, Session } from "@/lib/types";
 import { formatBytes, stripHtml } from "@/lib/utils";
@@ -118,7 +119,7 @@ function FolderFileRow({
         </div>
       </div>
       <span className="fb-silver-btn inline-flex shrink-0 items-center justify-center p-1.5">
-        <Download className="h-3.5 w-3.5 text-[#3b5998]" />
+        <Eye className="h-3.5 w-3.5 text-[#3b5998]" />
       </span>
     </button>
   );
@@ -171,7 +172,7 @@ export function FolderModal({
   onToast,
   onViewed,
 }: FolderModalProps) {
-  const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
+  const { openPreview } = useFilePreview();
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
 
   const files = (mod.contents ?? []).filter((c) => c.type === "file" || Boolean(c.fileurl));
@@ -187,16 +188,16 @@ export function FolderModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mod.instance]);
 
-  async function handleOpenFile(file: ModuleContent) {
+  function handleOpenFile(file: ModuleContent) {
     const key = buildFolderCacheKey(courseId, mod.id, file);
-    setDownloadingKey(key);
-    try {
-      await downloadAndOpenFile(session, file.fileurl, key, file.timemodified);
-    } catch (err) {
-      onToast(`Gagal buka file: ${err instanceof Error ? err.message : String(err)}`);
-    } finally {
-      setDownloadingKey(null);
-    }
+    openPreview({
+      filename: file.filename,
+      fileUrl: file.fileurl,
+      cacheKey: key,
+      filesize: file.filesize,
+      timemodified: file.timemodified,
+      mimetype: file.mimetype,
+    });
   }
 
   async function handleDownloadAll() {
@@ -231,7 +232,7 @@ export function FolderModal({
           onClose={onClose}
         />
 
-        <div className="flex-1 space-y-3 overflow-y-auto bg-[#f7f9fc] px-4 py-4">
+        <div className="flex-1 space-y-3 overflow-y-auto overscroll-y-contain bg-[#f7f9fc] px-4 py-4">
           {hasDesc && mod.description && (
             <div className="rounded-md border border-[#d8dfea] bg-white p-3 text-xs">
               <MoodleHtml
@@ -247,8 +248,8 @@ export function FolderModal({
             courseId={courseId}
             cmid={mod.id}
             files={files}
-            downloadingKey={downloadingKey}
-            onOpenFile={(file) => void handleOpenFile(file)}
+            downloadingKey={null}
+            onOpenFile={handleOpenFile}
           />
         </div>
 

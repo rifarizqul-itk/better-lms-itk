@@ -33,13 +33,35 @@ function createIdleGesture(): PullGestureState {
   return { active: false, locked: false, startX: 0, startY: 0, pullPx: 0 };
 }
 
+function isScrollableAncestor(node: HTMLElement): boolean {
+  if (node.scrollHeight <= node.clientHeight + 1) return false;
+  const overflowY = window.getComputedStyle(node).overflowY;
+  return overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay";
+}
+
+function isInsideNestedScrollOrIgnored(
+  target: EventTarget | null,
+  root: HTMLElement
+): boolean {
+  if (!(target instanceof Element)) return false;
+  if (target.closest("[data-ptr-ignore='true']")) return true;
+
+  let current: HTMLElement | null = target instanceof HTMLElement ? target : target.parentElement;
+  while (current && current !== root) {
+    if (isScrollableAncestor(current) && current.scrollTop > 0) return true;
+    current = current.parentElement;
+  }
+  return false;
+}
+
 function canStartPull(opts: {
   refreshing: boolean;
-  scrollTop: number;
+  root: HTMLElement;
   target: EventTarget | null;
 }): boolean {
-  if (opts.refreshing || opts.scrollTop > 0) return false;
-  return !isBlockedTarget(opts.target);
+  if (opts.refreshing || opts.root.scrollTop > 0) return false;
+  if (isBlockedTarget(opts.target)) return false;
+  return !isInsideNestedScrollOrIgnored(opts.target, opts.root);
 }
 
 function isDownwardVerticalDrag(opts: {
@@ -71,7 +93,7 @@ function usePullGesture(opts: {
     if (!el) return;
 
     const begin = (x: number, y: number, target: EventTarget | null) => {
-      if (!canStartPull({ refreshing: refreshingRef.current, scrollTop: el.scrollTop, target })) {
+      if (!canStartPull({ refreshing: refreshingRef.current, root: el, target })) {
         return;
       }
       gestureRef.current = { active: true, locked: false, startX: x, startY: y, pullPx: 0 };

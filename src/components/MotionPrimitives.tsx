@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { AnimatePresence, motion, type Transition } from "motion/react";
 import { ChevronRight } from "lucide-react";
+import { useBackHandler } from "@/lib/backNavigation";
 import { cn } from "@/lib/utils";
 
 /**
@@ -100,6 +101,11 @@ export function ModalShell({
   onClose?: () => void;
   children: React.ReactNode;
 }) {
+  useBackHandler({
+    enabled: Boolean(onClose),
+    onBack: () => onClose?.(),
+  });
+
   useEffect(() => {
     if (!onClose) return;
     const onKeyDown = (e: KeyboardEvent) => {

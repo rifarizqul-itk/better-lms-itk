@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { Award, Download, FileText, FolderLock, Loader2, Upload, X } from "lucide-react";
+import { Award, Eye, FileText, FolderLock, Loader2, Upload, X } from "lucide-react";
+import { useFilePreview } from "@/components/FilePreviewModal";
 import { ModalShell } from "@/components/MotionPrimitives";
-import { downloadAndOpenFile, uploadDraftFile } from "@/lib/moodle";
+import { uploadDraftFile } from "@/lib/moodle";
 import {
   addPrivateFilesFromDraft,
   getPrivateFilesInfo,
@@ -45,14 +46,9 @@ function PrivateFilesTab({
     <div className="space-y-3">
       <div className="rounded border border-[#c3cde0] bg-[#edf2fa] p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-xs font-bold text-[#1a305e]">
-              {formatBytes(usedBytes)} / 100 MB
-            </p>
-            <p className="text-[0.6875rem] text-[#475569]">
-              {info?.filecount ?? files.length} file
-            </p>
-          </div>
+          <p className="text-xs font-bold text-[#1a305e]">
+            {formatBytes(usedBytes)} / 100 MB
+          </p>
           <button
             type="button"
             disabled={uploading}
@@ -78,7 +74,7 @@ function PrivateFilesTab({
       {loading ? (
         <div className="flex items-center justify-center gap-2 py-8 text-xs text-[#475569]">
           <Loader2 className="h-4 w-4 animate-spin text-[#3b5998]" />
-          Memuat Private Files...
+          Memuat File Pribadi...
         </div>
       ) : files.length === 0 ? (
         <p className="py-8 text-center text-xs text-[#475569]">
@@ -107,11 +103,11 @@ function PrivateFilesTab({
                 className="fb-silver-btn inline-flex shrink-0 items-center gap-1 px-2.5 py-1 text-[0.6875rem]"
               >
                 {openingName === f.filename ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
                 ) : (
-                  <Download className="h-3 w-3 text-[#3b5998]" />
+                  <Eye className="h-3 w-3 shrink-0 text-[#3b5998]" />
                 )}
-                Buka
+                Lihat
               </button>
             </div>
           ))}
@@ -133,7 +129,7 @@ function BadgesTab({ badges, loading }: { badges: UserBadge[]; loading: boolean 
   if (badges.length === 0) {
     return (
       <p className="py-10 text-center text-xs text-[#475569]">
-        Belum ada badge.
+        Belum ada lencana.
       </p>
     );
   }
@@ -173,13 +169,13 @@ export function PersonalHubModal({
   onClose,
   onToast,
 }: PersonalHubModalProps) {
+  const { openPreview } = useFilePreview();
   const [tab, setTab] = useState<"files" | "badges">(initialTab);
   const [loading, setLoading] = useState(true);
   const [filesInfo, setFilesInfo] = useState<PrivateFilesInfo | null>(null);
   const [files, setFiles] = useState<PrivateFileItem[]>([]);
   const [badges, setBadges] = useState<UserBadge[]>([]);
   const [uploading, setUploading] = useState(false);
-  const [openingName, setOpeningName] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -205,13 +201,13 @@ export function PersonalHubModal({
     try {
       const picked = await open({
         multiple: false,
-        title: "Pilih File untuk Diunggah ke Private Files Moodle",
+        title: "Pilih file untuk diunggah",
       });
       if (!picked || Array.isArray(picked)) return;
       setUploading(true);
       const uploaded = await uploadDraftFile(session, picked);
       await addPrivateFilesFromDraft(session, uploaded.itemid);
-      onToast(`File "${uploaded.filename}" berhasil disimpan ke Private Files.`);
+      onToast(`"${uploaded.filename}" tersimpan di File Pribadi.`);
       await loadAll();
     } catch (err) {
       onToast(`Gagal mengunggah file: ${err instanceof Error ? err.message : String(err)}`);
@@ -220,16 +216,14 @@ export function PersonalHubModal({
     }
   }
 
-  async function handleOpenPrivateFile(file: PrivateFileItem) {
-    setOpeningName(file.filename);
-    try {
-      const key = `private_${session.userid}_${file.filename}`;
-      await downloadAndOpenFile(session, file.url, key, file.timemodified);
-    } catch (err) {
-      onToast(`Gagal membuka file: ${err instanceof Error ? err.message : String(err)}`);
-    } finally {
-      setOpeningName(null);
-    }
+  function handleOpenPrivateFile(file: PrivateFileItem) {
+    openPreview({
+      filename: file.filename,
+      fileUrl: file.url,
+      cacheKey: `private_${session.userid}_${file.filename}`,
+      filesize: file.filesize,
+      timemodified: file.timemodified,
+    });
   }
 
   return (
@@ -241,7 +235,7 @@ export function PersonalHubModal({
         <div className="fb-navbar flex items-center justify-between gap-2 px-4 py-2.5 text-white">
           <div className="flex items-center gap-2">
             <FolderLock className="h-4 w-4 shrink-0" />
-            <h2 className="text-sm font-bold">Private Files & Badges</h2>
+            <h2 className="text-sm font-bold">File Pribadi &amp; Lencana</h2>
           </div>
           <button
             type="button"
@@ -263,7 +257,7 @@ export function PersonalHubModal({
               tab === "files" && "fb-silver-btn-active"
             )}
           >
-            Private Files ({files.length})
+            File Pribadi ({files.length})
           </button>
           <button
             type="button"
@@ -273,20 +267,20 @@ export function PersonalHubModal({
               tab === "badges" && "fb-silver-btn-active"
             )}
           >
-            Badges ({badges.length})
+            Lencana ({badges.length})
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto overscroll-y-contain p-4">
           {tab === "files" ? (
             <PrivateFilesTab
               info={filesInfo}
               files={files}
               loading={loading}
               uploading={uploading}
-              openingName={openingName}
+              openingName={null}
               onUpload={() => void handleUploadPrivateFile()}
-              onOpenFile={(f) => void handleOpenPrivateFile(f)}
+              onOpenFile={handleOpenPrivateFile}
             />
           ) : (
             <BadgesTab badges={badges} loading={loading} />

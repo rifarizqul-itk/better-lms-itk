@@ -41,11 +41,11 @@ function StrokeTraceOverlay({ uid }: { uid: string }) {
         strokeWidth="2.4"
         strokeLinecap="round"
         strokeLinejoin="round"
-        initial={{ pathLength: 0, opacity: 0.9 }}
+        initial={{ pathLength: 0, opacity: 0 }}
         animate={{ pathLength: 1, opacity: 1 }}
         transition={{
           pathLength: { duration: 0.72, ease: EASE_ORGANIC },
-          opacity: { duration: 0.15 },
+          opacity: { duration: 0.12 },
         }}
       />
 
@@ -57,9 +57,12 @@ function StrokeTraceOverlay({ uid }: { uid: string }) {
           strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 0.68, delay: 0.08, ease: EASE_ORGANIC }}
+          initial={{ pathLength: 0, opacity: 0 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={{
+            pathLength: { duration: 0.68, delay: 0.08, ease: EASE_ORGANIC },
+            opacity: { duration: 0.08, delay: 0.08 },
+          }}
         />
         <motion.path
           d={MASCOT_PATHS.cover}
@@ -67,9 +70,12 @@ function StrokeTraceOverlay({ uid }: { uid: string }) {
           strokeWidth="1.6"
           strokeLinecap="round"
           strokeLinejoin="round"
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 0.52, delay: 0.2, ease: EASE_ORGANIC }}
+          initial={{ pathLength: 0, opacity: 0 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={{
+            pathLength: { duration: 0.52, delay: 0.2, ease: EASE_ORGANIC },
+            opacity: { duration: 0.08, delay: 0.2 },
+          }}
         />
         <motion.path
           d={MASCOT_PATHS.bookmark}
@@ -77,9 +83,12 @@ function StrokeTraceOverlay({ uid }: { uid: string }) {
           strokeWidth="2.1"
           strokeLinecap="round"
           strokeLinejoin="round"
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 0.42, delay: 0.34, ease: EASE_ORGANIC }}
+          initial={{ pathLength: 0, opacity: 0 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={{
+            pathLength: { duration: 0.42, delay: 0.34, ease: EASE_ORGANIC },
+            opacity: { duration: 0.08, delay: 0.34 },
+          }}
         />
       </g>
     </motion.svg>

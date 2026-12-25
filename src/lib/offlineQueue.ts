@@ -43,9 +43,10 @@ export async function getOfflineQueueCount(userId: number): Promise<number> {
   return current.length;
 }
 
-export async function flushOfflineQueue(
-  session: Session
-): Promise<{ synced: number; remaining: number }> {
+type FlushResult = { synced: number; remaining: number };
+const inFlightFlushes = new Map<number, Promise<FlushResult>>();
+
+async function executeFlushOfflineQueue(session: Session): Promise<FlushResult> {
   const current = await loadOfflineQueue<OfflineCompletionAction>({
     userId: session.userid,
   });
@@ -68,4 +69,15 @@ export async function flushOfflineQueue(
 
   await saveOfflineQueue({ userId: session.userid, items: retryable });
   return { synced, remaining: retryable.length };
+}
+
+export function flushOfflineQueue(session: Session): Promise<FlushResult> {
+  const existing = inFlightFlushes.get(session.userid);
+  if (existing) return existing;
+
+  const pending = executeFlushOfflineQueue(session).finally(() => {
+    inFlightFlushes.delete(session.userid);
+  });
+  inFlightFlushes.set(session.userid, pending);
+  return pending;
 }

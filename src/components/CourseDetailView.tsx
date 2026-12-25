@@ -21,13 +21,13 @@ import {
 import { useSmartCache } from "@/hooks/useSmartCache";
 import {
   checkCachedFilesBatch,
-  downloadAndOpenFile,
   downloadFileOnly,
   getCourseAssignments,
   getCourseContents,
   toggleManualCompletion,
 } from "@/lib/moodle";
 import { logActivityView } from "@/lib/moodleModules";
+import { formatModuleLabel } from "@/lib/moodleLabels";
 import { enqueueCompletionAction } from "@/lib/offlineQueue";
 import type {
   Assignment,
@@ -45,6 +45,7 @@ import {
 import { SkeuoCheckMedal } from "@/components/SkeuoControls";
 import { cn, formatBytes, stripHtml } from "@/lib/utils";
 import { AssignmentModal } from "./AssignmentModal";
+import { useFilePreview } from "./FilePreviewModal";
 import { FolderModal } from "./FolderModal";
 import { ForumModal } from "./ForumModal";
 import { ItkActivityModal } from "./ItkActivityModal";
@@ -322,17 +323,17 @@ function ModuleActionButtons({
   mod,
   hasFile,
   isCached,
-  onModuleAction,
+  onDownloadOnly,
   onToggleCompletion,
 }: {
   mod: CourseModule;
   hasFile: boolean;
   isCached: boolean;
-  onModuleAction: (mod: CourseModule) => void;
+  onDownloadOnly: (mod: CourseModule) => void;
   onToggleCompletion: (mod: CourseModule) => void;
 }) {
   const webOnlyBadge = WEB_ONLY_MODNAMES.has(mod.modname);
-  const showDownload = mod.modname === "resource" && hasFile;
+  const showDownload = mod.modname === "resource" && hasFile && !isCached;
 
   return (
     <div className="flex shrink-0 items-center gap-2">
@@ -344,11 +345,12 @@ function ModuleActionButtons({
       {showDownload && (
         <button
           type="button"
-          onClick={() => onModuleAction(mod)}
-          title={isCached ? "Buka file offline" : "Unduh & Buka Offline"}
-          className="fb-silver-btn inline-flex items-center justify-center p-1.5"
+          onClick={() => onDownloadOnly(mod)}
+          title="Unduh untuk offline"
+          aria-label="Unduh untuk offline"
+          className="fb-silver-btn inline-flex shrink-0 items-center justify-center p-1.5"
         >
-          <Download className="h-3.5 w-3.5 text-[#3b5998]" />
+          <Download className="h-3.5 w-3.5 shrink-0 text-[#3b5998]" />
         </button>
       )}
       {webOnlyBadge && (
@@ -372,44 +374,9 @@ function formatModuleDetailMetric(mod: CourseModule): string | null {
   return file && file.filesize > 0 ? formatBytes(file.filesize) : null;
 }
 
-const MODULE_LABELS: Record<string, string> = {
-  assign: "Tugas",
-  resource: "File",
-  page: "Halaman",
-  book: "Buku",
-  folder: "Folder",
-  url: "Tautan",
-  forum: "Forum",
-  quiz: "Kuis",
-  attendance: "Absensi",
-  choice: "Polling",
-  journal: "Jurnal",
-  checklist: "Checklist",
-  customcert: "Sertifikat",
-  publication: "Publikasi",
-  zoom: "Zoom",
-  msteams: "Teams",
-  bigbluebuttonbn: "BBB",
-  googlemeet: "Meet",
-  lesson: "Pelajaran",
-  glossary: "Glosarium",
-  wiki: "Wiki",
-  workshop: "Workshop",
-  feedback: "Survei",
-  survey: "Survei",
-  chat: "Obrolan",
-  lti: "Eksternal",
-  scorm: "SCORM",
-  h5pactivity: "H5P",
-};
-
-function formatModuleTypeLabel(modname: string): string {
-  return MODULE_LABELS[modname] ?? modname;
-}
-
 function getModuleMetaLabel(spec: { mod: CourseModule; isDownloading: boolean }): string {
   const parts = [
-    formatModuleTypeLabel(spec.mod.modname),
+    formatModuleLabel(spec.mod.modname),
     formatModuleDetailMetric(spec.mod),
     spec.isDownloading ? "Mengunduh..." : null,
   ];
@@ -447,6 +414,7 @@ function CourseModuleRow({
   downloadingKey,
   cachedKeys,
   onModuleAction,
+  onDownloadOnly,
   onToggleCompletion,
   onOpenWeb,
 }: {
@@ -457,6 +425,7 @@ function CourseModuleRow({
   downloadingKey: string | null;
   cachedKeys: Set<string>;
   onModuleAction: (mod: CourseModule) => void;
+  onDownloadOnly: (mod: CourseModule) => void;
   onToggleCompletion: (mod: CourseModule) => void;
   onOpenWeb: (url: string) => void;
 }) {
@@ -519,7 +488,7 @@ function CourseModuleRow({
         mod={mod}
         hasFile={Boolean(file)}
         isCached={isCached}
-        onModuleAction={onModuleAction}
+        onDownloadOnly={onDownloadOnly}
         onToggleCompletion={onToggleCompletion}
       />
     </div>
@@ -538,6 +507,7 @@ function CourseSectionCard({
   onToggleSection,
   onBatchDownloadSection,
   onModuleAction,
+  onDownloadOnly,
   onToggleCompletion,
   onOpenWeb,
 }: {
@@ -552,6 +522,7 @@ function CourseSectionCard({
   onToggleSection: (id: number) => void;
   onBatchDownloadSection: (sec: CourseSection) => void;
   onModuleAction: (mod: CourseModule) => void;
+  onDownloadOnly: (mod: CourseModule) => void;
   onToggleCompletion: (mod: CourseModule) => void;
   onOpenWeb: (url: string) => void;
 }) {
@@ -612,6 +583,7 @@ function CourseSectionCard({
               downloadingKey={downloadingKey}
               cachedKeys={cachedKeys}
               onModuleAction={onModuleAction}
+              onDownloadOnly={onDownloadOnly}
               onToggleCompletion={onToggleCompletion}
               onOpenWeb={onOpenWeb}
             />
@@ -793,6 +765,7 @@ export function CourseDetailView({
     [session.userid, course.id]
   );
 
+  const { openPreview } = useFilePreview();
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [activeModal, setActiveModal] = useState<ActiveModalState>(null);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
@@ -891,25 +864,50 @@ export function CourseDetailView({
     }
   }
 
-  async function downloadResourceFile(mod: CourseModule) {
+  function openResourcePreview(mod: CourseModule): boolean {
     const file = mod.contents?.[0];
     if (!file) return false;
-    const key = buildResourceCacheKey({ courseId: course.id, cmid: mod.id, filename: file.filename });
-    setDownloadingKey(key);
-    try {
-      await downloadAndOpenFile(session, file.fileurl, key, file.timemodified);
-      setCachedKeys((prev) => new Set(prev).add(key));
-      if (mod.instance) {
+    const key = buildResourceCacheKey({
+      courseId: course.id,
+      cmid: mod.id,
+      filename: file.filename,
+    });
+    openPreview({
+      filename: file.filename,
+      fileUrl: file.fileurl,
+      cacheKey: key,
+      filesize: file.filesize,
+      timemodified: file.timemodified,
+      mimetype: file.mimetype,
+      onCached: (cachedKey) => setCachedKeys((prev) => new Set(prev).add(cachedKey)),
+      onAfterLoad: () => {
+        if (!mod.instance) return;
         void logActivityView(session, { kind: "resource", resourceId: mod.instance }).then(
           () => refreshIfAutoIncomplete(mod)
         );
-      }
+      },
+    });
+    return true;
+  }
+
+  async function downloadResourceOnly(mod: CourseModule) {
+    const file = mod.contents?.[0];
+    if (!file) return;
+    const key = buildResourceCacheKey({
+      courseId: course.id,
+      cmid: mod.id,
+      filename: file.filename,
+    });
+    setDownloadingKey(key);
+    try {
+      await downloadFileOnly(session, file.fileurl, key, file.timemodified);
+      setCachedKeys((prev) => new Set(prev).add(key));
+      onToast(`"${file.filename}" tersimpan offline.`);
     } catch (err) {
-      onToast(`Gagal buka file: ${err instanceof Error ? err.message : String(err)}`);
+      onToast(`Gagal mengunduh file: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setDownloadingKey(null);
     }
-    return true;
   }
 
   async function runBatchDownload(items: DownloadableItem[], scopeLabel: string) {
@@ -961,7 +959,7 @@ export function CourseDetailView({
       return;
     }
 
-    if (mod.modname === "resource" && (await downloadResourceFile(mod))) return;
+    if (mod.modname === "resource" && openResourcePreview(mod)) return;
 
     if (mod.modname === "url" && mod.instance) {
       void logActivityView(session, { kind: "url", urlId: mod.instance }).then(() =>
@@ -1021,6 +1019,7 @@ export function CourseDetailView({
                 )
               }
               onModuleAction={(mod) => void handleModuleAction(mod)}
+              onDownloadOnly={(mod) => void downloadResourceOnly(mod)}
               onToggleCompletion={(mod) => void handleToggleCompletion(mod)}
               onOpenWeb={onOpenWeb}
             />

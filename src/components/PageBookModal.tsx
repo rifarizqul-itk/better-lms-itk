@@ -147,7 +147,9 @@ function PageBookHeader({
           <h2 className="truncate text-sm font-bold text-white drop-shadow-[0_-1px_0_rgba(0,0,0,0.5)]">
             {title}
           </h2>
-          <p className="text-[0.6875rem] text-blue-100">{subtitle}</p>
+          {subtitle && (
+            <p className="text-[0.6875rem] text-blue-100">{subtitle}</p>
+          )}
         </div>
       </div>
       <button type="button" onClick={onClose} className="fb-nav-btn inline-flex shrink-0 items-center justify-center p-1" title="Tutup" aria-label="Tutup">
@@ -302,7 +304,7 @@ function buildModalSubtitle(
   activeIdx: number,
   chapters: BookChapterItem[]
 ): string {
-  if (!isBook) return "Halaman Materi";
+  if (!isBook) return "";
   const current = chapters[activeIdx];
   return current
     ? `Bab ${activeIdx + 1} dari ${chapters.length}: ${current.title}`
@@ -543,7 +545,7 @@ export function PageBookModal({
           onClose={onClose}
         />
 
-        <div className="flex-1 space-y-3 overflow-y-auto bg-[#f7f9fc] px-5 py-4">
+        <div className="flex-1 space-y-3 overflow-y-auto overscroll-y-contain bg-[#f7f9fc] px-5 py-4">
           {isBook && (
             <BookTocBar
               chapters={chapters}

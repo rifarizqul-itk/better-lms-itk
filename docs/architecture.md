@@ -49,6 +49,7 @@ better-lms-itk/
 │   ├── moodle-itk-api-research.md   # Hasil introspeksi 407 wsfunctions kuliah.itk.ac.id
 │   ├── moodle-api-audit-log.md      # Log audit live API, bug server ITK, & perbaikan skema
 │   ├── functional-gap-analysis.md   # Analisis gap fungsional & status implementasi Fase 1-3
+│   ├── beta-feedback-v0.7.0-plan.md # Audit 11 feedback beta Android & implementasi Gelombang 1-3
 │   ├── skeuomorphism-design-notes.md # Prinsip craft skeuomorfisme autentik & keputusan desain UI
 │   └── architecture.md              # Dokumen ini
 ├── sim/                             # Isolated Browser UI Simulator Studio (dev-only, port 1425, nol koneksi Moodle)
@@ -60,56 +61,66 @@ better-lms-itk/
 ├── vite.simulator.config.ts         # Konfigurasi Vite khusus simulator (`npm run sim`, 127.0.0.1:1425)
 ├── src/
 │   ├── main.tsx                     # Entry point dibungkus <MotionConfig reducedMotion="user">
-│   ├── App.tsx                      # App Shell 2-Area (Sidebar Desktop + Classic Silver Bottom Bar Mobile + Root Zoom)
+│   ├── vite-env.d.ts                # Deklarasi tipe asset Vite (?url untuk pdf.worker.min.mjs)
+│   ├── App.tsx                      # App Shell 2-Area (Sidebar Desktop + Classic Silver Bottom Bar Mobile + Root Zoom + Toast)
 │   ├── index.css                    # Classic 2010-2011 Light Design System, tactile motion tokens, safe-area & .moodle-html
 │   ├── hooks/
 │   │   └── useSmartCache.ts         # Stale-While-Revalidate hook
 │   ├── lib/
-│   │   ├── types.ts                 # Model data Moodle, AppSettings (termasuk uiScale), & kontrak API Fase 1-3
-│   │   ├── moodle.ts                # Wrapper IPC Rust, pagination, invalidtoken listener, & RPC inti
+│   │   ├── types.ts                 # Model data Moodle (termasuk UserProfile), AppSettings (uiScale), & kontrak API
+│   │   ├── moodle.ts                # Wrapper IPC Rust, pagination, invalidtoken listener, deep-link SSO, & RPC inti
 │   │   ├── moodleModules.ts         # Activity view logging, Page, Book, Forum, & Submission Comments
 │   │   ├── moodleAcademic.ts        # Quiz, Participants/Groups, & Course Catalog / Self-Enrol
 │   │   ├── moodleSocial.ts          # Direct Messaging (core_message) & Full Calendar API
-│   │   ├── moodleEcosystem.ts       # Zoom (get_state), BigBlueButton, Choice, Journal, Private Files, Badges
+│   │   ├── moodleEcosystem.ts       # Zoom (get_state), BigBlueButton, Choice, Journal, Private Files, Badges, & User Profile
+│   │   ├── filePreview.ts           # Deteksi tipe preview, pembacaan byte lokal, ekspor Downloads, & open eksternal
+│   │   ├── backNavigation.ts        # Stack LIFO tombol/gestur Back Android (history.pushState / popstate)
 │   │   ├── offlineQueue.ts          # Antrean offline untuk manual activity completion
 │   │   ├── storage.ts               # Persistensi sesi, multi-akun, settings, uiScale clamp/migrasi, quick links, & cache API
 │   │   ├── notifications.ts         # Scheduler notifikasi OS lokal (deduplicated)
-│   │   └── utils.ts                 # Format tanggal Indonesia, ukuran file, stripHtml (teks polos)
+│   │   └── utils.ts                 # Format tanggal Indonesia, ukuran file, stripHtml, & copyTextToClipboard (dengan fallback)
 │   └── components/
 │       ├── BootSplash.tsx           # Animasi boot-up ala Threads (SVG pathLength trace + materialisasi 3D skeuomorfik)
 │       ├── BrandMascot.tsx          # Maskot brand orisinal Pocket Book Buddy (SVG vektor via useId & MASCOT_PATHS)
 │       ├── ClassicIcons.tsx         # Ikon SVG ilustrasi kustom 2010-2011 (gradasi unik via React useId)
-│       ├── MotionPrimitives.tsx     # Sistem gerak terpadu (ViewTransition, ModalShell, SmoothCollapse, Aqua ProgressBar, dll.)
-│       ├── PullToRefresh.tsx        # Classic 2010-2011 recessed Pull-to-Refresh mobile (ikon koin bevel + timestamp singkat)
+│       ├── MotionPrimitives.tsx     # Sistem gerak terpadu (ViewTransition, ModalShell + Back handler, SmoothCollapse, dll.)
+│       ├── PullToRefresh.tsx        # Classic 2010-2011 recessed Pull-to-Refresh mobile (anti-konflik nested scroll)
 │       ├── SkeuoControls.tsx        # Primitif kontrol taktil (SkeuoToggle, SkeuoSegmentedControl, SkeuoCheckMedal)
 │       ├── MoodleHtml.tsx           # Renderer & sanitizer HTML Moodle + gambar internal bertoken
-│       ├── LoginView.tsx            # Login NIM/Password, Google SSO ITK, & Token/JSON + Re-auth
+│       ├── FilePreviewModal.tsx     # Context & modal In-App Preview (PDF lazy, gambar, teks) + Simpan Downloads / Buka Eksternal
+│       ├── PdfPreviewPane.tsx       # Lazy-loaded PDF.js canvas viewer (navigasi halaman + zoom HiDPI, 100% offline)
+│       ├── ProfileModal.tsx         # UserAvatar & modal Profil Mahasiswa (read-only detail, Ganti Foto, Edit di Web)
+│       ├── LoginView.tsx            # Login NIM/Password (show/hide), Google SSO ITK (auto deep-link), & Token/JSON + Re-auth
 │       ├── DashboardView.tsx        # Dashboard Modular (widget dinamis + urutan kustom)
 │       ├── CoursesView.tsx          # Daftar matkul lintas semester & akses Katalog Self-Enrol
 │       ├── CourseCatalogModal.tsx   # Pencarian katalog matkul & pendaftaran mandiri (enrolment key)
-│       ├── CourseDetailView.tsx     # Materi collapsible, label modul ID, batch offline download, & modal host
-│       ├── AssignmentModal.tsx      # Detail tugas, feedback file, team meta, & Submit Native
+│       ├── CourseDetailView.tsx     # Materi collapsible, label modul ID, preview vs unduh offline, batch download, & modal host
+│       ├── AssignmentModal.tsx      # Detail tugas, feedback file, team meta, & Submit Native (termasuk Android content://)
 │       ├── AssignmentCommentsSection.tsx # Komentar submission tugas native
-│       ├── FolderModal.tsx          # Daftar multi-file folder & unduh semua offline
+│       ├── FolderModal.tsx          # Daftar multi-file folder, in-app preview, & unduh semua offline
 │       ├── PageBookModal.tsx        # Pembaca native mod_page & mod_book (TOC + navigasi bab)
 │       ├── ForumModal.tsx           # Pembaca, pembuat topik, & pembalas mod_forum
 │       ├── QuizModal.tsx            # Ringkasan jadwal, riwayat attempt, & review mod_quiz
 │       ├── ParticipantsModal.tsx    # Daftar dosen, mahasiswa, grup matkul, & pesan cepat
 │       ├── ItkActivityModal.tsx     # Zoom, BigBlueButton, MS Teams, Choice, Journal, Checklist, Cert
 │       ├── CalendarView.tsx         # Kalender bulanan penuh & manajemen event pribadi
-│       ├── MessagesView.tsx         # Direct Messaging (inbox, thread, pencarian kontak)
+│       ├── MessagesView.tsx         # Direct Messaging (inbox, thread, pencarian kontak, data-ptr-ignore)
 │       ├── GradesView.tsx           # Rekap, bobot, rentang, HTML feedback, & filter semester
 │       ├── NotificationsView.tsx    # Notifikasi (mark-all-read, pagination, & HTML penuh)
 │       ├── PersonalHubModal.tsx     # Private Files (kuota 100 MB) & Badges
 │       ├── QuickLinksPanel.tsx      # Komponen bersama Quick Links (Sidebar & Dashboard)
-│       └── SettingsView.tsx         # Pengaturan komprehensif + manajemen multi-akun
+│       └── SettingsView.tsx         # Pengaturan komprehensif, multi-akun, & penyembunyian kontrol desktop di mobile
 └── src-tauri/
     ├── tauri.conf.json              # Konfigurasi Tauri v2 (devUrl 127.0.0.1:1420)
     ├── capabilities/default.json    # ACL Tauri v2 (opener scope $APPLOCALDATA/offline_files/**)
     ├── icons/                       # Ikon Desktop (.ico/.png), Play Store 512px, brand SVG, & overlay Android Adaptive/Dev
+    ├── plugins/
+    │   └── local-file-opener/       # Plugin Android lokal: FileProvider ACTION_VIEW, MediaStore.Downloads, SAF staging, & SsoCallbackActivity (betterlms://)
     └── src/
-        ├── lib.rs                   # Registrasi plugin & Tauri commands
-        └── moodle.rs                # Shared pooled HTTP client, upload/download, fetch_text, timemodified batch check, In-App Browser
+        ├── lib.rs                   # Registrasi plugin (termasuk local-file-opener) & Tauri commands
+        ├── local_files.rs           # open_local_path, read_local_file_bytes (sandboxed 50 MB), export_offline_file, SAF resolve, & take_pending_deep_link
+        ├── moodle.rs                # Shared pooled HTTP client, upload/download, fetch_text, timemodified batch check, In-App Browser
+        └── tray.rs                  # Desktop System Tray & runtime platform/notification action bridge
 ```
 
 ---
@@ -120,21 +131,27 @@ better-lms-itk/
 1. Saat komponen mount, `useSmartCache` membaca key `cache:<nama>` dari `tauri-plugin-store` (`better-lms-itk.json`) dalam `< 50 ms` dan langsung merender UI.
 2. Di background, `fetcher()` memanggil Moodle API. Jika berhasil, state & cache lokal diperbarui otomatis. Jika offline, data cache tetap tampil tanpa crash.
 
-### Penyimpanan, Validasi Revisi & Antrean Offline
+### Penyimpanan, Validasi Revisi, In-App Preview & File Native Android
 - File materi (`resource` dan `folder`) diunduh ke `$APPLOCALDATA/offline_files/` dengan nama tersanitasi `c<courseId>_m<cmid>_<filename>` (serta prefix subpath untuk folder).
 - `moodle_check_cached_file` dan `moodle_check_cached_files_batch` di `src-tauri/src/moodle.rs` membandingkan `mtime` file lokal terhadap `timemodified` dari Moodle sehingga file yang direvisi dosen otomatis diunduh ulang.
+- **In-App File Preview (`FilePreviewModal.tsx` & `PdfPreviewPane.tsx`):** Ketuk materi/lampiran membuka preview langsung di dalam aplikasi (PDF via `pdfjs-dist` worker lokal yang di-*lazy-load*, gambar via Blob URL, dan teks/kode) setelah file tersimpan offline — membaca byte secara aman via `read_local_file_bytes` di `src-tauri/src/local_files.rs` (dibatasi ke direktori offline terkanonisasi, maks 50 MB). Aksi **Unduh offline** dan **Buka preview** dipisahkan di `CourseDetailView`.
+- **Android Native File Handling (`src-tauri/plugins/local-file-opener/`):**
+  - Membuka file ke aplikasi eksternal di Android memakai `FileProvider` (`${applicationId}.betterlms.fileprovider`, otomatis staging dari `app_local_data_dir` ke `cacheDir/shared_preview` agar bebas `FileUriExposedException` dan menghindari bug `OpenArgs` di `tauri-plugin-opener` 2.7.3).
+  - Tombol **Simpan** mengekspor file ke folder publik `Downloads/BetterLMS/` via `MediaStore.Downloads` (Android 10+, tanpa izin Storage).
+  - Unggah file tugas, Private Files, dan foto profil di Android men-stage Android SAF `content://` URI dari `tauri-plugin-dialog` melalui `stageContentUri` (`contentResolver.openInputStream` + `OpenableColumns.DISPLAY_NAME`) ke `cacheDir/staged_uploads/<uuid>/<filename>` lalu membersihkannya pasca-upload.
 - `CourseDetailView` dan `FolderModal` mendukung **Batch Download** per mata kuliah maupun per topik/folder dengan badge status `Offline`.
 - Centang manual *completion* yang gagal saat offline disimpan ke `src/lib/offlineQueue.ts` dan disinkronkan otomatis ketika koneksi pulih.
-- Izin buka file diatur eksplisit di `src-tauri/capabilities/default.json` via `opener:allow-open-path` (`$APPLOCALDATA/offline_files/**`).
+- Izin buka file desktop diatur eksplisit di `src-tauri/capabilities/default.json` via `opener:allow-open-path` (`$APPLOCALDATA/offline_files/**`).
 
-### Autentikasi, Multi-Akun & Deteksi `invalidtoken`
-- `LoginView.tsx` mendukung login NIM/Password, alur Google SSO ITK (`/admin/tool/mobile/launch.php` + parser callback `betterlms://token=<base64>`), serta input Token/JSON manual.
+### Autentikasi, Multi-Akun, Profil & Deteksi `invalidtoken`
+- `LoginView.tsx` mengunci koneksi langsung ke `https://kuliah.itk.ac.id` dan mendukung login NIM/Password (dengan toggle show/hide password), alur Google SSO ITK (`/admin/tool/mobile/launch.php` + deep-link otomatis `betterlms://` di Android melalui `SsoCallbackActivity` dan `take_pending_deep_link`, plus fallback tempel manual), serta input Token/JSON manual.
+- `ProfileModal.tsx` dan `UserAvatar` menampilkan foto profil (`resolveMoodleAvatarUrl`), detail akun read-only (`core_user_get_users_by_field`), ganti foto profil (`core_user_update_picture`), dan tautan **Edit Profil di Web** (`/user/edit.php` via Auto-Login). Di Desktop diakses dari header Sidebar; di Mobile melalui tombol `Profil` (`md:hidden`) di `SettingsView`.
 - `src/lib/moodle.ts` memantau respons error `invalidtoken` / `accessexception` secara global dan memicu banner re-auth non-destruktif di `App.tsx` tanpa menghapus cache lokal.
 - `src/lib/storage.ts` mengelola daftar akun tersimpan (`saved_accounts`) agar pengguna dapat beralih akun dengan cepat dari `SettingsView.tsx`.
 
 ### In-App Browser vs External Browser
 - Dikontrol lewat `settings.webOpenMode` (`"in-app"` | `"external"`).
-- Mode `"in-app"` memanggil command Rust `open_in_app_browser` yang membuat/memfokuskan `WebviewWindow` sekunder berlabel `"in-app-browser"`.
+- Mode `"in-app"` memanggil command Rust `open_in_app_browser`: di Desktop membuat/memfokuskan `WebviewWindow` sekunder berlabel `"in-app-browser"`; di Android membuka **Chrome Custom Tabs** (`app.opener().open_url(url, Some("inAppBrowser"))`).
 - Jika `settings.useAutologin` aktif dan `privatetoken` tersedia, URL dibungkus terlebih dahulu melalui `tool_mobile_get_autologin_key`.
 
 ### Direct Messaging & *Workaround* Server Moodle (`moodleSocial.ts` & `moodle.ts`)
@@ -163,11 +180,13 @@ better-lms-itk/
 - Menggunakan alias Vite untuk menggantikan seluruh `@tauri-apps/*` dengan mock lokal di `sim/tauri-mock/` dan state Moodle fiktif di `sim/mockData/` (`0` request ke `kuliah.itk.ac.id`, `0` perubahan pada kode produksi `src/`).
 - Mendukung mode **Win + And**, **Android Trio** (Galaxy A15 + Redmi Note 13 + Pixel 9), **17 preset model Android** (budget 320-360dp, mid-range 384-412dp, flagship, foldable, tablet), switch **Gesture vs 3-Button Bar (48dp)**, simulasi **Keyboard Virtual (`KB`)**, skala **Font OS**, skenario data (`rich`, `login`, `empty`, `stress`), serta update environment *zero-reload* via `postMessage`.
 
-### Mobile/Desktop Multi-Platform, Safe-Area Insets & Code-Splitting
+### Mobile/Desktop Multi-Platform, Safe-Area Insets, Back Stack & Code-Splitting
 - `index.html` memakai `viewport-fit=cover, interactive-widget=resizes-content` agar Tauri v2 Android/iOS *edge-to-edge* dan keyboard virtual menyesuaikan ruang konten dengan rapi; root shell & login menggunakan `100dvh` (`h-dvh`) dengan `overscroll-behavior: none` di root dan scroll terisolasi (`overscroll-behavior-y: contain`) di kontainer dalam.
-- `src/index.css` menyediakan `.safe-top`, `.safe-bottom`, `.safe-bottom-main`, dan `.safe-toast-bottom` berbasis `env(safe-area-inset-*)`, `touch-action: manipulation`, `-webkit-tap-highlight-color: transparent`, scroll horizontal pada `.moodle-html table`, serta target sentuh adaptif melalui `@media (pointer: coarse)` tanpa mengubah kepadatan desktop.
-- Seluruh 9 modal diseragamkan ke pola **bottom-sheet di mobile** (`items-end rounded-t-lg max-h-[90dvh]`) dengan `.safe-top` pada backdrop dan `.safe-bottom` pada panel, serta beralih ke dialog tengah pada `sm:items-center`.
-- `vite.config.ts` memecah vendor bundle melalui `manualChunks` (`vendor-react`, `vendor-icons`, `vendor-tauri`, `vendor-sanitize`) untuk menjaga ukuran chunk produksi tetap di bawah 500 kB.
+- `src/index.css` menyediakan `.safe-top`, `.safe-bottom`, `.safe-bottom-main`, dan `.safe-toast-bottom` berbasis `env(safe-area-inset-*)`, background `#root:empty` bernuansa gradien splash untuk mencegah *flash* awal boot, `touch-action: manipulation`, `-webkit-tap-highlight-color: transparent`, scroll horizontal pada `.moodle-html table`, serta target sentuh adaptif melalui `@media (pointer: coarse)` tanpa mengubah kepadatan desktop.
+- Seluruh 11 modal diseragamkan ke pola **bottom-sheet di mobile** (`items-end rounded-t-lg max-h-[90dvh]`) dengan `.safe-top` pada backdrop, `.safe-bottom` pada panel, `overscroll-y-contain` pada kontainer scroll, dan beralih ke dialog tengah pada `sm:items-center`.
+- **Android Back Button Stack (`src/lib/backNavigation.ts`):** `ModalShell`, `MessagesView`, dan navigasi utama `App.tsx` mendaftarkan handler LIFO lewat `history.pushState` / `popstate` sehingga gestur *swipe-back* Android menutup modal atau kembali ke tampilan sebelumnya alih-alih langsung keluar dari aplikasi.
+- **Pull-to-Refresh & Toast Mobile:** `PullToRefresh.tsx` memeriksa ancestor scrollable (`scrollTop > 0`) dan zona `[data-ptr-ignore="true"]` (ruang chat, viewer preview) agar tidak bentrok dengan scroll vertikal. `ToastBanner` di `App.tsx` responsif (`left-4 right-4 break-words sm:left-auto sm:max-w-md`), membedakan warna & durasi toast error (`5.5 dtk`) vs info (`3.5 dtk`), dan memiliki tombol tutup `X`.
+- `vite.config.ts` memecah vendor bundle melalui `manualChunks` (`vendor-react`, `vendor-icons`, `vendor-tauri`, `vendor-sanitize`), sementara `PdfPreviewPane` (`pdfjs-dist`) di-*lazy-load* agar bundle utama (`index`) tetap ramping (< 450 kB).
 
 ### CI/CD, Identitas Brand & Penandatanganan APK Android
 - Paket ikon brand orisinal **Pocket Book Buddy** disimpan di `src-tauri/icons/` (`play_store_icon.png` 512×512 *full-bleed*, `icon.ico` multi-resolusi Windows, sumber vektor SVG di `src-tauri/icons/brand/`, serta overlay resource Android Adaptive + Android 13+ Monochrome di `src-tauri/icons/android/release/` dan varian badge `DEV` di `src-tauri/icons/android/dev/`).

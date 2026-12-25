@@ -1,5 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { readCache, writeCache } from "@/lib/storage";
+import { readCache, writeCache, type CacheEnvelope } from "@/lib/storage";
+
+const inFlightCacheFetches = new Map<string, Promise<CacheEnvelope<unknown>>>();
+
+function fetchAndCacheOnce<T>(spec: {
+  cacheKey: string;
+  fetcher: () => Promise<T>;
+}): Promise<CacheEnvelope<T>> {
+  const existing = inFlightCacheFetches.get(spec.cacheKey);
+  if (existing) return existing as Promise<CacheEnvelope<T>>;
+
+  const pending = spec
+    .fetcher()
+    .then((fresh) => writeCache(spec.cacheKey, fresh))
+    .finally(() => {
+      inFlightCacheFetches.delete(spec.cacheKey);
+    });
+  inFlightCacheFetches.set(spec.cacheKey, pending);
+  return pending;
+}
 
 export interface SmartCacheResult<T> {
   data: T | null;
@@ -42,11 +61,9 @@ async function runFreshSync<T>(spec: {
   cb.setSyncing(true);
   cb.setError(null);
   try {
-    const fresh = await fetcher();
+    const env = await fetchAndCacheOnce({ cacheKey, fetcher });
     if (cb.isStale()) return;
-    const env = await writeCache(cacheKey, fresh);
-    if (cb.isStale()) return;
-    cb.setData(fresh);
+    cb.setData(env.data);
     cb.setUpdatedAt(env.updatedAt);
   } catch (err) {
     if (!cb.isStale()) cb.setError(err instanceof Error ? err.message : String(err));

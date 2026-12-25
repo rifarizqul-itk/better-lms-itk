@@ -24,11 +24,14 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      "@tauri-apps/api/app": path.resolve(__dirname, "./sim/tauri-mock/app.ts"),
       "@tauri-apps/api/core": path.resolve(__dirname, "./sim/tauri-mock/core.ts"),
       "@tauri-apps/api/event": path.resolve(__dirname, "./sim/tauri-mock/event.ts"),
       "@tauri-apps/plugin-opener": path.resolve(__dirname, "./sim/tauri-mock/opener.ts"),
       "@tauri-apps/plugin-dialog": path.resolve(__dirname, "./sim/tauri-mock/dialog.ts"),
       "@tauri-apps/plugin-store": path.resolve(__dirname, "./sim/tauri-mock/store.ts"),
+      "@tauri-apps/plugin-updater": path.resolve(__dirname, "./sim/tauri-mock/updater.ts"),
+      "@tauri-apps/plugin-process": path.resolve(__dirname, "./sim/tauri-mock/process.ts"),
       "@tauri-apps/plugin-notification": path.resolve(
         __dirname,
         "./sim/tauri-mock/notification.ts"

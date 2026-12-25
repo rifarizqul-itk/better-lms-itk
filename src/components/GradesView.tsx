@@ -27,7 +27,8 @@ function formatRangeLabel(item: GradeItem): string | null {
     return `Rentang: ${item.grademin}-${item.grademax}`;
   }
   if (item.rangeformatted && item.rangeformatted !== "-") {
-    return `Rentang: ${stripHtml(item.rangeformatted)}`;
+    const cleanRange = stripHtml(item.rangeformatted).replace(/[\u2013\u2014]/g, "-");
+    return `Rentang: ${cleanRange}`;
   }
   return null;
 }
@@ -44,9 +45,16 @@ function buildGradeMetaLabels(item: GradeItem): string[] {
   );
 }
 
+const GRADE_ITEM_TYPE_LABELS: Record<string, string> = {
+  course: "Total Mata Kuliah",
+  category: "Total Kategori",
+  mod: "Aktivitas",
+  manual: "Nilai Manual",
+};
+
 function resolveGradeItemTitle(item: GradeItem): string {
   if (item.itemname) return item.itemname;
-  return item.itemtype === "course" ? "Total Mata Kuliah" : item.itemtype;
+  return GRADE_ITEM_TYPE_LABELS[item.itemtype] ?? "Item Nilai";
 }
 
 function GradeItemRow({
@@ -216,11 +224,13 @@ function getGradePillClass(grade?: string): string {
 function GradeAccordionTrigger({
   row,
   course,
+  showCategory,
   isOpen,
   onToggle,
 }: {
   row: GradeOverviewItem;
   course?: Course;
+  showCategory: boolean;
   isOpen: boolean;
   onToggle: () => void;
 }) {
@@ -236,9 +246,9 @@ function GradeAccordionTrigger({
         </div>
         <div className="min-w-0">
           <p className="fb-link truncate text-sm font-bold">
-            {course?.fullname ?? `Course #${row.courseid}`}
+            {course?.fullname ?? `Mata Kuliah #${row.courseid}`}
           </p>
-          {course?.coursecategory && (
+          {showCategory && course?.coursecategory && (
             <p className="text-[0.6875rem] text-[#475569]">{course.coursecategory}</p>
           )}
         </div>
@@ -268,6 +278,7 @@ function GradeCourseAccordion({
   session,
   row,
   course,
+  showCategory,
   isOpen,
   detail,
   onToggle,
@@ -276,6 +287,7 @@ function GradeCourseAccordion({
   session: Session;
   row: GradeOverviewItem;
   course?: Course;
+  showCategory: boolean;
   isOpen: boolean;
   detail: GradeDetailState;
   onToggle: () => void;
@@ -283,7 +295,13 @@ function GradeCourseAccordion({
 }) {
   return (
     <div>
-      <GradeAccordionTrigger row={row} course={course} isOpen={isOpen} onToggle={onToggle} />
+      <GradeAccordionTrigger
+        row={row}
+        course={course}
+        showCategory={showCategory}
+        isOpen={isOpen}
+        onToggle={onToggle}
+      />
       <SmoothCollapse isOpen={isOpen}>
         <div className="bg-[#f5f7fa] px-4 py-3">
           <GradeDetailContent
@@ -412,6 +430,7 @@ export function GradesView({ session, onOpenWeb }: GradesViewProps) {
               session={session}
               row={row}
               course={courseById.get(row.courseid)}
+              showCategory={selectedSemester === "all"}
               isOpen={expandedId === row.courseid}
               detail={{
                 loading: loadingCourse === row.courseid,

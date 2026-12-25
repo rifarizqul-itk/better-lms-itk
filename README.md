@@ -10,17 +10,17 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/download/v0.7.0-beta/Better.LMS.ITK_0.7.0_x64-setup.exe">
-    <img src="https://img.shields.io/badge/Download_Windows_(.exe)-v0.7.0--beta-3b5998?style=for-the-badge&logo=windows&logoColor=white" alt="Download untuk Windows (.exe)" />
+  <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/download/v0.8.0-beta/Better.LMS.ITK_0.8.0_x64-setup.exe">
+    <img src="https://img.shields.io/badge/Download_Windows_(.exe)-v0.8.0--beta-3b5998?style=for-the-badge&logo=windows&logoColor=white" alt="Download untuk Windows (.exe)" />
   </a>
-  <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/download/v0.7.0-beta/Better-LMS-ITK-v0.7.0-beta-android-arm64.apk">
-    <img src="https://img.shields.io/badge/Download_Android_(.apk)-v0.7.0--beta-2e7d32?style=for-the-badge&logo=android&logoColor=white" alt="Download untuk Android (.apk)" />
+  <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/download/v0.8.0-beta/Better-LMS-ITK-v0.8.0-beta-android-arm64.apk">
+    <img src="https://img.shields.io/badge/Download_Android_(.apk)-v0.8.0--beta-2e7d32?style=for-the-badge&logo=android&logoColor=white" alt="Download untuk Android (.apk)" />
   </a>
 </p>
 
 <p align="center">
   <sub>
-    Opsi lain: <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/download/v0.7.0-beta/Better.LMS.ITK_0.7.0_x64_en-US.msi">Windows Installer (.msi)</a> · <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/tag/v0.7.0-beta">Catatan Rilis v0.7.0-beta</a> · <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases">Semua Rilis</a>
+    Opsi lain: <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/download/v0.8.0-beta/Better.LMS.ITK_0.8.0_x64_en-US.msi">Windows Installer (.msi)</a> · <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases/tag/v0.8.0-beta">Catatan Rilis v0.8.0-beta</a> · <a href="https://github.com/rifarizqul-itk/better-lms-itk/releases">Semua Rilis</a>
   </sub>
 </p>
 
@@ -42,7 +42,7 @@ Kamu **tidak perlu paham coding** untuk memakai aplikasi ini. Cukup pilih perang
 
 ### Windows (Laptop / PC)
 1. Klik tombol biru **Download Windows (.exe)** di bagian atas halaman ini.
-2. Buka file **`Better.LMS.ITK_0.7.0_x64-setup.exe`** yang selesai diunduh.
+2. Buka file **`Better.LMS.ITK_0.8.0_x64-setup.exe`** yang selesai diunduh.
 3. **Jika muncul layar biru *"Windows protected your PC"*:**
    - Klik tulisan kecil **"More info"** (Informasi selengkapnya).
    - Klik tombol **"Run anyway"** (Tetap jalankan).
@@ -52,7 +52,7 @@ Kamu **tidak perlu paham coding** untuk memakai aplikasi ini. Cukup pilih perang
 ### Android (HP)
 1. Klik tombol hijau **Download Android (.apk)** di bagian atas lewat browser HP (Chrome/lainnya).
 2. Jika browser menampilkan peringatan *"File mungkin berbahaya"*, pilih **Tetap download**.
-3. Ketuk file **`Better-LMS-ITK-v0.7.0-beta-android-arm64.apk`** untuk mulai memasang.
+3. Ketuk file **`Better-LMS-ITK-v0.8.0-beta-android-arm64.apk`** untuk mulai memasang.
 4. **Jika HP meminta izin pemasangan:**
    - Ketuk **Pengaturan (Settings)** pada pop-up yang muncul.
    - Aktifkan **"Izinkan dari sumber ini"** (*Allow from this source*) untuk browser atau File Manager yang kamu gunakan, lalu tekan kembali dan pilih **Instal**.
@@ -67,7 +67,7 @@ Kamu **tidak perlu paham coding** untuk memakai aplikasi ini. Cukup pilih perang
 1. **Pakai NIM & Password (Paling Mudah):**
    - Buka aplikasi, masukkan **NIM** dan **Password** E-Learning ITK kamu, lalu klik **Log In**.
 2. **Pakai Google SSO ITK:**
-   - Pilih tab **Google SSO**, klik **Buka Login Google SSO ITK**, selesaikan login di browser, lalu salin tautan/token hasil login dan tempel ke kolom di aplikasi.
+   - Pilih tab **Google SSO**, klik **Buka Login Google SSO ITK**, dan selesaikan login di browser. Di Android kamu akan diarahkan kembali otomatis ke aplikasi (atau salin tautan callback/token ke kolom yang tersedia jika tidak otomatis).
 
 Punya lebih dari satu akun? Kamu bisa menambah dan berpindah akun kapan saja lewat menu **Pengaturan**.
 
@@ -78,11 +78,11 @@ Punya lebih dari satu akun? Kamu bisa menambah dan berpindah akun kapan saja lew
 | Menu | Yang Bisa Kamu Lakukan |
 |---|---|
 | **Dashboard** | Lihat tugas yang paling mepet (*Deadline Urgent*), daftar tenggat mendatang, progres semester, matkul favorit, dan tautan cepat. Susunan widget bisa diubah dengan menggeser pegangan `≡` di Pengaturan. |
-| **Mata Kuliah & Materi** | Cari matkul lintas semester (`Aktif`, `Favorit`, `Lampau`, `Semua`), daftar matkul baru lewat **Katalog**, baca halaman & buku materi, buka folder multi-file, lihat daftar dosen/teman sekelas, dan **Unduh Semua** materi untuk dibaca offline. |
+| **Mata Kuliah & Materi** | Cari matkul lintas semester (`Aktif`, `Favorit`, `Lampau`, `Semua`), daftar matkul baru lewat **Katalog**, baca halaman & buku materi, buka folder multi-file, **preview PDF, gambar, dan teks langsung di dalam aplikasi** (atau simpan ke folder Downloads), lihat daftar dosen/teman sekelas, dan **Unduh Semua** materi untuk dibaca offline. |
 | **Tugas & Kuis** | Baca soal & unduh lampiran, unggah file jawaban (*Simpan Draft* atau *Kumpulkan Final*), baca komentar & file koreksi dosen, serta cek jadwal, skor terbaik, dan review hasil kuis (pengerjaan kuis tetap dibuka aman di browser). |
 | **Kalender, Forum & Pesan** | Lihat agenda bulanan + tambah pengingat pribadi, baca/balas pengumuman dan forum diskusi kelas, serta kirim pesan langsung ke dosen atau teman sekelas. |
 | **Nilai & Notifikasi** | Cek rekap nilai akhir, rincian bobot, rentang nilai, dan feedback dosen per semester; baca seluruh notifikasi Moodle; serta terima pop-up pengingat deadline (`48 jam` s.d. `1 jam` sebelum tenggat) dan notifikasi baru. |
-| **Pengaturan & Hub Pribadi** | Kelola **Private Files** (kuota 100 MB) & **Badges**, atur ukuran tampilan (*Zoom*), pilih buka tautan di *In-App Browser* atau browser bawaan, atur *System Tray* (Windows), serta kelola folder & file materi offline. |
+| **Pengaturan & Hub Pribadi** | Lihat **Profil Mahasiswa** & ganti foto profil, kelola **Private Files** (kuota 100 MB) & **Badges**, atur ukuran tampilan (*Zoom*), pilih buka tautan di *In-App Browser* (Chrome Custom Tabs di Android) atau browser bawaan, atur *System Tray* (Windows), serta kelola file materi offline. |
 
 ---
 
@@ -127,8 +127,8 @@ Silakan buat laporan di halaman **[GitHub Issues](https://github.com/rifarizqul-
 
 ### Tech Stack
 - **Desktop & Mobile Shell:** [Tauri v2](https://v2.tauri.app/) (Rust + `reqwest` with `rustls-tls`)
-- **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, Motion (`motion/react`), Lucide Icons + Custom Classic 2010-2011 SVG Icons
-- **Plugins:** `tauri-plugin-store`, `tauri-plugin-opener`, `tauri-plugin-dialog`, `tauri-plugin-notification`, `tauri-plugin-single-instance` (Desktop)
+- **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, Motion (`motion/react`), PDF.js (`pdfjs-dist`), Lucide Icons + Custom Classic 2010-2011 SVG Icons
+- **Plugins:** `tauri-plugin-store`, `tauri-plugin-opener`, `tauri-plugin-dialog`, `tauri-plugin-notification`, `tauri-plugin-single-instance` (Desktop), `tauri-plugin-local-file-opener` (lokal Android: `FileProvider`, `MediaStore.Downloads`, SAF `content://` staging, & deep-link `betterlms://`)
 
 ### Prasyarat
 - **Node.js** 20+ & `npm`
@@ -165,6 +165,7 @@ npm run tauri android build
 - [Log Audit & Perbaikan API Moodle](docs/moodle-api-audit-log.md)
 - [Analisis Gap Fungsional & Status Implementasi](docs/functional-gap-analysis.md)
 - [Arsitektur Aplikasi](docs/architecture.md)
+- [Plan & Catatan Perbaikan Beta v0.7.0 (Gelombang 1-3)](docs/beta-feedback-v0.7.0-plan.md)
 - [Catatan Desain Skeuomorfisme](docs/skeuomorphism-design-notes.md)
 - [Panduan Kontribusi](CONTRIBUTING.md)
 
