@@ -165,7 +165,6 @@ npm run tauri android build
 - [Log Audit & Perbaikan API Moodle](docs/moodle-api-audit-log.md)
 - [Analisis Gap Fungsional & Status Implementasi](docs/functional-gap-analysis.md)
 - [Arsitektur Aplikasi](docs/architecture.md)
-- [Plan & Catatan Perbaikan Beta v0.7.0 (Gelombang 1-3)](docs/beta-feedback-v0.7.0-plan.md)
 - [Catatan Desain Skeuomorfisme](docs/skeuomorphism-design-notes.md)
 - [Panduan Kontribusi](CONTRIBUTING.md)
 

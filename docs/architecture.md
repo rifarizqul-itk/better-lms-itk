@@ -49,7 +49,6 @@ better-lms-itk/
 │   ├── moodle-itk-api-research.md   # Hasil introspeksi 407 wsfunctions kuliah.itk.ac.id
 │   ├── moodle-api-audit-log.md      # Log audit live API, bug server ITK, & perbaikan skema
 │   ├── functional-gap-analysis.md   # Analisis gap fungsional & status implementasi Fase 1-3
-│   ├── beta-feedback-v0.7.0-plan.md # Audit 11 feedback beta Android & implementasi Gelombang 1-3
 │   ├── skeuomorphism-design-notes.md # Prinsip craft skeuomorfisme autentik & keputusan desain UI
 │   └── architecture.md              # Dokumen ini
 ├── sim/                             # Isolated Browser UI Simulator Studio (dev-only, port 1425, nol koneksi Moodle)
