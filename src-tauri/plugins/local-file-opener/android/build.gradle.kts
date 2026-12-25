@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "id.ac.itk.betterlms.fileopener"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 24

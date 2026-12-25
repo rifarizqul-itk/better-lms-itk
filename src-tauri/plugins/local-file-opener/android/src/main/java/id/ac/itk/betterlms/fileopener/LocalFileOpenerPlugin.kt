@@ -11,6 +11,7 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.webkit.MimeTypeMap
+import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -147,6 +148,7 @@ class LocalFileOpenerPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun saveViaMediaStore(spec: ExportSpec): String {
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, spec.safeName)

@@ -33,7 +33,7 @@ jobs:
       - name: Setup Android SDK & NDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-34 build-tools;34.0.0 ndk;27.0.12077973"
+          packages: "platform-tools platforms;android-36 build-tools;34.0.0 ndk;27.0.12077973"
 
       - name: Setup Rust with Android aarch64 target
         uses: dtolnay/rust-toolchain@stable
