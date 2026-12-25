@@ -39,7 +39,7 @@ better-lms-itk/
 ├── .codescene/
 │   └── custom-quality-gates.json    # Quality gate CodeScene (pay_down_tech_debt)
 ├── .github/workflows/
-│   ├── release.yml                  # Build & publish Windows (.exe/.msi) + Android (.apk) pada tag v*
+│   ├── release.yml                  # Build & publish Windows (.exe/.msi + .sig + latest.json) + Android (.apk) pada tag v*
 │   └── android-preview.yml          # Build artifact APK preview side-by-side (branch preview/**)
 ├── LICENSE                          # Lisensi proyek (LicenseRef-Apache-2.0NA-1.3)
 ├── NOTICE                           # Atribusi hak cipta, provenance lisensi, & trademark notice
@@ -65,19 +65,22 @@ better-lms-itk/
 │   ├── App.tsx                      # App Shell 2-Area (Sidebar Desktop + Classic Silver Bottom Bar Mobile + Root Zoom + Toast)
 │   ├── index.css                    # Classic 2010-2011 Light Design System, tactile motion tokens, safe-area & .moodle-html
 │   ├── hooks/
-│   │   └── useSmartCache.ts         # Stale-While-Revalidate hook
+│   │   ├── useSmartCache.ts         # Stale-While-Revalidate hook (dengan in-flight deduplication per cacheKey)
+│   │   └── useAppUpdater.ts         # Auto-check (opt-out 12 jam) & manual check state untuk in-app updater
 │   ├── lib/
-│   │   ├── types.ts                 # Model data Moodle (termasuk UserProfile), AppSettings (uiScale), & kontrak API
-│   │   ├── moodle.ts                # Wrapper IPC Rust, pagination, invalidtoken listener, deep-link SSO, & RPC inti
+│   │   ├── types.ts                 # Model data Moodle (termasuk UserProfile), AppSettings (uiScale, autoCheckUpdates), & kontrak API
+│   │   ├── moodle.ts                # Wrapper IPC Rust, pagination, invalidtoken listener, in-flight dedup download/autologin, & RPC inti
+│   │   ├── moodleLabels.ts          # Kamus tunggal label Bahasa Indonesia (MODULE_LABELS, eventtype, role, status kuis, tipe file)
 │   │   ├── moodleModules.ts         # Activity view logging, Page, Book, Forum, & Submission Comments
 │   │   ├── moodleAcademic.ts        # Quiz, Participants/Groups, & Course Catalog / Self-Enrol
 │   │   ├── moodleSocial.ts          # Direct Messaging (core_message) & Full Calendar API
 │   │   ├── moodleEcosystem.ts       # Zoom (get_state), BigBlueButton, Choice, Journal, Private Files, Badges, & User Profile
 │   │   ├── filePreview.ts           # Deteksi tipe preview, pembacaan byte lokal, ekspor Downloads, & open eksternal
+│   │   ├── updater.ts               # Klien updater lintas platform (Windows tauri-plugin-updater + Android APK via Rust)
 │   │   ├── backNavigation.ts        # Stack LIFO tombol/gestur Back Android (history.pushState / popstate)
-│   │   ├── offlineQueue.ts          # Antrean offline untuk manual activity completion
-│   │   ├── storage.ts               # Persistensi sesi, multi-akun, settings, uiScale clamp/migrasi, quick links, & cache API
-│   │   ├── notifications.ts         # Scheduler notifikasi OS lokal (deduplicated)
+│   │   ├── offlineQueue.ts          # Antrean offline untuk manual activity completion (in-flight dedup per userId)
+│   │   ├── storage.ts               # Persistensi sesi, multi-akun, settings, updatePrefs, uiScale, quick links, & cache API
+│   │   ├── notifications.ts         # Scheduler notifikasi OS lokal (serialized & deduplicated)
 │   │   └── utils.ts                 # Format tanggal Indonesia, ukuran file, stripHtml, & copyTextToClipboard (dengan fallback)
 │   └── components/
 │       ├── BootSplash.tsx           # Animasi boot-up ala Threads (SVG pathLength trace + materialisasi 3D skeuomorfik)
@@ -107,29 +110,42 @@ better-lms-itk/
 │       ├── MessagesView.tsx         # Direct Messaging (inbox, thread, pencarian kontak, data-ptr-ignore)
 │       ├── GradesView.tsx           # Rekap, bobot, rentang, HTML feedback, & filter semester
 │       ├── NotificationsView.tsx    # Notifikasi (mark-all-read, pagination, & HTML penuh)
-│       ├── PersonalHubModal.tsx     # Private Files (kuota 100 MB) & Badges
-│       ├── QuickLinksPanel.tsx      # Komponen bersama Quick Links (Sidebar & Dashboard)
-│       └── SettingsView.tsx         # Pengaturan komprehensif, multi-akun, & penyembunyian kontrol desktop di mobile
+│       ├── PersonalHubModal.tsx     # File Pribadi (kuota 100 MB) & Lencana
+│       ├── QuickLinksPanel.tsx      # Komponen bersama Tautan Cepat (Sidebar & Dashboard mobile)
+│       ├── UpdateModal.tsx          # Modal pembaruan in-app (catatan rilis, progress bar, izin Android, lewati versi)
+│       └── SettingsView.tsx         # Pengaturan komprehensif, multi-akun, cek pembaruan opt-out, & kontrol adaptif desktop/mobile
 └── src-tauri/
-    ├── tauri.conf.json              # Konfigurasi Tauri v2 (devUrl 127.0.0.1:1420)
-    ├── capabilities/default.json    # ACL Tauri v2 (opener scope $APPLOCALDATA/offline_files/**)
+    ├── tauri.conf.json              # Konfigurasi Tauri v2 (devUrl 127.0.0.1:1420, createUpdaterArtifacts, updater pubkey/endpoints)
+    ├── capabilities/
+    │   ├── default.json             # ACL lintas platform (opener scope $APPLOCALDATA/offline_files/**)
+    │   └── desktop.json             # ACL khusus desktop (updater:default, process:default; terpisah agar build Android aman)
     ├── icons/                       # Ikon Desktop (.ico/.png), Play Store 512px, brand SVG, & overlay Android Adaptive/Dev
     ├── plugins/
-    │   └── local-file-opener/       # Plugin Android lokal: FileProvider ACTION_VIEW, MediaStore.Downloads, SAF staging, & SsoCallbackActivity (betterlms://)
+    │   └── local-file-opener/       # Plugin Android lokal: FileProvider ACTION_VIEW & installApk, MediaStore.Downloads, SAF staging, & SsoCallbackActivity (betterlms://)
     └── src/
-        ├── lib.rs                   # Registrasi plugin (termasuk local-file-opener) & Tauri commands
+        ├── lib.rs                   # Registrasi plugin (termasuk updater/process desktop & local-file-opener) & startup cleanup
         ├── local_files.rs           # open_local_path, read_local_file_bytes (sandboxed 50 MB), export_offline_file, SAF resolve, & take_pending_deep_link
         ├── moodle.rs                # Shared pooled HTTP client, upload/download, fetch_text, timemodified batch check, In-App Browser
-        └── tray.rs                  # Desktop System Tray & runtime platform/notification action bridge
+        ├── tray.rs                  # Desktop System Tray & runtime platform/notification action bridge
+        └── updater.rs               # Cek GitHub Releases Android, streaming download APK, & cleanup otomatis installer Windows/Android
 ```
 
 ---
 
 ## 3. Alur Fitur Penting
 
-### Smart Cache (*Stale-While-Revalidate*)
+### Smart Cache (*Stale-While-Revalidate*) & Proteksi Konkurensi
 1. Saat komponen mount, `useSmartCache` membaca key `cache:<nama>` dari `tauri-plugin-store` (`better-lms-itk.json`) dalam `< 50 ms` dan langsung merender UI.
 2. Di background, `fetcher()` memanggil Moodle API. Jika berhasil, state & cache lokal diperbarui otomatis. Jika offline, data cache tetap tampil tanpa crash.
+3. **In-Flight Deduplication & Serialisasi:**
+   - `useSmartCache` (`inFlightCacheFetches` per `cacheKey`), `downloadFileOnly` (`inFlightDownloads`), `flushOfflineQueue` (`inFlightFlushes` per `userId`), `openInWebAutologin` (`inFlightWebOpens` untuk mencegah double-click terkena cooldown autologin 6 menit), dan `checkForAppUpdate` (`inFlightUpdateFetch`) menggabungkan panggilan async identik yang berjalan bersamaan.
+   - `syncDeadlineReminders` (`deadlineSyncChain` + *latest-wins* sequence) dan `notifyNewMoodleUpdates` (`moodleNotifChains` per `userId`) diserialisasi agar `cancelAll()`/`batch()` Android dan `seenIds` notifikasi tidak pernah saling bertabrakan atau memunculkan pop-up ganda.
+
+### In-App Updater & Pembersihan Installer Otomatis (`updater.rs`, `updater.ts`, `useAppUpdater.ts`, `UpdateModal.tsx`)
+- **Windows Desktop:** Menggunakan `tauri-plugin-updater` + `tauri-plugin-process` dengan ACL terisolasi di `src-tauri/capabilities/desktop.json`. Memeriksa `latest.json` dari GitHub Releases, memverifikasi signature kriptografi (minisign `pubkey` di `tauri.conf.json`), mengunduh dengan progress bar, dan memasang secara pasif (`installMode: "passive"`) lalu memulai ulang aplikasi.
+- **Android Mobile:** `src-tauri/src/updater.rs` mengecek `releases/latest` GitHub API (perbandingan semver + validasi host HTTPS GitHub resmi), mengunduh APK secara streaming ke `<app_cache_dir>/app_updates/` dengan event progress `app-update-progress`, lalu memicu installer sistem melalui `LocalFileOpenerPlugin.installApk` (`FileProvider` + `REQUEST_INSTALL_PACKAGES`). Jika izin *Install unknown apps* belum aktif, aplikasi membuka Pengaturan Android dan menyimpan APK sementara agar percobaan pasang berikutnya tidak perlu mengunduh ulang.
+- **Opt-Out & UX:** Cek pembaruan otomatis aktif secara default (`settings.autoCheckUpdates`, throttle 12 jam, mendukung *Lewati versi ini*) dan dapat dimatikan lewat toggle **Cek Pembaruan Otomatis** di `SettingsView.tsx` (cek manual tetap tersedia lewat tombol **Cek Pembaruan**).
+- **Pembersihan Installer Otomatis:** Pada setiap startup (`schedule_startup_installer_cleanup`, jeda 3 detik agar installer NSIS Windows selesai menutup handle), Rust membersihkan `<app_cache_dir>/app_updates/`, sisa `.apk` di `shared_preview/`, serta folder temp installer Windows `%TEMP%\better-lms-itk-*-updater-*` / `Better LMS ITK-*-updater-*`. Unduhan parsial/gagal dan APK saat modal dibatalkan juga langsung dibersihkan.
 
 ### Penyimpanan, Validasi Revisi, In-App Preview & File Native Android
 - File materi (`resource` dan `folder`) diunduh ke `$APPLOCALDATA/offline_files/` dengan nama tersanitasi `c<courseId>_m<cmid>_<filename>` (serta prefix subpath untuk folder).
@@ -190,5 +206,5 @@ better-lms-itk/
 
 ### CI/CD, Identitas Brand & Penandatanganan APK Android
 - Paket ikon brand orisinal **Pocket Book Buddy** disimpan di `src-tauri/icons/` (`play_store_icon.png` 512×512 *full-bleed*, `icon.ico` multi-resolusi Windows, sumber vektor SVG di `src-tauri/icons/brand/`, serta overlay resource Android Adaptive + Android 13+ Monochrome di `src-tauri/icons/android/release/` dan varian badge `DEV` di `src-tauri/icons/android/dev/`).
-- `.github/workflows/release.yml` berjalan pada push tag `v*` (atau `workflow_dispatch`) untuk membangun installer Windows (`.exe`/`.msi`) dan APK Android `arm64`, menyalin resource Android Adaptive & Monochrome setelah `tauri android init --ci`, serta menandatangani APK dengan keystore permanen dari GitHub Secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) agar upgrade antar-rilis tidak memicu *package conflict*.
+- `.github/workflows/release.yml` berjalan pada push tag `v*` (atau `workflow_dispatch`) untuk membangun installer Windows (`.exe`/`.msi`), menandatangani artefak updater Windows (`.exe.sig`) dengan secret `TAURI_SIGNING_PRIVATE_KEY` serta menghasilkan `latest.json`, dan membangun APK Android `arm64`, menyalin resource Android Adaptive & Monochrome setelah `tauri android init --ci`, serta menandatangani APK dengan keystore permanen dari GitHub Secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) agar upgrade antar-rilis tidak memicu *package conflict*.
 - `.github/workflows/android-preview.yml` berjalan pada push ke `preview/**` (atau `workflow_dispatch`), otomatis mengubah `identifier` menjadi `id.ac.itk.betterlms.dev` (**Better LMS Dev**) dan menerapkan overlay ikon ber-badge `DEV` sehingga APK preview mudah dibedakan saat diinstal berdampingan dengan versi rilis.

@@ -58,14 +58,14 @@ Kamu **tidak perlu paham coding** untuk memakai aplikasi ini. Cukup pilih perang
    - Aktifkan **"Izinkan dari sumber ini"** (*Allow from this source*) untuk browser atau File Manager yang kamu gunakan, lalu tekan kembali dan pilih **Instal**.
 5. Buka **Better LMS ITK** dari daftar aplikasi di HP-mu.
 
-> **Info Pembaruan (Upgrade):** Saat memperbarui dari versi sebelumnya (`v0.1.1` ke atas), kamu cukup langsung memasang versi terbaru tanpa perlu menghapus aplikasi lama. Data login, pengaturan, dan file offline akan tetap tersimpan. *(Khusus pengguna `v0.1.0` paling awal di Android, hapus instalasi lama sekali terlebih dahulu.)*
+> **Info Pembaruan (Upgrade):** Mulai **`v0.8.0-beta`**, pembaruan di Windows maupun Android bisa dilakukan **langsung di dalam aplikasi** tanpa bolak-balik ke GitHub (cek otomatis tiap 12 jam yang dapat dimatikan di Pengaturan, atau cek manual lewat **Pengaturan → Cek Pembaruan**; file installer sementara dibersihkan otomatis). Untuk upgrade manual dari versi sebelumnya (`v0.1.1` ke atas), cukup pasang versi terbaru tanpa menghapus aplikasi lama—data login, pengaturan, dan file offline tetap aman. *(Khusus pengguna `v0.1.0` paling awal di Android, hapus instalasi lama sekali terlebih dahulu.)*
 
 ---
 
 ## Cara Login Pertama Kali
 
 1. **Pakai NIM & Password (Paling Mudah):**
-   - Buka aplikasi, masukkan **NIM** dan **Password** E-Learning ITK kamu, lalu klik **Log In**.
+   - Buka aplikasi, masukkan **NIM** dan **Password** E-Learning ITK kamu, lalu klik **Masuk**.
 2. **Pakai Google SSO ITK:**
    - Pilih tab **Google SSO**, klik **Buka Login Google SSO ITK**, dan selesaikan login di browser. Di Android kamu akan diarahkan kembali otomatis ke aplikasi (atau salin tautan callback/token ke kolom yang tersedia jika tidak otomatis).
 
@@ -82,7 +82,7 @@ Punya lebih dari satu akun? Kamu bisa menambah dan berpindah akun kapan saja lew
 | **Tugas & Kuis** | Baca soal & unduh lampiran, unggah file jawaban (*Simpan Draft* atau *Kumpulkan Final*), baca komentar & file koreksi dosen, serta cek jadwal, skor terbaik, dan review hasil kuis (pengerjaan kuis tetap dibuka aman di browser). |
 | **Kalender, Forum & Pesan** | Lihat agenda bulanan + tambah pengingat pribadi, baca/balas pengumuman dan forum diskusi kelas, serta kirim pesan langsung ke dosen atau teman sekelas. |
 | **Nilai & Notifikasi** | Cek rekap nilai akhir, rincian bobot, rentang nilai, dan feedback dosen per semester; baca seluruh notifikasi Moodle; serta terima pop-up pengingat deadline (`48 jam` s.d. `1 jam` sebelum tenggat) dan notifikasi baru. |
-| **Pengaturan & Hub Pribadi** | Lihat **Profil Mahasiswa** & ganti foto profil, kelola **Private Files** (kuota 100 MB) & **Badges**, atur ukuran tampilan (*Zoom*), pilih buka tautan di *In-App Browser* (Chrome Custom Tabs di Android) atau browser bawaan, atur *System Tray* (Windows), serta kelola file materi offline. |
+| **Pengaturan & Hub Pribadi** | Lihat **Profil Mahasiswa** & ganti foto profil, kelola **File Pribadi** (kuota 100 MB) & **Lencana**, perbarui aplikasi langsung di dalam app (**Cek Pembaruan** & toggle otomatis opt-out), atur ukuran tampilan (*Zoom*), pilih buka tautan di *In-App* (Chrome Custom Tabs di Android) atau *Browser OS*, atur *System Tray* (Windows), serta kelola file materi offline. |
 
 ---
 
@@ -128,7 +128,7 @@ Silakan buat laporan di halaman **[GitHub Issues](https://github.com/rifarizqul-
 ### Tech Stack
 - **Desktop & Mobile Shell:** [Tauri v2](https://v2.tauri.app/) (Rust + `reqwest` with `rustls-tls`)
 - **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, Motion (`motion/react`), PDF.js (`pdfjs-dist`), Lucide Icons + Custom Classic 2010-2011 SVG Icons
-- **Plugins:** `tauri-plugin-store`, `tauri-plugin-opener`, `tauri-plugin-dialog`, `tauri-plugin-notification`, `tauri-plugin-single-instance` (Desktop), `tauri-plugin-local-file-opener` (lokal Android: `FileProvider`, `MediaStore.Downloads`, SAF `content://` staging, & deep-link `betterlms://`)
+- **Plugins:** `tauri-plugin-store`, `tauri-plugin-opener`, `tauri-plugin-dialog`, `tauri-plugin-notification`, `tauri-plugin-single-instance` / `tauri-plugin-updater` / `tauri-plugin-process` (Desktop), `tauri-plugin-local-file-opener` (lokal Android: `FileProvider` preview & `installApk`, `MediaStore.Downloads`, SAF `content://` staging, & deep-link `betterlms://`)
 
 ### Prasyarat
 - **Node.js** 20+ & `npm`
