@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 mod local_files;
 mod moodle;
 mod tray;
@@ -43,6 +46,9 @@ pub fn run() {
             local_files::open_local_path,
             local_files::read_local_file_bytes,
             local_files::export_offline_file,
+            local_files::export_text_to_downloads,
+            local_files::list_offline_files,
+            local_files::delete_offline_file,
             local_files::get_local_files_metadata,
             local_files::take_pending_deep_link,
             moodle::get_offline_files_stats,

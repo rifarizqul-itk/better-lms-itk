@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { loadSettings } from "./storage";
@@ -139,14 +142,37 @@ export async function setCourseFavourite(
   });
 }
 
+function appendUniqueEvents(
+  collected: CalendarEvent[],
+  seenIds: Set<number>,
+  batch: CalendarEvent[]
+): void {
+  for (const ev of batch) {
+    if (seenIds.has(ev.id)) continue;
+    seenIds.add(ev.id);
+    collected.push(ev);
+  }
+}
+
+function resolveNextEventCursor(spec: {
+  batchLength: number;
+  limit: number;
+  nextId?: number;
+  prevId?: number;
+}): number | null {
+  if (spec.batchLength < spec.limit) return null;
+  if (!spec.nextId) return null;
+  if (spec.nextId === spec.prevId) return null;
+  return spec.nextId;
+}
+
 export async function getUpcomingEvents(
   session: Session,
-  limit = 25
+  limit = 50
 ): Promise<CalendarEvent[]> {
-  const now = Math.floor(Date.now() / 1000);
-  // Include events overdue within the last 7 days as well as upcoming
-  const sevenDaysAgo = now - 7 * 86400;
-  const MAX_PAGES = 4;
+  const sevenDaysAgo = Math.floor(Date.now() / 1000) - 7 * 86400;
+  const MAX_PAGES = 6;
+  const seenIds = new Set<number>();
   const collected: CalendarEvent[] = [];
   let afterEventId: number | undefined;
 
@@ -154,22 +180,23 @@ export async function getUpcomingEvents(
     const params: Record<string, string | number> = {
       timesortfrom: sevenDaysAgo,
       limitnum: limit,
+      ...(afterEventId !== undefined ? { aftereventid: afterEventId } : {}),
     };
-    if (afterEventId !== undefined) {
-      params.aftereventid = afterEventId;
-    }
-
     const res = await moodleCall<{ events: CalendarEvent[]; lastid?: number }>(
       session,
       "core_calendar_get_action_events_by_timesort",
       params
     );
     const batch = res?.events ?? [];
-    collected.push(...batch);
-    if (batch.length < limit) break;
-    const nextId = res?.lastid;
-    if (!nextId || nextId === afterEventId) break;
-    afterEventId = nextId;
+    appendUniqueEvents(collected, seenIds, batch);
+    const nextCursor = resolveNextEventCursor({
+      batchLength: batch.length,
+      limit,
+      nextId: res?.lastid,
+      prevId: afterEventId,
+    });
+    if (nextCursor === null) break;
+    afterEventId = nextCursor;
   }
 
   return collected;

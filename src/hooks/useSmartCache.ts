@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readCache, writeCache, type CacheEnvelope } from "@/lib/storage";
 

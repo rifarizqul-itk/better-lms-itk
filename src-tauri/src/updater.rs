@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -186,8 +189,9 @@ where
 #[cfg(target_os = "windows")]
 fn is_our_windows_updater_dir(dir_name: &str) -> bool {
     let lower = dir_name.to_ascii_lowercase();
-    let matches_app =
-        lower.starts_with("better-lms-itk-") || lower.starts_with("better lms itk-");
+    let matches_app = lower.starts_with("betterlms-")
+        || lower.starts_with("better-lms-itk-")
+        || lower.starts_with("better lms itk-");
     matches_app && lower.contains("-updater-")
 }
 

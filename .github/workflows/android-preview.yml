@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       side_by_side:
-        description: "Install side-by-side (id.ac.itk.betterlms.dev) to avoid package conflict"
+        description: "Install side-by-side (com.rifarizqul.betterlms.dev) to avoid package conflict"
         type: boolean
         default: true
 
@@ -55,8 +55,8 @@ jobs:
             const fs = require("fs");
             const p = "src-tauri/tauri.conf.json";
             const cfg = JSON.parse(fs.readFileSync(p, "utf8"));
-            cfg.identifier = "id.ac.itk.betterlms.dev";
-            cfg.productName = "Better LMS Dev";
+            cfg.identifier = "com.rifarizqul.betterlms.dev";
+            cfg.productName = "BetterLMS Dev";
             fs.writeFileSync(p, JSON.stringify(cfg, null, 2) + "\n");
           '
 
@@ -83,7 +83,7 @@ jobs:
           APK_IN=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
           echo "Found APK: $APK_IN"
           SHORT_SHA="${GITHUB_SHA::7}"
-          APK_OUT="Better-LMS-ITK-preview-${SHORT_SHA}-android-arm64.apk"
+          APK_OUT="BetterLMS-preview-${SHORT_SHA}-android-arm64.apk"
 
           "$ANDROID_HOME/build-tools/34.0.0/zipalign" -v -p 4 "$APK_IN" aligned.apk
 
@@ -101,7 +101,7 @@ jobs:
               -alias "$KS_ALIAS" \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -storepass "$KS_PASS" -keypass "$KEY_PASS" \
-              -dname "CN=Better LMS ITK, O=Community, C=ID"
+              -dname "CN=BetterLMS, O=Community, C=ID"
           fi
 
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign \
@@ -117,6 +117,6 @@ jobs:
       - name: Upload Preview APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: better-lms-android-preview-arm64
+          name: betterlms-android-preview-arm64
           path: ${{ env.APK_OUT }}
           retention-days: 7

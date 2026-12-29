@@ -1,43 +1,42 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle, Bell, ExternalLink, RefreshCw, Settings, Star, X } from "lucide-react";
-import { BootSplash } from "@/components/BootSplash";
-import { BrandMascot } from "@/components/BrandMascot";
-import { CalendarView } from "@/components/CalendarView";
+import { AlertTriangle, X } from "lucide-react";
 import {
-  ClassicCalendarIcon,
-  ClassicCoursesIcon,
-  ClassicGradesIcon,
-  ClassicMessagesIcon,
-  ClassicNewsFeedIcon,
-  ClassicNotificationBubbleIcon,
-  ClassicProfileIcon,
-} from "@/components/ClassicIcons";
+  AppTopBar,
+  buildPrimaryNavItems,
+  DesktopSidebar,
+  MobileBottomNav,
+  type NavTab,
+} from "@/components/AppShellChrome";
+import { BootSplash } from "@/components/BootSplash";
+import { CalendarView } from "@/components/CalendarView";
+import { CourseCatalogModal } from "@/components/CourseCatalogModal";
 import { CourseDetailView } from "@/components/CourseDetailView";
 import { CoursesView } from "@/components/CoursesView";
 import { DashboardView } from "@/components/DashboardView";
 import { FilePreviewProvider } from "@/components/FilePreviewModal";
+import { GlobalSearchModal } from "@/components/GlobalSearchModal";
 import { GradesView } from "@/components/GradesView";
 import { LoginView } from "@/components/LoginView";
 import { MessagesView } from "@/components/MessagesView";
 import {
-  EASE_ORGANIC,
-  PopBadge,
   SmoothCollapse,
   SPRING_FLUID,
-  SPRING_SNAPPY,
   ViewTransition,
 } from "@/components/MotionPrimitives";
 import { NotificationsView } from "@/components/NotificationsView";
+import { OfflineFilesModal } from "@/components/OfflineFilesModal";
 import { PersonalHubModal } from "@/components/PersonalHubModal";
-import { ProfileModal, UserAvatar } from "@/components/ProfileModal";
+import { ProfileModal } from "@/components/ProfileModal";
 import { PullToRefreshMain } from "@/components/PullToRefresh";
-import { QuickLinksPanel } from "@/components/QuickLinksPanel";
 import { SettingsView } from "@/components/SettingsView";
 import { UpdateModal } from "@/components/UpdateModal";
 import { useAppUpdater, type AppUpdaterState } from "@/hooks/useAppUpdater";
 import { useSmartCache } from "@/hooks/useSmartCache";
-import { useBackHandler } from "@/lib/backNavigation";
+import { useAndroidBackNavigation, useBackHandler } from "@/lib/backNavigation";
 import {
   getEnrolledCourses,
   getNotifications,
@@ -46,7 +45,11 @@ import {
   setCourseFavourite,
   setInvalidTokenListener,
 } from "@/lib/moodle";
-import { resolveMoodleAvatarUrl } from "@/lib/moodleEcosystem";
+import {
+  parseMoodleDeepLink,
+  type CourseDeepLinkTarget,
+} from "@/lib/moodleDeepLink";
+import { getRecentAnnouncements } from "@/lib/moodleModules";
 import { getUnreadConversationsCount } from "@/lib/moodleSocial";
 import {
   clearAllScheduledReminders,
@@ -64,6 +67,7 @@ import {
   loadSavedAccounts,
   loadSession,
   loadSettings,
+  readCachedCourseModules,
   removeSavedAccount,
   saveQuickLinks,
   saveSession,
@@ -76,28 +80,12 @@ import type {
   AppSettings,
   CalendarEvent,
   Course,
+  CourseAnnouncement,
   MoodleNotification,
   QuickLink,
   Session,
 } from "@/lib/types";
-import { cn, formatSyncTime } from "@/lib/utils";
-
-type NavTab =
-  | "dashboard"
-  | "courses"
-  | "calendar"
-  | "messages"
-  | "grades"
-  | "notifications"
-  | "settings";
-
-interface PrimaryNavItem {
-  id: Exclude<NavTab, "settings">;
-  label: string;
-  shortLabel: string;
-  icon: React.ReactNode;
-  badge?: number;
-}
+import { cn } from "@/lib/utils";
 
 const CONTENT_WIDTH_CLASSES: Record<AppSettings["contentWidth"], string> = {
   compact: "max-w-3xl",
@@ -106,526 +94,26 @@ const CONTENT_WIDTH_CLASSES: Record<AppSettings["contentWidth"], string> = {
   full: "max-w-none",
 };
 
-function buildPrimaryNavItems(counts: {
-  unreadNotifs: number;
-  unreadMessages: number;
-}): PrimaryNavItem[] {
-  const { unreadNotifs, unreadMessages } = counts;
-  return [
-    {
-      id: "dashboard",
-      label: "Dashboard",
-      shortLabel: "Beranda",
-      icon: <ClassicNewsFeedIcon className="h-6 w-6 shrink-0" />,
-    },
-    {
-      id: "courses",
-      label: "Mata Kuliah",
-      shortLabel: "Matkul",
-      icon: <ClassicCoursesIcon className="h-6 w-6 shrink-0" />,
-    },
-    {
-      id: "calendar",
-      label: "Kalender",
-      shortLabel: "Kalender",
-      icon: <ClassicCalendarIcon className="h-6 w-6 shrink-0" />,
-    },
-    {
-      id: "messages",
-      label: "Pesan",
-      shortLabel: "Pesan",
-      icon: <ClassicMessagesIcon className="h-6 w-6 shrink-0" />,
-      badge: unreadMessages,
-    },
-    {
-      id: "grades",
-      label: "Nilai",
-      shortLabel: "Nilai",
-      icon: <ClassicGradesIcon className="h-6 w-6 shrink-0" />,
-    },
-    {
-      id: "notifications",
-      label: "Notifikasi",
-      shortLabel: "Notif",
-      icon: <ClassicNotificationBubbleIcon className="h-6 w-6 shrink-0" />,
-      badge: unreadNotifs,
-    },
-  ];
-}
-
-function getWebButtonMeta(spec: {
-  selectedCourse: Course | null;
-  webOpenMode: AppSettings["webOpenMode"];
-}) {
-  const modeLabel = spec.webOpenMode === "in-app" ? "In-App" : "Browser OS";
-  if (spec.selectedCourse) {
-    return {
-      title: `Buka matkul ini (${modeLabel})`,
-      label: "Buka di Web",
-      pageTitle: spec.selectedCourse.fullname,
-    };
-  }
-  return {
-    title: `Buka E-Learning ITK (${modeLabel})`,
-    label: "Web ITK",
-    pageTitle: "E-Learning ITK",
-  };
-}
-
-function MobileNotifButton({
-  active,
-  unreadNotifs,
-  onClick,
-}: {
-  active: boolean;
-  unreadNotifs: number;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title="Notifikasi"
-      className={cn(
-        "fb-nav-btn relative inline-flex items-center justify-center p-1.5 md:hidden",
-        active && "brightness-125"
-      )}
-    >
-      <Bell className="h-3.5 w-3.5" />
-      <PopBadge
-        count={unreadNotifs}
-        className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.5625rem]"
-      />
-    </button>
-  );
-}
-
-interface TopBarActionsProps {
-  nav: NavTab;
-  selectedCourse: Course | null;
-  webOpenMode: AppSettings["webOpenMode"];
-  isSyncing: boolean;
-  lastSyncedAt: number | null;
-  contextualWebUrl: string;
-  unreadNotifs: number;
-  onSelectCourse: (course: Course | null) => void;
-  onNavigate: (tab: NavTab) => void;
-  onRefreshAll: () => void;
-  onOpenWeb: (url: string, title?: string) => void;
-}
-
-function TopBarActions({
-  nav,
-  selectedCourse,
-  webOpenMode,
-  isSyncing,
-  lastSyncedAt,
-  contextualWebUrl,
-  unreadNotifs,
-  onSelectCourse,
-  onNavigate,
-  onRefreshAll,
-  onOpenWeb,
-}: TopBarActionsProps) {
-  const webMeta = getWebButtonMeta({ selectedCourse, webOpenMode });
-  const settingsActive = !selectedCourse && nav === "settings";
-  const notifsActive = !selectedCourse && nav === "notifications";
-
-  return (
-    <div className="flex shrink-0 items-center gap-1.5">
-      <MobileNotifButton
-        active={notifsActive}
-        unreadNotifs={unreadNotifs}
-        onClick={() => {
-          onSelectCourse(null);
-          onNavigate("notifications");
-        }}
-      />
-
-      <button
-        type="button"
-        onClick={onRefreshAll}
-        disabled={isSyncing}
-        title={`Terakhir sinkron: ${formatSyncTime(lastSyncedAt)}`}
-        className="fb-nav-btn hidden items-center justify-center gap-1 px-2.5 py-1.5 disabled:opacity-70 md:inline-flex"
-      >
-        <RefreshCw className={cn("h-3.5 w-3.5", isSyncing && "animate-spin")} />
-        <span>Sinkron</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => onOpenWeb(contextualWebUrl, webMeta.pageTitle)}
-        title={webMeta.title}
-        className="fb-nav-btn inline-flex items-center justify-center gap-1 px-2.5 py-1.5"
-      >
-        <ExternalLink className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">{webMeta.label}</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => {
-          onSelectCourse(null);
-          onNavigate(nav === "settings" ? "dashboard" : "settings");
-        }}
-        title="Pengaturan"
-        aria-label="Pengaturan"
-        className={cn(
-          "fb-nav-btn inline-flex items-center justify-center gap-1 px-2 py-1.5 md:hidden",
-          settingsActive && "brightness-125"
-        )}
-      >
-        <Settings className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Pengaturan</span>
-      </button>
-    </div>
-  );
-}
-
-function AppTopBar({
-  nav,
-  selectedCourse,
-  settings,
-  isSyncing,
-  lastSyncedAt,
-  contextualWebUrl,
-  unreadNotifs,
-  onSelectCourse,
-  onNavigate,
-  onRefreshAll,
-  onOpenWeb,
-}: {
-  nav: NavTab;
-  selectedCourse: Course | null;
-  settings: AppSettings;
-  isSyncing: boolean;
-  lastSyncedAt: number | null;
-  contextualWebUrl: string;
-  unreadNotifs: number;
-  onSelectCourse: (course: Course | null) => void;
-  onNavigate: (tab: NavTab) => void;
-  onRefreshAll: () => void;
-  onOpenWeb: (url: string, title?: string) => void;
-}) {
-  return (
-    <header className="fb-navbar safe-top z-30 shrink-0">
-      <div className="flex h-12 items-center justify-between gap-2 px-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <AnimatePresence mode="wait" initial={false}>
-            {selectedCourse ? (
-              <motion.button
-                key="back-btn"
-                type="button"
-                initial={{ opacity: 0, x: -8 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -6 }}
-                transition={{ duration: 0.18, ease: EASE_ORGANIC }}
-                onClick={() => onSelectCourse(null)}
-                className="fb-back-btn shrink-0"
-              >
-                Kembali
-              </motion.button>
-            ) : (
-              <motion.button
-                key="wordmark"
-                type="button"
-                initial={{ opacity: 0, x: 6 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 6 }}
-                transition={{ duration: 0.18, ease: EASE_ORGANIC }}
-                onClick={() => {
-                  onSelectCourse(null);
-                  onNavigate("dashboard");
-                }}
-                className="fb-wordmark inline-flex shrink-0 items-center gap-1.5 text-xl"
-              >
-                <BrandMascot variant="character" className="h-6 w-6" />
-                <span>betterlms</span>
-              </motion.button>
-            )}
-          </AnimatePresence>
-        </div>
-
-        <TopBarActions
-          nav={nav}
-          selectedCourse={selectedCourse}
-          webOpenMode={settings.webOpenMode}
-          isSyncing={isSyncing}
-          lastSyncedAt={lastSyncedAt}
-          contextualWebUrl={contextualWebUrl}
-          unreadNotifs={unreadNotifs}
-          onSelectCourse={onSelectCourse}
-          onNavigate={onNavigate}
-          onRefreshAll={onRefreshAll}
-          onOpenWeb={onOpenWeb}
-        />
-      </div>
-    </header>
-  );
-}
-
-function SidebarPinnedCourses({
-  pinnedCourses,
-  selectedCourse,
-  onSelectCourse,
-  onGoToCourses,
-}: {
-  pinnedCourses: Course[];
-  selectedCourse: Course | null;
-  onSelectCourse: (course: Course | null) => void;
-  onGoToCourses: () => void;
-}) {
-  return (
-    <div className="border-t border-[#c5cedd] px-2.5 py-3">
-      <p className="mb-1.5 flex items-center gap-1 px-2 text-[0.625rem] font-extrabold tracking-wider text-[#5b6b86] uppercase">
-        <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
-        Matkul Favorit ({pinnedCourses.length})
-      </p>
-      {pinnedCourses.length === 0 ? (
-        <div className="flex items-center justify-between gap-1 px-2 text-[0.6875rem] text-[#475569]">
-          <span>Belum ada favorit.</span>
-          <button
-            type="button"
-            onClick={onGoToCourses}
-            className="fb-link shrink-0 font-bold hover:underline"
-          >
-            Pilih &rarr;
-          </button>
-        </div>
-      ) : (
-        <div className="space-y-0.5">
-          {pinnedCourses.map((course) => {
-            const isSelected = selectedCourse?.id === course.id;
-            const cleanName = course.fullname.replace(/\s*-\s*A\d+$/, "");
-            return (
-              <button
-                key={course.id}
-                type="button"
-                onClick={() => onSelectCourse(course)}
-                className={cn(
-                  "fb-sidebar-item flex w-full items-center gap-2 px-2 py-1.5 text-left text-xs",
-                  isSelected && "fb-sidebar-item-active font-bold"
-                )}
-              >
-                <span className="h-2 w-2 shrink-0 rounded-full bg-[#3b5998]" />
-                <span className="truncate">{cleanName}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function SidebarNavButton({
-  active,
-  icon,
-  label,
-  badge,
-  onClick,
-}: {
-  active: boolean;
-  icon: React.ReactNode;
-  label: string;
-  badge?: number;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "fb-sidebar-item flex w-full items-center justify-between px-2.5 py-2 text-left text-xs font-bold",
-        active && "fb-sidebar-item-active"
-      )}
-    >
-      {active && (
-        <motion.span
-          layoutId="sidebar-active-indicator"
-          transition={SPRING_SNAPPY}
-          className="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r-full bg-[#3b5998]"
-        />
-      )}
-      <span className="flex items-center gap-2.5">
-        {icon}
-        <span>{label}</span>
-      </span>
-      {badge !== undefined && (
-        <PopBadge
-          count={badge}
-          className="flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[0.625rem]"
-        />
-      )}
-    </button>
-  );
-}
-
-function DesktopSidebar({
-  session,
-  nav,
-  selectedCourse,
-  primaryNavItems,
-  pinnedCourses,
-  quickLinks,
-  isSyncing,
-  lastSyncedAt,
-  onSelectCourse,
-  onNavigate,
-  onOpenProfile,
-  onOpenWeb,
-  onAddQuickLink,
-  onRemoveQuickLink,
-}: {
-  session: Session;
-  nav: NavTab;
-  selectedCourse: Course | null;
-  primaryNavItems: PrimaryNavItem[];
-  pinnedCourses: Course[];
-  quickLinks: QuickLink[];
-  isSyncing: boolean;
-  lastSyncedAt: number | null;
-  onSelectCourse: (course: Course | null) => void;
-  onNavigate: (tab: NavTab) => void;
-  onOpenProfile: () => void;
-  onOpenWeb: (url: string) => void;
-  onAddQuickLink: (link: Omit<QuickLink, "id">) => Promise<void>;
-  onRemoveQuickLink: (id: string) => Promise<void>;
-}) {
-  const selectTab = (tab: NavTab) => {
-    onSelectCourse(null);
-    onNavigate(tab);
-  };
-
-  return (
-    <aside className="fb-sidebar hidden w-64 shrink-0 flex-col overflow-y-auto md:flex">
-      <button
-        type="button"
-        onClick={onOpenProfile}
-        title="Lihat Profil Mahasiswa"
-        className="flex w-full items-center gap-2.5 border-b border-[#c5cedd] bg-white/60 px-3.5 py-3 text-left transition-colors hover:bg-white/90"
-      >
-        <UserAvatar
-          url={resolveMoodleAvatarUrl({ rawUrl: session.userpictureurl, session })}
-          fullname={session.fullname}
-          size="sm"
-        />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-bold text-[#1d3566]">
-            {session.fullname}
-          </p>
-          <p className="mt-0.5 truncate text-[0.6875rem] text-[#475569]">
-            NIM {session.username} &middot;{" "}
-            {isSyncing ? "Menyinkronkan..." : formatSyncTime(lastSyncedAt)}
-          </p>
-        </div>
-      </button>
-
-      <nav className="space-y-1 p-2.5">
-        {primaryNavItems.map((item) => (
-          <SidebarNavButton
-            key={item.id}
-            active={!selectedCourse && nav === item.id}
-            icon={item.icon}
-            label={item.label}
-            badge={item.badge}
-            onClick={() => selectTab(item.id)}
-          />
-        ))}
-
-        <SidebarNavButton
-          active={!selectedCourse && nav === "settings"}
-          icon={<ClassicProfileIcon className="h-6 w-6 shrink-0" />}
-          label="Pengaturan"
-          onClick={() => selectTab("settings")}
-        />
-      </nav>
-
-      <SidebarPinnedCourses
-        pinnedCourses={pinnedCourses}
-        selectedCourse={selectedCourse}
-        onSelectCourse={onSelectCourse}
-        onGoToCourses={() => selectTab("courses")}
-      />
-
-      <QuickLinksPanel
-        quickLinks={quickLinks}
-        variant="sidebar"
-        onOpenWeb={onOpenWeb}
-        onAdd={onAddQuickLink}
-        onRemove={onRemoveQuickLink}
-      />
-    </aside>
-  );
-}
-
-function MobileBottomNav({
-  nav,
-  selectedCourse,
-  primaryNavItems,
-  onSelectCourse,
-  onNavigate,
-}: {
-  nav: NavTab;
-  selectedCourse: Course | null;
-  primaryNavItems: PrimaryNavItem[];
-  onSelectCourse: (course: Course | null) => void;
-  onNavigate: (tab: NavTab) => void;
-}) {
-  const mobileItems = primaryNavItems.filter((item) => item.id !== "notifications");
-  return (
-    <nav className="fb-mobile-tab-bar safe-bottom fixed right-0 bottom-0 left-0 z-40 grid grid-cols-5 md:hidden">
-      {mobileItems.map((item) => {
-        const active = !selectedCourse && nav === item.id;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => {
-              onSelectCourse(null);
-              onNavigate(item.id);
-            }}
-            className={cn(
-              "fb-mobile-tab relative flex flex-col items-center justify-center gap-0.5 py-1.5 text-[0.625rem]",
-              active && "fb-mobile-tab-active"
-            )}
-          >
-            <span
-              className={cn(
-                "relative flex h-6 w-6 items-center justify-center transition-transform duration-150 drop-shadow-[0_1px_1.5px_rgba(20,35,68,0.28)] [&>svg]:h-6 [&>svg]:w-6",
-                active && "scale-[1.08]"
-              )}
-            >
-              {item.icon}
-              {item.badge !== undefined && (
-                <PopBadge
-                  count={item.badge}
-                  className="absolute -top-1 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.5625rem]"
-                />
-              )}
-            </span>
-            <span className="leading-none">{item.shortLabel}</span>
-          </button>
-        );
-      })}
-    </nav>
-  );
-}
-
 interface MainContentProps {
   session: Session;
   savedAccounts: Session[];
   nav: NavTab;
   selectedCourse: Course | null;
+  courseDeepLinkTarget: CourseDeepLinkTarget | null;
   settings: AppSettings;
   activeCourses: Course[];
   events: CalendarEvent[];
+  announcements: CourseAnnouncement[];
   notifications: MoodleNotification[];
   quickLinks: QuickLink[];
   dashboardLoading: boolean;
+  announcementsLoading: boolean;
   notifsLoading: boolean;
+  offlineStatsVersion: number;
   onSelectCourse: (course: Course | null) => void;
+  onConsumeDeepLinkTarget: () => void;
+  onOpenDeepLink: (target: CourseDeepLinkTarget) => void;
+  onOpenMoodleUrl: (url: string) => void;
   onNavigate: (tab: NavTab) => void;
   onToggleFavourite: (course: Course) => Promise<boolean>;
   onOpenWeb: (url: string, title?: string) => void;
@@ -640,6 +128,7 @@ interface MainContentProps {
   onRemoveAccount: (target: Session) => void;
   onOpenProfile: () => void;
   onOpenPersonalHub: (tab: "files" | "badges") => void;
+  onOpenOfflineManager: () => void;
   onLogout: () => void;
   onRefreshAll: () => void;
   appUpdater: AppUpdaterState;
@@ -654,6 +143,8 @@ function MainContent(props: MainContentProps) {
         session={session}
         course={selectedCourse}
         defaultCollapsed={settings.defaultCourseSectionsCollapsed}
+        initialTarget={props.courseDeepLinkTarget}
+        onConsumeInitialTarget={props.onConsumeDeepLinkTarget}
         onOpenWeb={(url) => onOpenWeb(url, selectedCourse.fullname)}
         onToast={onToast}
       />
@@ -664,10 +155,13 @@ function MainContent(props: MainContentProps) {
       <DashboardView
         courses={props.activeCourses}
         events={props.events}
+        announcements={props.announcements}
         quickLinks={props.quickLinks}
         settings={settings}
         loading={props.dashboardLoading}
+        announcementsLoading={props.announcementsLoading}
         onOpenCourse={props.onSelectCourse}
+        onOpenDeepLink={props.onOpenDeepLink}
         onToggleFavourite={props.onToggleFavourite}
         onGoToCourses={() => props.onNavigate("courses")}
         onOpenSettings={() => props.onNavigate("settings")}
@@ -690,7 +184,15 @@ function MainContent(props: MainContentProps) {
     );
   }
   if (nav === "calendar") {
-    return <CalendarView session={session} onOpenWeb={(url) => onOpenWeb(url)} onToast={onToast} />;
+    return (
+      <CalendarView
+        session={session}
+        courses={props.activeCourses}
+        onOpenDeepLink={props.onOpenDeepLink}
+        onOpenWeb={(url) => onOpenWeb(url)}
+        onToast={onToast}
+      />
+    );
   }
   if (nav === "messages") {
     return <MessagesView session={session} onToast={onToast} onUnreadChanged={props.onRefreshUnreadMsgs} />;
@@ -706,6 +208,7 @@ function MainContent(props: MainContentProps) {
         loading={props.notifsLoading}
         onRefresh={props.onRefreshNotifs}
         onOpenWeb={(url) => onOpenWeb(url)}
+        onOpenContext={props.onOpenMoodleUrl}
         onToast={onToast}
       />
     );
@@ -721,6 +224,8 @@ function MainContent(props: MainContentProps) {
       onRemoveAccount={props.onRemoveAccount}
       onOpenProfile={props.onOpenProfile}
       onOpenPersonalHub={props.onOpenPersonalHub}
+      onOpenOfflineManager={props.onOpenOfflineManager}
+      offlineStatsVersion={props.offlineStatsVersion}
       onLogout={props.onLogout}
       onAfterClearCache={props.onRefreshAll}
       appUpdater={props.appUpdater}
@@ -779,9 +284,11 @@ function isErrorToast(spec: { text: string }): boolean {
 
 function ToastBanner({
   toast,
+  hasBottomNav,
   onDismiss,
 }: {
   toast: string;
+  hasBottomNav: boolean;
   onDismiss: () => void;
 }) {
   const isError = isErrorToast({ text: toast });
@@ -794,7 +301,8 @@ function ToastBanner({
       transition={SPRING_FLUID}
       role={isError ? "alert" : "status"}
       className={cn(
-        "safe-toast-bottom fixed right-4 left-4 z-50 flex items-start justify-between gap-2.5 rounded-md border px-3.5 py-2 text-xs font-bold text-white shadow-lg sm:left-auto sm:max-w-md",
+        hasBottomNav ? "safe-toast-bottom" : "safe-toast-bottom-plain",
+        "fixed right-4 left-4 z-50 flex items-start justify-between gap-2.5 rounded-md border px-3.5 py-2 text-xs font-bold text-white shadow-lg sm:left-auto sm:max-w-md",
         isError
           ? "border-[#7f1d1d] bg-[#991b1b]/95"
           : "border-[#1d315c] bg-[#294174]/95"
@@ -816,25 +324,71 @@ function ToastBanner({
   );
 }
 
+function isGlobalSearchShortcutKey(e: KeyboardEvent): boolean {
+  const hasModifier = e.ctrlKey || e.metaKey;
+  if (!hasModifier || e.altKey) return false;
+  return e.key.toLowerCase() === "k";
+}
+
+function useGlobalSearchShortcut(opts: {
+  enabled: boolean;
+  onToggle: () => void;
+}) {
+  useEffect(() => {
+    if (!opts.enabled) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!isGlobalSearchShortcutKey(e)) return;
+      e.preventDefault();
+      opts.onToggle();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [opts.enabled, opts.onToggle]);
+}
+
 function AppOverlays({
   session,
+  activeCourses,
+  events,
+  announcements,
   personalHubTab,
   profileOpen,
-  toast,
+  searchOpen,
+  offlineManagerOpen,
+  catalogOpen,
   onClosePersonalHub,
   onCloseProfile,
-  onDismissToast,
+  onCloseSearch,
+  onCloseOfflineManager,
+  onCloseCatalog,
+  onOpenCourse,
+  onOpenDeepLink,
+  onOpenCatalog,
+  onCoursesChanged,
+  onOfflineFilesChanged,
   onOpenWeb,
   onAvatarUpdated,
   onToast,
 }: {
   session: Session;
+  activeCourses: Course[];
+  events: CalendarEvent[];
+  announcements: CourseAnnouncement[];
   personalHubTab: "files" | "badges" | null;
   profileOpen: boolean;
-  toast: string | null;
+  searchOpen: boolean;
+  offlineManagerOpen: boolean;
+  catalogOpen: boolean;
   onClosePersonalHub: () => void;
   onCloseProfile: () => void;
-  onDismissToast: () => void;
+  onCloseSearch: () => void;
+  onCloseOfflineManager: () => void;
+  onCloseCatalog: () => void;
+  onOpenCourse: (course: Course) => void;
+  onOpenDeepLink: (target: CourseDeepLinkTarget) => void;
+  onOpenCatalog: () => void;
+  onCoursesChanged: () => void;
+  onOfflineFilesChanged: () => void;
   onOpenWeb: (url: string, title?: string) => void;
   onAvatarUpdated: (update: { url?: string }) => void;
   onToast: (msg: string) => void;
@@ -867,7 +421,43 @@ function AppOverlays({
       </AnimatePresence>
 
       <AnimatePresence>
-        {toast && <ToastBanner toast={toast} onDismiss={onDismissToast} />}
+        {searchOpen && (
+          <GlobalSearchModal
+            key="global-search-modal"
+            session={session}
+            courses={activeCourses}
+            events={events}
+            announcements={announcements}
+            onClose={onCloseSearch}
+            onOpenCourse={onOpenCourse}
+            onOpenDeepLink={onOpenDeepLink}
+            onOpenCatalog={onOpenCatalog}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {offlineManagerOpen && (
+          <OfflineFilesModal
+            key="offline-files-modal"
+            courses={activeCourses}
+            onClose={onCloseOfflineManager}
+            onChanged={onOfflineFilesChanged}
+            onToast={onToast}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {catalogOpen && (
+          <CourseCatalogModal
+            key="global-catalog-modal"
+            session={session}
+            onClose={onCloseCatalog}
+            onEnrolled={onCoursesChanged}
+            onToast={onToast}
+          />
+        )}
       </AnimatePresence>
     </>
   );
@@ -952,6 +542,44 @@ function ScreenRouter({
   return <>{authenticatedView}</>;
 }
 
+const MAX_TAB_HISTORY = 10;
+
+interface TabNavState {
+  current: NavTab;
+  history: NavTab[];
+}
+
+function reduceNavigateTab(prev: TabNavState, nextTab: NavTab): TabNavState {
+  if (nextTab === prev.current) return prev;
+  if (nextTab === "dashboard") return { current: "dashboard", history: [] };
+  const deduped = prev.history.filter((t) => t !== nextTab);
+  const nextHistory = [...deduped, prev.current].slice(-MAX_TAB_HISTORY);
+  return { current: nextTab, history: nextHistory };
+}
+
+function reduceBackTab(prev: TabNavState): TabNavState {
+  if (prev.history.length === 0) return { current: "dashboard", history: [] };
+  const target = prev.history[prev.history.length - 1];
+  return { current: target, history: prev.history.slice(0, -1) };
+}
+
+function useTabNavigation() {
+  const [state, setState] = useState<TabNavState>({
+    current: "dashboard",
+    history: [],
+  });
+  const navigateTo = useCallback((nextTab: NavTab) => {
+    setState((prev) => reduceNavigateTab(prev, nextTab));
+  }, []);
+  const goBackTab = useCallback(() => {
+    setState((prev) => reduceBackTab(prev));
+  }, []);
+  const resetToDashboard = useCallback(() => {
+    setState({ current: "dashboard", history: [] });
+  }, []);
+  return { nav: state.current, navigateTo, goBackTab, resetToDashboard };
+}
+
 function useAppBackNavigation(opts: {
   hasSession: boolean;
   hasSelectedCourse: boolean;
@@ -959,15 +587,11 @@ function useAppBackNavigation(opts: {
   nav: NavTab;
   onClearCourse: () => void;
   onClearAuthOverlay: () => void;
-  onGoHome: () => void;
+  onGoBackTab: () => void;
 }) {
   useBackHandler({
-    enabled:
-      opts.hasSession &&
-      !opts.hasSelectedCourse &&
-      !opts.hasAuthOverlay &&
-      opts.nav !== "dashboard",
-    onBack: opts.onGoHome,
+    enabled: opts.hasSession && !opts.hasAuthOverlay && opts.nav !== "dashboard",
+    onBack: opts.onGoBackTab,
   });
   useBackHandler({
     enabled: opts.hasSession && opts.hasSelectedCourse && !opts.hasAuthOverlay,
@@ -998,14 +622,20 @@ export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [savedAccounts, setSavedAccounts] = useState<Session[]>([]);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
-  const [nav, setNav] = useState<NavTab>("dashboard");
+  const { nav, navigateTo, goBackTab, resetToDashboard } = useTabNavigation();
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [courseDeepLinkTarget, setCourseDeepLinkTarget] =
+    useState<CourseDeepLinkTarget | null>(null);
   const [quickLinks, setQuickLinks] = useState<QuickLink[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [tokenExpiredMsg, setTokenExpiredMsg] = useState<string | null>(null);
   const [authOverlay, setAuthOverlay] = useState<"reauth" | "addAccount" | null>(null);
   const [personalHubTab, setPersonalHubTab] = useState<"files" | "badges" | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [offlineManagerOpen, setOfflineManagerOpen] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [offlineStatsVersion, setOfflineStatsVersion] = useState(0);
 
   const showToast = useCallback((msg: string) => {
     setToast(formatToastText({ raw: msg }));
@@ -1025,6 +655,16 @@ export function App() {
 
   useAppZoomScale(settings.uiScale ?? UI_SCALE_DEFAULT, handleStepZoomScale);
 
+  const toggleSearch = useCallback(() => setSearchOpen((v) => !v), []);
+  useGlobalSearchShortcut({
+    enabled: Boolean(session && !authOverlay),
+    onToggle: toggleSearch,
+  });
+
+  useAndroidBackNavigation({
+    onExitPrompt: () => showToast("Tekan kembali sekali lagi untuk keluar"),
+  });
+
   useAppBackNavigation({
     hasSession: Boolean(session),
     hasSelectedCourse: Boolean(selectedCourse),
@@ -1032,7 +672,7 @@ export function App() {
     nav,
     onClearCourse: () => setSelectedCourse(null),
     onClearAuthOverlay: () => setAuthOverlay(null),
-    onGoHome: () => setNav("dashboard"),
+    onGoBackTab: goBackTab,
   });
 
   const dismissToast = useCallback(() => setToast(null), []);
@@ -1076,8 +716,19 @@ export function App() {
 
   const eventsCache = useSmartCache<CalendarEvent[]>(
     userId ? `events:${userId}` : null,
-    () => getUpcomingEvents(session!, 25),
+    () => getUpcomingEvents(session!, 50),
     [userId]
+  );
+
+  const activeCourseIdsKey = (activeCoursesCache.data ?? [])
+    .map((c) => c.id)
+    .join(",");
+  const announcementsCache = useSmartCache<CourseAnnouncement[]>(
+    userId && activeCourseIdsKey
+      ? `announcements:${userId}:${activeCourseIdsKey}`
+      : null,
+    () => getRecentAnnouncements(session!, activeCoursesCache.data ?? [], 14),
+    [userId, activeCourseIdsKey]
   );
 
   const notifsCache = useSmartCache<{
@@ -1148,7 +799,7 @@ export function App() {
       if (disposed) return;
       if (payload.kind === "moodle_notif") {
         setSelectedCourse(null);
-        setNav("notifications");
+        navigateTo("notifications");
         return;
       }
       if (payload.courseId) {
@@ -1161,7 +812,7 @@ export function App() {
         }
       }
       setSelectedCourse(null);
-      setNav("dashboard");
+      resetToDashboard();
     }).then((fn) => {
       if (disposed) fn();
       else cleanup = fn;
@@ -1179,6 +830,7 @@ export function App() {
     const timer = setInterval(() => {
       void activeCoursesCache.refresh();
       void eventsCache.refresh();
+      void announcementsCache.refresh();
       void notifsCache.refresh();
       void unreadMsgsCache.refresh();
     }, ms);
@@ -1199,7 +851,7 @@ export function App() {
     setTokenExpiredMsg(null);
     setAuthOverlay(null);
     setSelectedCourse(null);
-    setNav("dashboard");
+    resetToDashboard();
     showToast(`Selamat datang, ${newSession.fullname}!`);
   }
 
@@ -1209,7 +861,7 @@ export function App() {
     setSession(target);
     setTokenExpiredMsg(null);
     setSelectedCourse(null);
-    setNav("dashboard");
+    resetToDashboard();
     showToast(`Beralih ke akun ${target.fullname}`);
   }
 
@@ -1235,7 +887,7 @@ export function App() {
     setTokenExpiredMsg(null);
     setAuthOverlay(null);
     setSelectedCourse(null);
-    setNav("dashboard");
+    resetToDashboard();
   }
 
   async function handleOpenWeb(url: string, title?: string) {
@@ -1252,6 +904,53 @@ export function App() {
         `Gagal membuka browser: ${err instanceof Error ? err.message : String(err)}`
       );
     }
+  }
+
+  async function resolveCourseForTarget(
+    target: CourseDeepLinkTarget
+  ): Promise<Course | null> {
+    const list = activeCoursesCache.data ?? [];
+    if (target.courseId) {
+      return list.find((c) => c.id === target.courseId) ?? null;
+    }
+    if (target.cmid && session) {
+      const cached = await readCachedCourseModules(session.userid);
+      const hit = cached.find((entry) => entry.mod.id === target.cmid);
+      if (hit) {
+        return list.find((c) => c.id === hit.courseId) ?? null;
+      }
+    }
+    return null;
+  }
+
+  async function handleOpenDeepLink(target: CourseDeepLinkTarget) {
+    const course = await resolveCourseForTarget(target);
+    if (course) {
+      setSelectedCourse(course);
+      setCourseDeepLinkTarget(target);
+      return;
+    }
+    if (target.fallbackUrl) {
+      await handleOpenWeb(target.fallbackUrl);
+    }
+  }
+
+  async function handleOpenMoodleUrl(url: string) {
+    if (/\/grade\/report\//i.test(url)) {
+      setSelectedCourse(null);
+      navigateTo("grades");
+      return;
+    }
+    const parsed = parseMoodleDeepLink(url);
+    if (parsed) {
+      const course = await resolveCourseForTarget(parsed);
+      if (course) {
+        setSelectedCourse(course);
+        setCourseDeepLinkTarget(parsed);
+        return;
+      }
+    }
+    await handleOpenWeb(url);
   }
 
   async function handleToggleFavourite(course: Course): Promise<boolean> {
@@ -1288,6 +987,7 @@ export function App() {
     const tasks: Array<Promise<unknown>> = [
       activeCoursesCache.refresh(),
       eventsCache.refresh(),
+      announcementsCache.refresh(),
       notifsCache.refresh(),
       unreadMsgsCache.refresh(),
     ];
@@ -1304,12 +1004,14 @@ export function App() {
   const isSyncing = [
     activeCoursesCache.syncing,
     eventsCache.syncing,
+    announcementsCache.syncing,
     notifsCache.syncing,
     unreadMsgsCache.syncing,
   ].some(Boolean);
   const primaryNavItems = buildPrimaryNavItems({ unreadNotifs: unreadCount, unreadMessages });
   const contextualWebUrl = session ? getContextualWebUrl(session, selectedCourse) : "";
   const eventsList = eventsCache.data ?? [];
+  const announcementsList = announcementsCache.data ?? [];
   const notificationsList = notifsCache.data?.notifications ?? [];
   const dashboardLoading = [activeCoursesCache.loading, eventsCache.loading].some(
     Boolean
@@ -1326,8 +1028,9 @@ export function App() {
         lastSyncedAt={activeCoursesCache.updatedAt}
         contextualWebUrl={contextualWebUrl}
         unreadNotifs={unreadCount}
+        onOpenSearch={() => setSearchOpen(true)}
         onSelectCourse={setSelectedCourse}
-        onNavigate={setNav}
+        onNavigate={navigateTo}
         onRefreshAll={() => void handleRefreshAll()}
         onOpenWeb={(url, title) => void handleOpenWeb(url, title)}
       />
@@ -1343,7 +1046,7 @@ export function App() {
           isSyncing={isSyncing}
           lastSyncedAt={activeCoursesCache.updatedAt}
           onSelectCourse={setSelectedCourse}
-          onNavigate={setNav}
+          onNavigate={navigateTo}
           onOpenProfile={() => setProfileOpen(true)}
           onOpenWeb={(url) => void handleOpenWeb(url)}
           onAddQuickLink={handleAddQuickLink}
@@ -1378,15 +1081,22 @@ export function App() {
                   savedAccounts={savedAccounts}
                   nav={nav}
                   selectedCourse={selectedCourse}
+                  courseDeepLinkTarget={courseDeepLinkTarget}
                   settings={settings}
                   activeCourses={activeCourses}
                   events={eventsList}
+                  announcements={announcementsList}
                   notifications={notificationsList}
                   quickLinks={quickLinks}
                   dashboardLoading={dashboardLoading}
+                  announcementsLoading={announcementsCache.loading}
                   notifsLoading={notifsCache.loading}
+                  offlineStatsVersion={offlineStatsVersion}
                   onSelectCourse={setSelectedCourse}
-                  onNavigate={setNav}
+                  onConsumeDeepLinkTarget={() => setCourseDeepLinkTarget(null)}
+                  onOpenDeepLink={(target) => void handleOpenDeepLink(target)}
+                  onOpenMoodleUrl={(url) => void handleOpenMoodleUrl(url)}
+                  onNavigate={navigateTo}
                   onToggleFavourite={handleToggleFavourite}
                   onOpenWeb={(url, title) => void handleOpenWeb(url, title)}
                   onAddQuickLink={handleAddQuickLink}
@@ -1400,6 +1110,7 @@ export function App() {
                   onRemoveAccount={(target) => void handleRemoveAccount(target)}
                   onOpenProfile={() => setProfileOpen(true)}
                   onOpenPersonalHub={(tab) => setPersonalHubTab(tab)}
+                  onOpenOfflineManager={() => setOfflineManagerOpen(true)}
                   onLogout={() => void handleLogout()}
                   onRefreshAll={() => void handleRefreshAll()}
                   appUpdater={appUpdater}
@@ -1416,17 +1127,29 @@ export function App() {
         selectedCourse={selectedCourse}
         primaryNavItems={primaryNavItems}
         onSelectCourse={setSelectedCourse}
-        onNavigate={setNav}
+        onNavigate={navigateTo}
       />
 
       <AppOverlays
         session={session}
+        activeCourses={activeCourses}
+        events={eventsList}
+        announcements={announcementsList}
         personalHubTab={personalHubTab}
         profileOpen={profileOpen}
-        toast={toast}
+        searchOpen={searchOpen}
+        offlineManagerOpen={offlineManagerOpen}
+        catalogOpen={catalogOpen}
         onClosePersonalHub={() => setPersonalHubTab(null)}
         onCloseProfile={() => setProfileOpen(false)}
-        onDismissToast={dismissToast}
+        onCloseSearch={() => setSearchOpen(false)}
+        onCloseOfflineManager={() => setOfflineManagerOpen(false)}
+        onCloseCatalog={() => setCatalogOpen(false)}
+        onOpenCourse={(course) => setSelectedCourse(course)}
+        onOpenDeepLink={(target) => void handleOpenDeepLink(target)}
+        onOpenCatalog={() => setCatalogOpen(true)}
+        onCoursesChanged={() => void activeCoursesCache.refresh()}
+        onOfflineFilesChanged={() => setOfflineStatsVersion((v) => v + 1)}
         onOpenWeb={(url, title) => void handleOpenWeb(url, title)}
         onAvatarUpdated={(update) => void handleAvatarUpdated(update)}
         onToast={showToast}
@@ -1452,6 +1175,15 @@ export function App() {
             isAutoPrompt={appUpdater.isAutoPrompt}
             onClose={appUpdater.closeUpdateModal}
             onToast={showToast}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {toast && (
+          <ToastBanner
+            toast={toast}
+            hasBottomNav={Boolean(session && !authOverlay)}
+            onDismiss={dismissToast}
           />
         )}
       </AnimatePresence>

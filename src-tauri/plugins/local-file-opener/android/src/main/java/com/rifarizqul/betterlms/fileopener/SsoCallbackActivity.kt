@@ -1,4 +1,7 @@
-package id.ac.itk.betterlms.fileopener
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
+package com.rifarizqul.betterlms.fileopener
 
 import android.app.Activity
 import android.content.Intent

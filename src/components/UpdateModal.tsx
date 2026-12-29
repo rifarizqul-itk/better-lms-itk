@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
@@ -227,7 +230,7 @@ export function UpdateModal({
         <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#d8dfea] bg-[#f7f9fc] px-3 py-2.5">
           <div>
             <p className="text-sm font-bold text-[#1d3566]">
-              Better LMS ITK v{update.version}
+              BetterLMS v{update.version}
             </p>
             <p className="text-xs text-[#475569]">
               Terpasang: v{update.currentVersion}

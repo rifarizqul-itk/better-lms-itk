@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "id.ac.itk.betterlms.fileopener"
+    namespace = "com.rifarizqul.betterlms.fileopener"
     compileSdk = 36
 
     defaultConfig {

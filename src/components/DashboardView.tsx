@@ -1,7 +1,12 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { motion } from "motion/react";
 import {
   AlertTriangle,
   ChevronRight,
+  Megaphone,
+  Pin,
   SlidersHorizontal,
   Star,
 } from "lucide-react";
@@ -16,11 +21,16 @@ import {
   StaggerItem,
 } from "@/components/MotionPrimitives";
 import { QuickLinksPanel } from "@/components/QuickLinksPanel";
+import {
+  buildDeepLinkFromCalendarEvent,
+  type CourseDeepLinkTarget,
+} from "@/lib/moodleDeepLink";
 import { formatModuleLabel } from "@/lib/moodleLabels";
 import type {
   AppSettings,
   CalendarEvent,
   Course,
+  CourseAnnouncement,
   DashboardWidgetId,
   QuickLink,
 } from "@/lib/types";
@@ -34,10 +44,13 @@ import {
 interface DashboardViewProps {
   courses: Course[];
   events: CalendarEvent[];
+  announcements: CourseAnnouncement[];
   quickLinks: QuickLink[];
   settings: AppSettings;
   loading: boolean;
+  announcementsLoading: boolean;
   onOpenCourse: (course: Course) => void;
+  onOpenDeepLink: (target: CourseDeepLinkTarget) => void;
   onToggleFavourite: (course: Course) => Promise<boolean>;
   onGoToCourses: () => void;
   onOpenSettings: () => void;
@@ -48,13 +61,12 @@ interface DashboardViewProps {
 
 function openEventTarget(
   ev: CalendarEvent,
-  courses: Course[],
-  onOpenCourse: (course: Course) => void,
+  onOpenDeepLink: (target: CourseDeepLinkTarget) => void,
   onOpenWeb: (url: string) => void
 ) {
-  const matchedCourse = courses.find((c) => c.id === ev.course?.id);
-  if (matchedCourse) {
-    onOpenCourse(matchedCourse);
+  const target = buildDeepLinkFromCalendarEvent(ev);
+  if (target) {
+    onOpenDeepLink(target);
     return;
   }
   const url = ev.action?.url || ev.url;
@@ -81,14 +93,12 @@ function getDeadlineAccentClass(timesort: number): string {
 function UrgentEventsWidget({
   urgentEvents,
   thresholdHours,
-  courses,
-  onOpenCourse,
+  onOpenDeepLink,
   onOpenWeb,
 }: {
   urgentEvents: CalendarEvent[];
   thresholdHours: number;
-  courses: Course[];
-  onOpenCourse: (course: Course) => void;
+  onOpenDeepLink: (target: CourseDeepLinkTarget) => void;
   onOpenWeb: (url: string) => void;
 }) {
   if (urgentEvents.length === 0) return null;
@@ -132,7 +142,7 @@ function UrgentEventsWidget({
               </span>
               <button
                 type="button"
-                onClick={() => openEventTarget(ev, courses, onOpenCourse, onOpenWeb)}
+                onClick={() => openEventTarget(ev, onOpenDeepLink, onOpenWeb)}
                 className="fb-blue-btn px-2.5 py-1 text-xs"
               >
                 Buka
@@ -147,20 +157,18 @@ function UrgentEventsWidget({
 
 function UpcomingEventRow({
   ev,
-  courses,
-  onOpenCourse,
+  onOpenDeepLink,
   onOpenWeb,
 }: {
   ev: CalendarEvent;
-  courses: Course[];
-  onOpenCourse: (course: Course) => void;
+  onOpenDeepLink: (target: CourseDeepLinkTarget) => void;
   onOpenWeb: (url: string) => void;
 }) {
   const overdue = ev.timesort < Math.floor(Date.now() / 1000);
   const accentClass = getDeadlineAccentClass(ev.timesort);
   return (
     <div
-      onClick={() => openEventTarget(ev, courses, onOpenCourse, onOpenWeb)}
+      onClick={() => openEventTarget(ev, onOpenDeepLink, onOpenWeb)}
       className="fb-row-interactive flex cursor-pointer items-stretch justify-between gap-3 px-3.5 py-3"
     >
       <div className="flex min-w-0 flex-1 items-stretch gap-2.5">
@@ -195,19 +203,96 @@ function UpcomingEventRow({
   );
 }
 
+function AnnouncementsWidget({
+  announcements,
+  loading,
+  onOpenDeepLink,
+}: {
+  announcements: CourseAnnouncement[];
+  loading: boolean;
+  onOpenDeepLink: (target: CourseDeepLinkTarget) => void;
+}) {
+  return (
+    <section className="fb-panel overflow-hidden">
+      <div className="fb-section-header flex items-center justify-between gap-2 px-3.5 py-2 text-xs">
+        <span className="flex items-center gap-1.5">
+          <Megaphone className="h-4 w-4 shrink-0 text-[#3b5998]" />
+          Pengumuman Terbaru ({announcements.length})
+        </span>
+        <span className="text-[0.625rem] font-bold">
+          14 hari terakhir
+        </span>
+      </div>
+
+      {loading && announcements.length === 0 ? (
+        <div className="space-y-2 p-3.5">
+          {[1, 2].map((i) => (
+            <div key={i} className="fb-skeleton h-12 rounded" />
+          ))}
+        </div>
+      ) : announcements.length === 0 ? (
+        <div className="p-5 text-center text-xs text-[#475569]">
+          Belum ada pengumuman.
+        </div>
+      ) : (
+        <div
+          data-ptr-ignore="true"
+          className="max-h-72 divide-y divide-[#d8dfea] overflow-y-auto overscroll-y-contain"
+        >
+          {announcements.map((item) => (
+            <button
+              key={`${item.forumId}-${item.discussionId}`}
+              type="button"
+              onClick={() =>
+                onOpenDeepLink({
+                  courseId: item.courseId,
+                  cmid: item.cmid,
+                  modname: "forum",
+                  discussionId: item.discussionId,
+                })
+              }
+              className="fb-row-interactive flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  {item.pinned && (
+                    <Pin className="h-3 w-3 shrink-0 text-[#3b5998]" />
+                  )}
+                  <p className="fb-link truncate text-sm font-bold hover:underline">
+                    {item.subject}
+                  </p>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-[#475569]">
+                  {item.courseName}
+                  {item.authorName ? ` · ${item.authorName}` : ""} ·{" "}
+                  {formatDateTime(item.timestamp)}
+                </p>
+                {item.preview && (
+                  <p className="mt-1 line-clamp-1 text-xs text-[#334155]">
+                    {item.preview}
+                  </p>
+                )}
+              </div>
+              <ChevronRight className="fb-chevron-nudge h-4 w-4 shrink-0 text-[#8b9dc3]" />
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function UpcomingEventsWidget({
   upcomingEvents,
   loading,
   urgentShown,
-  courses,
-  onOpenCourse,
+  onOpenDeepLink,
   onOpenWeb,
 }: {
   upcomingEvents: CalendarEvent[];
   loading: boolean;
   urgentShown: boolean;
-  courses: Course[];
-  onOpenCourse: (course: Course) => void;
+  onOpenDeepLink: (target: CourseDeepLinkTarget) => void;
   onOpenWeb: (url: string) => void;
 }) {
   const emptyMessage = urgentShown
@@ -240,8 +325,7 @@ function UpcomingEventsWidget({
             <UpcomingEventRow
               key={ev.id}
               ev={ev}
-              courses={courses}
-              onOpenCourse={onOpenCourse}
+              onOpenDeepLink={onOpenDeepLink}
               onOpenWeb={onOpenWeb}
             />
           ))
@@ -406,10 +490,13 @@ function ActiveCoursesWidget({
 export function DashboardView({
   courses,
   events,
+  announcements,
   quickLinks,
   settings,
   loading,
+  announcementsLoading,
   onOpenCourse,
+  onOpenDeepLink,
   onToggleFavourite,
   onGoToCourses,
   onOpenSettings,
@@ -442,9 +529,16 @@ export function DashboardView({
         key="urgent"
         urgentEvents={urgentEvents}
         thresholdHours={settings.urgentThresholdHours}
-        courses={courses}
-        onOpenCourse={onOpenCourse}
+        onOpenDeepLink={onOpenDeepLink}
         onOpenWeb={onOpenWeb}
+      />
+    ),
+    announcements: () => (
+      <AnnouncementsWidget
+        key="announcements"
+        announcements={announcements}
+        loading={announcementsLoading}
+        onOpenDeepLink={onOpenDeepLink}
       />
     ),
     upcoming: () => (
@@ -453,8 +547,7 @@ export function DashboardView({
         upcomingEvents={upcomingEvents}
         loading={loading}
         urgentShown={urgentWidgetOn && urgentEvents.length > 0}
-        courses={courses}
-        onOpenCourse={onOpenCourse}
+        onOpenDeepLink={onOpenDeepLink}
         onOpenWeb={onOpenWeb}
       />
     ),

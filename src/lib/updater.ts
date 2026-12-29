@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
@@ -11,7 +14,7 @@ export const REPO_RELEASES_URL =
   "https://github.com/rifarizqul-itk/better-lms-itk/releases/latest";
 
 const AUTO_CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000;
-const FALLBACK_APP_VERSION = "0.8.0";
+const FALLBACK_APP_VERSION = "0.9.0";
 
 export type UpdatePlatform = "desktop" | "android";
 

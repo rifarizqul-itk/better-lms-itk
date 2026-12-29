@@ -1,9 +1,11 @@
 [package]
 name = "tauri-plugin-local-file-opener"
 version = "0.1.0"
+authors = ["Muhammad Rifa Al Rizqul Aulia", "BetterLMS Contributors"]
+license-file = "../../../LICENSE"
 edition = "2021"
 links = "tauri-plugin-local-file-opener"
-description = "Android FileProvider ACTION_VIEW and MediaStore Downloads exporter for Better LMS ITK"
+description = "Android FileProvider ACTION_VIEW and MediaStore Downloads exporter for BetterLMS"
 
 [dependencies]
 tauri = { version = "2" }

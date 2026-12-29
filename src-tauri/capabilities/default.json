@@ -1,10 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default capabilities for Better LMS ITK",
+  "description": "Default capabilities for BetterLMS",
   "windows": ["main"],
   "permissions": [
     "core:default",
+    "core:app:allow-exit",
     "opener:default",
     "opener:allow-open-url",
     {

@@ -1,11 +1,22 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { load, type Store } from "@tauri-apps/plugin-store";
 import { isTauriEnv } from "./moodle";
-import type { AppSettings, QuickLink, Session, ThemeMode } from "./types";
+import type {
+  AppSettings,
+  CachedCourseModuleEntry,
+  CourseSection,
+  QuickLink,
+  Session,
+  ThemeMode,
+} from "./types";
 
 export const UI_SCALE_MIN = 75;
 export const UI_SCALE_MAX = 130;
 export const UI_SCALE_STEP = 5;
 export const UI_SCALE_DEFAULT = 100;
+export const SETTINGS_SCHEMA_VERSION = 2;
 
 export function clampUiScale(raw: number): number {
   if (!Number.isFinite(raw)) return UI_SCALE_DEFAULT;
@@ -21,6 +32,7 @@ function resolveSavedUiScale(saved: Partial<AppSettings>): number {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  settingsVersion: SETTINGS_SCHEMA_VERSION,
   webOpenMode: "in-app",
   useAutologin: true,
   notificationsEnabled: true,
@@ -31,12 +43,13 @@ export const DEFAULT_SETTINGS: AppSettings = {
   urgentThresholdHours: 48,
   autoSyncMinutes: 15,
   defaultCoursesTab: "inprogress",
-  defaultCourseSectionsCollapsed: false,
+  defaultCourseSectionsCollapsed: true,
   uiScale: UI_SCALE_DEFAULT,
   contentWidth: "normal",
   downloadDir: "",
   dashboardWidgets: [
     { id: "urgent", enabled: true },
+    { id: "announcements", enabled: true },
     { id: "upcoming", enabled: true },
     { id: "progress", enabled: true },
     { id: "pinnedCourses", enabled: false },
@@ -45,7 +58,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   ],
 };
 
-const STORE_FILE = "better-lms-itk.json";
+const STORE_FILE = "betterlms.json";
 
 let storePromise: Promise<Store | null> | null = null;
 
@@ -174,16 +187,101 @@ export async function loadSettings(): Promise<AppSettings> {
     ...DEFAULT_SETTINGS.dashboardWidgets.filter((w) => !knownIds.has(w.id)),
   ];
 
-  return {
+  const needsCollapseDefaultMigration =
+    (saved.settingsVersion ?? 1) < SETTINGS_SCHEMA_VERSION;
+  const resolved: AppSettings = {
     ...DEFAULT_SETTINGS,
     ...saved,
+    settingsVersion: SETTINGS_SCHEMA_VERSION,
+    defaultCourseSectionsCollapsed: needsCollapseDefaultMigration
+      ? true
+      : (saved.defaultCourseSectionsCollapsed ?? DEFAULT_SETTINGS.defaultCourseSectionsCollapsed),
     uiScale: resolveSavedUiScale(saved),
     dashboardWidgets: mergedWidgets,
   };
+  if (needsCollapseDefaultMigration) {
+    void saveSettings(resolved);
+  }
+  return resolved;
 }
 
 export async function saveSettings(settings: AppSettings): Promise<void> {
   await storeSet("appSettings", settings);
+}
+
+function extractModulesFromSections(spec: {
+  courseId: number;
+  sections: CourseSection[];
+}): CachedCourseModuleEntry[] {
+  const entries: CachedCourseModuleEntry[] = [];
+  for (const section of spec.sections) {
+    const sectionName = section.name || `Topik ${section.section}`;
+    for (const mod of section.modules ?? []) {
+      if (mod.modname === "label") continue;
+      entries.push({ courseId: spec.courseId, sectionName, mod });
+    }
+  }
+  return entries;
+}
+
+function parseCourseIdFromCacheKey(spec: {
+  key: string;
+  prefix: string;
+}): number | null {
+  if (!spec.key.startsWith(spec.prefix)) return null;
+  const courseId = Number(spec.key.slice(spec.prefix.length));
+  return Number.isFinite(courseId) && courseId > 0 ? courseId : null;
+}
+
+async function readCachedModulesFromStore(spec: {
+  store: Store;
+  prefix: string;
+}): Promise<CachedCourseModuleEntry[]> {
+  const results: CachedCourseModuleEntry[] = [];
+  const keys = await spec.store.keys();
+  for (const key of keys) {
+    const courseId = parseCourseIdFromCacheKey({ key, prefix: spec.prefix });
+    if (!courseId) continue;
+    const env = await spec.store.get<CacheEnvelope<CourseSection[]>>(key);
+    if (Array.isArray(env?.data)) {
+      results.push(...extractModulesFromSections({ courseId, sections: env.data }));
+    }
+  }
+  return results;
+}
+
+function parseLocalStorageSections(spec: { raw: string | null }): CourseSection[] {
+  if (!spec.raw) return [];
+  try {
+    const env = JSON.parse(spec.raw) as CacheEnvelope<CourseSection[]> | null;
+    return Array.isArray(env?.data) ? env.data : [];
+  } catch {
+    return [];
+  }
+}
+
+function readCachedModulesFromLocalStorage(spec: {
+  prefix: string;
+}): CachedCourseModuleEntry[] {
+  const lsPrefix = `blms:${spec.prefix}`;
+  const results: CachedCourseModuleEntry[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    const courseId = key ? parseCourseIdFromCacheKey({ key, prefix: lsPrefix }) : null;
+    if (!courseId || !key) continue;
+    const sections = parseLocalStorageSections({ raw: localStorage.getItem(key) });
+    results.push(...extractModulesFromSections({ courseId, sections }));
+  }
+  return results;
+}
+
+export async function readCachedCourseModules(
+  userId: number
+): Promise<CachedCourseModuleEntry[]> {
+  const prefix = `cache:course_contents:${userId}:`;
+  const store = await getStore();
+  if (store) return readCachedModulesFromStore({ store, prefix });
+  return readCachedModulesFromLocalStorage({ prefix });
 }
 
 export async function clearApiCache(): Promise<number> {

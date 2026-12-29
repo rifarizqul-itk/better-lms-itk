@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
@@ -284,7 +287,7 @@ function ThreadPane({
   const title = getConversationTitle(conversation, selfId);
 
   return (
-    <div className="flex h-[min(540px,calc(100dvh-12.5rem))] min-h-[340px] flex-col bg-white">
+    <div className="flex h-[min(540px,calc(100dvh-8.5rem))] min-h-[210px] flex-col bg-white md:h-[min(540px,calc(100dvh-12.5rem))] md:min-h-[340px]">
       <ThreadHeader title={title} onBackMobile={onBackMobile} />
       <ThreadMessagesList loadingMessages={loadingMessages} messages={messages} selfId={selfId} />
       <ThreadReplyBar
@@ -312,7 +315,7 @@ function ThreadHeader({
         className="fb-silver-btn inline-flex items-center justify-center p-1 md:hidden"
         aria-label="Kembali"
       >
-        <ArrowLeft className="h-3.5 w-3.5" />
+        <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
       </button>
       <p className="truncate text-xs font-bold text-[#1a305e]">{title}</p>
     </div>
@@ -419,6 +422,56 @@ function ThreadMessagesList({
   );
 }
 
+function isSameMessageList(
+  prev: ConversationMessage[],
+  next: ConversationMessage[]
+): boolean {
+  if (prev.length !== next.length) return false;
+  return prev[prev.length - 1]?.id === next[next.length - 1]?.id;
+}
+
+function fetchFreshConversationMessages(spec: {
+  session: Session;
+  conversationId: number;
+  onLoaded: (fresh: ConversationMessage[]) => void;
+}): void {
+  if (document.visibilityState !== "visible") return;
+  void getConversationMessages(spec.session, {
+    conversationId: spec.conversationId,
+    limitNum: 50,
+  })
+    .then(spec.onLoaded)
+    .catch(() => undefined);
+}
+
+function useConversationAutoRefresh(spec: {
+  session: Session;
+  conversationId?: number;
+  onMessages: (next: ConversationMessage[]) => void;
+}) {
+  const onMessagesRef = useRef(spec.onMessages);
+  onMessagesRef.current = spec.onMessages;
+
+  useEffect(() => {
+    const convId = spec.conversationId;
+    if (!convId) return;
+    let active = true;
+    const timer = window.setInterval(() => {
+      fetchFreshConversationMessages({
+        session: spec.session,
+        conversationId: convId,
+        onLoaded: (fresh) => {
+          if (active) onMessagesRef.current(fresh);
+        },
+      });
+    }, 12000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [spec.session, spec.conversationId]);
+}
+
 function useMessagesBackNavigation(opts: {
   composeMode: boolean;
   hasSelectedConv: boolean;
@@ -477,6 +530,13 @@ export function MessagesView({
   useEffect(() => {
     void loadInbox();
   }, [loadInbox]);
+
+  useConversationAutoRefresh({
+    session,
+    conversationId: selectedConv?.id,
+    onMessages: (fresh) =>
+      setMessages((prev) => (isSameMessageList(prev, fresh) ? prev : fresh)),
+  });
 
   async function handleSelectConversation(conv: MoodleConversation) {
     setSelectedConv(conv);
@@ -621,8 +681,9 @@ export function MessagesView({
 
       <div className="grid grid-cols-1 divide-y divide-[#d8dfea] md:grid-cols-12 md:divide-x md:divide-y-0">
         <div
+          data-ptr-ignore="true"
           className={cn(
-            "max-h-[min(540px,calc(100dvh-12.5rem))] divide-y divide-[#d8dfea] overflow-y-auto overscroll-y-contain md:col-span-5",
+            "max-h-[min(540px,calc(100dvh-11.5rem))] divide-y divide-[#d8dfea] overflow-y-auto overscroll-y-contain md:col-span-5",
             selectedConv && "hidden md:block"
           )}
         >

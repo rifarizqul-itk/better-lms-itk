@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -58,13 +61,13 @@ function parseTokenPayload(rawInput: string): ParsedToken {
 
 function LoginBrandHeader() {
   return (
-    <div className="mb-6 text-center">
+    <div className="fb-login-brand mb-6 text-center">
       <BrandMascot
         variant="character"
-        className="mx-auto mb-2 h-16 w-16"
-        label="Better LMS ITK"
+        className="fb-login-mascot mx-auto mb-2 h-16 w-16"
+        label="BetterLMS"
       />
-      <h1 className="fb-wordmark text-4xl tracking-tight">betterlms</h1>
+      <h1 className="fb-wordmark fb-login-title text-4xl tracking-tight">betterlms</h1>
       <p className="mt-1 text-xs font-medium text-blue-100/90 drop-shadow-xs">
         E-Learning Institut Teknologi Kalimantan
       </p>
@@ -327,6 +330,16 @@ function LoginFormFooter({
   );
 }
 
+function scrollFocusedFieldIntoView(e: React.FocusEvent<HTMLFormElement>): void {
+  const target = e.target;
+  if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) {
+    return;
+  }
+  window.setTimeout(() => {
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, 180);
+}
+
 function LoginServerTrustBadge() {
   return (
     <div className="mt-4 flex items-center justify-center text-[0.6875rem] text-blue-100/90">
@@ -411,7 +424,7 @@ export function LoginView({
 
   return (
     <div
-      className="safe-top safe-bottom flex h-dvh flex-col items-center justify-center overflow-y-auto overscroll-y-contain px-4"
+      className="safe-top safe-bottom flex h-dvh flex-col items-center overflow-y-auto overscroll-y-contain px-4"
       style={{
         background: "linear-gradient(180deg, #5c76ab 0%, #3b5998 42%, #294174 100%)",
       }}
@@ -420,7 +433,7 @@ export function LoginView({
         initial={{ opacity: 0, y: 14, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={SPRING_FLUID}
-        className="w-full max-w-sm py-8"
+        className="fb-login-card my-auto w-full max-w-sm py-6 sm:py-8"
       >
         <LoginBrandHeader />
         <LoginReasonBanner text={reasonBanner} />
@@ -433,7 +446,11 @@ export function LoginView({
           }}
         />
 
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form
+          onSubmit={handleSubmit}
+          onFocusCapture={scrollFocusedFieldIntoView}
+          className="space-y-3"
+        >
           <SmoothCollapse isOpen={mode === "sso"}>
             <SsoInstructionsBox onLaunch={() => void handleLaunchSso()} />
           </SmoothCollapse>

@@ -835,10 +835,46 @@
   bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
 }
 
+.safe-toast-bottom-plain {
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
 @media (min-width: 768px) {
-  .safe-toast-bottom {
+  .safe-toast-bottom,
+  .safe-toast-bottom-plain {
     bottom: 1.25rem;
   }
+}
+
+/* Compact login header when soft keyboard shrinks mobile viewport height */
+@media (max-height: 580px) {
+  .fb-login-card {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+  .fb-login-brand {
+    margin-bottom: 0.875rem;
+  }
+  .fb-login-mascot {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-bottom: 0.25rem;
+  }
+  .fb-login-title {
+    font-size: 1.75rem;
+    line-height: 2rem;
+  }
+}
+
+/* Hide mobile bottom navigation bar while Android soft keyboard is open */
+.blms-keyboard-open .fb-mobile-tab-bar {
+  display: none !important;
+}
+.blms-keyboard-open .safe-bottom-main {
+  padding-bottom: 1rem;
+}
+.blms-keyboard-open .safe-toast-bottom {
+  bottom: 0.75rem;
 }
 
 /* Rich Moodle HTML Content (Labels, Section Summaries, Assignment Intros) */

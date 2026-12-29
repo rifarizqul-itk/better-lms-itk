@@ -1,6 +1,12 @@
-import { moodleCall } from "./moodle";
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
+import { getSubmissionStatus, moodleCall } from "./moodle";
+import { stripHtml } from "./utils";
 import type {
+  Assignment,
   CatalogCourse,
+  Course,
   CourseCategory,
   CourseGroup,
   CourseParticipant,
@@ -11,6 +17,9 @@ import type {
   QuizAttemptReview,
   SelfEnrolInstanceInfo,
   Session,
+  SubmissionStatus,
+  TrackedAssignmentItem,
+  TrackedAssignmentState,
 } from "./types";
 
 // ─── Quiz (mod_quiz) ────────────────────────────────────────────────────────
@@ -212,4 +221,136 @@ export async function selfEnrolCourse(
     "enrol_self_enrol_user",
     params
   );
+}
+
+// ─── Cross-Course Assignment Tracker ────────────────────────────────────────
+
+function resolveEffectiveDueDate(
+  assignment: Assignment,
+  status: SubmissionStatus | null
+): number {
+  const extDue = status?.lastattempt?.extensionduedate;
+  return extDue && extDue > 0 ? extDue : assignment.duedate;
+}
+
+function extractSubmissionState(status: SubmissionStatus | null): string | undefined {
+  const attempt = status?.lastattempt;
+  if (!attempt) return undefined;
+  return (attempt.teamsubmission ?? attempt.submission)?.status;
+}
+
+function isAssignmentGraded(spec: {
+  status: SubmissionStatus | null;
+  gradeDisplay?: string;
+}): boolean {
+  return Boolean(spec.status?.lastattempt?.graded || spec.gradeDisplay);
+}
+
+function isOverdueDueDate(spec: { dueDate: number; nowSec: number }): boolean {
+  return spec.dueDate > 0 && spec.dueDate < spec.nowSec;
+}
+
+function classifyTrackedState(spec: {
+  status: SubmissionStatus | null;
+  gradeDisplay?: string;
+  effectiveDueDate: number;
+  nowSec: number;
+}): TrackedAssignmentState {
+  if (isAssignmentGraded({ status: spec.status, gradeDisplay: spec.gradeDisplay })) {
+    return "graded";
+  }
+  const subStatus = extractSubmissionState(spec.status);
+  if (subStatus === "submitted") return "submitted";
+  if (subStatus === "draft") return "draft";
+  return isOverdueDueDate({ dueDate: spec.effectiveDueDate, nowSec: spec.nowSec })
+    ? "overdue"
+    : "pending";
+}
+
+function resolveTrackedState(spec: {
+  assignment: Assignment;
+  status: SubmissionStatus | null;
+  nowSec: number;
+}): { state: TrackedAssignmentState; gradeDisplay?: string; effectiveDueDate: number } {
+  const effectiveDueDate = resolveEffectiveDueDate(spec.assignment, spec.status);
+  const gradeDisplay = stripHtml(spec.status?.feedback?.gradefordisplay) || undefined;
+  const state = classifyTrackedState({
+    status: spec.status,
+    gradeDisplay,
+    effectiveDueDate,
+    nowSec: spec.nowSec,
+  });
+  return { state, gradeDisplay, effectiveDueDate };
+}
+
+async function runWithConcurrency<T, R>(spec: {
+  items: T[];
+  limit: number;
+  worker: (item: T) => Promise<R>;
+}): Promise<R[]> {
+  const results = new Array<R>(spec.items.length);
+  let cursor = 0;
+
+  async function next() {
+    while (cursor < spec.items.length) {
+      const idx = cursor++;
+      results[idx] = await spec.worker(spec.items[idx]);
+    }
+  }
+
+  const workerCount = Math.min(spec.limit, spec.items.length);
+  await Promise.all(Array.from({ length: workerCount }, () => next()));
+  return results;
+}
+
+export async function getTrackedAssignments(
+  session: Session,
+  courses: Course[]
+): Promise<TrackedAssignmentItem[]> {
+  if (courses.length === 0) return [];
+  const params: Record<string, number> = {};
+  courses.forEach((c, idx) => {
+    params[`courseids[${idx}]`] = c.id;
+  });
+
+  const res = await moodleCall<{
+    courses?: Array<{ id: number; fullname?: string; assignments?: Assignment[] }>;
+  }>(session, "mod_assign_get_assignments", params);
+
+  const courseNameMap = new Map(courses.map((c) => [c.id, c.fullname]));
+  const flat: Array<{ assignment: Assignment; courseId: number; courseName: string }> = [];
+  for (const c of res?.courses ?? []) {
+    const courseName = courseNameMap.get(c.id) ?? c.fullname ?? "Mata Kuliah";
+    for (const assignment of c.assignments ?? []) {
+      flat.push({ assignment, courseId: c.id, courseName });
+    }
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const tracked = await runWithConcurrency({
+    items: flat,
+    limit: 5,
+    worker: async (entry) => {
+      const status = await getSubmissionStatus(session, entry.assignment.id).catch(
+        () => null
+      );
+      const resolved = resolveTrackedState({
+        assignment: entry.assignment,
+        status,
+        nowSec,
+      });
+      return {
+        assignment: entry.assignment,
+        courseId: entry.courseId,
+        courseName: entry.courseName,
+        ...resolved,
+      };
+    },
+  });
+
+  return tracked.sort((a, b) => {
+    const aDue = a.effectiveDueDate || Number.MAX_SAFE_INTEGER;
+    const bDue = b.effectiveDueDate || Number.MAX_SAFE_INTEGER;
+    return aDue - bDue;
+  });
 }

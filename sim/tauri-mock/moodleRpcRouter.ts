@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { allocateSimId, getSimState } from "../mockData/stateStore";
 import { ACADEMIC_RPC_HANDLERS, type RpcHandler, type RpcParams } from "./moodleAcademicHandlers";
 import { SOCIAL_RPC_HANDLERS } from "./moodleSocialHandlers";

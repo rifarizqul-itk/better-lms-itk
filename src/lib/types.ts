@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 export interface Session {
   baseUrl: string;
   token: string;
@@ -223,11 +226,57 @@ export type ThemeMode = "system" | "dark" | "light";
 
 export type DashboardWidgetId =
   | "urgent"
+  | "announcements"
   | "upcoming"
   | "progress"
   | "pinnedCourses"
   | "activeCourses"
   | "quickLinks";
+
+export interface CourseAnnouncement {
+  discussionId: number;
+  forumId: number;
+  cmid: number;
+  courseId: number;
+  courseName: string;
+  subject: string;
+  preview: string;
+  authorName?: string;
+  timestamp: number;
+  pinned?: boolean;
+}
+
+export interface CachedCourseModuleEntry {
+  courseId: number;
+  sectionName: string;
+  mod: CourseModule;
+}
+
+export interface OfflineFileEntry {
+  filename: string;
+  display_name: string;
+  path: string;
+  size: number;
+  modified_ms: number;
+  course_id?: number | null;
+  cmid?: number | null;
+}
+
+export type TrackedAssignmentState =
+  | "graded"
+  | "submitted"
+  | "draft"
+  | "overdue"
+  | "pending";
+
+export interface TrackedAssignmentItem {
+  assignment: Assignment;
+  courseId: number;
+  courseName: string;
+  state: TrackedAssignmentState;
+  gradeDisplay?: string;
+  effectiveDueDate: number;
+}
 
 export interface DashboardWidgetConfig {
   id: DashboardWidgetId;
@@ -237,6 +286,7 @@ export interface DashboardWidgetConfig {
 export type ContentWidthMode = "compact" | "normal" | "wide" | "full";
 
 export interface AppSettings {
+  settingsVersion?: number;
   webOpenMode: "in-app" | "external";
   useAutologin: boolean;
   notificationsEnabled: boolean;

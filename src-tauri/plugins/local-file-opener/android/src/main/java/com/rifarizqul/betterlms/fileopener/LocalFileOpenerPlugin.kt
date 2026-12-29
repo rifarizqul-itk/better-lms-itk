@@ -1,4 +1,7 @@
-package id.ac.itk.betterlms.fileopener
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
+package com.rifarizqul.betterlms.fileopener
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -10,9 +13,15 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.view.View
+import android.view.WindowManager
 import android.webkit.MimeTypeMap
+import android.webkit.WebView
 import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
@@ -58,6 +67,72 @@ private val UNSAFE_FILENAME_REGEX = Regex("[/\\\\:*?\"<>|\\p{Cntrl}]")
 
 @TauriPlugin
 class LocalFileOpenerPlugin(private val activity: Activity) : Plugin(activity) {
+    private var imeKeyboardOpen = false
+
+    override fun load(webView: WebView) {
+        super.load(webView)
+        installImeInsetsHandler(webView)
+    }
+
+    private fun computeImeBottomPadding(
+        view: View,
+        decorView: View,
+        insets: WindowInsetsCompat,
+    ): Int {
+        if (!insets.isVisible(WindowInsetsCompat.Type.ime())) return 0
+        val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+        if (imeBottom <= 0) return 0
+        val decorHeight = decorView.height
+        if (decorHeight <= 0 || view.height <= 0) return imeBottom
+        val location = IntArray(2)
+        view.getLocationInWindow(location)
+        val alreadyInset = (decorHeight - (location[1] + view.height)).coerceAtLeast(0)
+        return (imeBottom - alreadyInset).coerceAtLeast(0)
+    }
+
+    private fun syncWebKeyboardClass(webView: WebView, isOpen: Boolean) {
+        if (imeKeyboardOpen == isOpen) return
+        imeKeyboardOpen = isOpen
+        val flag = if (isOpen) "true" else "false"
+        webView.evaluateJavascript(
+            "document.documentElement.classList.toggle('blms-keyboard-open', $flag);",
+            null
+        )
+    }
+
+    private fun installImeInsetsHandler(webView: WebView) {
+        activity.runOnUiThread {
+            val window = activity.window ?: return@runOnUiThread
+            @Suppress("DEPRECATION")
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            val decorView = window.decorView
+            val contentView = decorView.findViewById<View>(android.R.id.content)
+                ?: return@runOnUiThread
+            ViewCompat.setOnApplyWindowInsetsListener(contentView) { view, insets ->
+                val isImeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+                val targetBottom = computeImeBottomPadding(view, decorView, insets)
+                syncWebKeyboardClass(webView, isImeVisible)
+                if (view.paddingBottom != targetBottom) {
+                    view.setPadding(
+                        view.paddingLeft,
+                        view.paddingTop,
+                        view.paddingRight,
+                        targetBottom
+                    )
+                }
+                if (targetBottom > 0) {
+                    WindowInsetsCompat.Builder(insets)
+                        .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
+                        .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.NONE)
+                        .build()
+                } else {
+                    insets
+                }
+            }
+            ViewCompat.requestApplyInsets(contentView)
+        }
+    }
+
     private fun resolveMimeType(file: File, explicitMime: String?): String {
         if (!explicitMime.isNullOrBlank()) return explicitMime
         val ext = file.name.substringAfterLast('.', "").lowercase()

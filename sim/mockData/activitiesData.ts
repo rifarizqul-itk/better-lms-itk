@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import type {
   Assignment,
   BbbActivity,
@@ -191,7 +194,7 @@ function makeQuizzes(nowSec: number) {
 
 function makeForumsByCourse(): Record<number, CourseForum[]> {
   return {
-    101: [{ id: 401, course: 101, cmid: 2001, type: "general", name: "Forum Pengumuman & Tanya Jawab Kelas", intro: "<p>Ruang pengumuman resmi dosen dan diskusi teknis antar mahasiswa.</p>", numdiscussions: 2, cancreatediscussions: true }],
+    101: [{ id: 401, course: 101, cmid: 2001, type: "news", name: "Forum Pengumuman & Tanya Jawab Kelas", intro: "<p>Ruang pengumuman resmi dosen dan diskusi teknis antar mahasiswa.</p>", numdiscussions: 2, cancreatediscussions: true }],
     102: [{ id: 402, course: 102, cmid: 2103, type: "general", name: "Diskusi Studi Kasus Konsistensi Eventual", intro: "<p>Bandingkan skenario eventual consistency pada sistem e-commerce vs perbankan.</p>", numdiscussions: 1, cancreatediscussions: true }],
   };
 }

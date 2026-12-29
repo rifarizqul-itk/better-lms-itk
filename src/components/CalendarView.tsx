@@ -1,16 +1,28 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Download,
   ExternalLink,
   Loader2,
   Plus,
   Trash2,
   X,
 } from "lucide-react";
+import { AssignmentTrackerPanel } from "@/components/AssignmentTrackerPanel";
 import { EASE_ORGANIC, SmoothCollapse } from "@/components/MotionPrimitives";
+import { SkeuoSegmentedControl } from "@/components/SkeuoControls";
+import { exportTextToDownloads } from "@/lib/filePreview";
+import { buildCalendarIcs } from "@/lib/icsExport";
+import {
+  buildDeepLinkFromCalendarEvent,
+  type CourseDeepLinkTarget,
+} from "@/lib/moodleDeepLink";
 import {
   createPersonalCalendarEvent,
   deletePersonalCalendarEvent,
@@ -19,6 +31,7 @@ import {
 import type {
   CalendarDayCell,
   CalendarMonthView,
+  Course,
   MonthlyCalendarEvent,
   Session,
 } from "@/lib/types";
@@ -28,9 +41,18 @@ import { MoodleHtml } from "./MoodleHtml";
 
 interface CalendarViewProps {
   session: Session;
+  courses: Course[];
+  onOpenDeepLink: (target: CourseDeepLinkTarget) => void;
   onOpenWeb: (url: string) => void;
   onToast: (msg: string) => void;
 }
+
+type CalendarViewMode = "calendar" | "tasks";
+
+const CALENDAR_MODE_OPTIONS = [
+  { id: "calendar", label: "Kalender" },
+  { id: "tasks", label: "Tugas" },
+] as const;
 
 const MONTH_NAMES = [
   "Januari",
@@ -150,21 +172,73 @@ function AddEventForm({
   );
 }
 
+function DayEventActionButtons({
+  canOpen,
+  canDelete,
+  isDeleting,
+  onOpen,
+  onDelete,
+}: {
+  canOpen: boolean;
+  canDelete: boolean;
+  isDeleting: boolean;
+  onOpen: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <div className="flex shrink-0 items-center gap-1.5">
+      {canOpen && (
+        <button
+          type="button"
+          onClick={onOpen}
+          className="fb-silver-btn inline-flex items-center gap-1 px-2 py-1 text-[0.6875rem]"
+        >
+          <ExternalLink className="h-3 w-3 shrink-0" />
+          Buka
+        </button>
+      )}
+      {canDelete && (
+        <button
+          type="button"
+          disabled={isDeleting}
+          onClick={onDelete}
+          title="Hapus agenda pribadi"
+          className="fb-silver-btn inline-flex items-center justify-center p-1 text-red-600 hover:bg-red-50"
+        >
+          {isDeleting ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Trash2 className="h-3.5 w-3.5" />
+          )}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function DayEventRow({
   ev,
   session,
   isDeleting,
   onDelete,
+  onOpenDeepLink,
   onOpenWeb,
 }: {
   ev: MonthlyCalendarEvent;
   session: Session;
   isDeleting: boolean;
   onDelete: (eventId: number) => void;
+  onOpenDeepLink: (target: CourseDeepLinkTarget) => void;
   onOpenWeb: (url: string) => void;
 }) {
   const canDelete = ev.eventtype === "user" || Boolean(ev.candelete);
   const targetUrl = ev.url || ev.viewurl;
+  const deepLink = buildDeepLinkFromCalendarEvent(ev);
+
+  const handleOpen = () => {
+    if (deepLink) onOpenDeepLink(deepLink);
+    else if (targetUrl) onOpenWeb(targetUrl);
+  };
 
   return (
     <div className="space-y-1.5 px-4 py-3">
@@ -182,33 +256,13 @@ function DayEventRow({
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          {targetUrl && (
-            <button
-              type="button"
-              onClick={() => onOpenWeb(targetUrl)}
-              className="fb-silver-btn inline-flex items-center gap-1 px-2 py-1 text-[0.6875rem]"
-            >
-              <ExternalLink className="h-3 w-3" />
-              Buka
-            </button>
-          )}
-          {canDelete && (
-            <button
-              type="button"
-              disabled={isDeleting}
-              onClick={() => onDelete(ev.id)}
-              title="Hapus agenda pribadi"
-              className="fb-silver-btn inline-flex items-center justify-center p-1 text-red-600 hover:bg-red-50"
-            >
-              {isDeleting ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Trash2 className="h-3.5 w-3.5" />
-              )}
-            </button>
-          )}
-        </div>
+        <DayEventActionButtons
+          canOpen={Boolean(deepLink || targetUrl)}
+          canDelete={canDelete}
+          isDeleting={isDeleting}
+          onOpen={handleOpen}
+          onDelete={() => onDelete(ev.id)}
+        />
       </div>
 
       {ev.description && (
@@ -231,6 +285,7 @@ function DayEventsList({
   session,
   deletingId,
   onDelete,
+  onOpenDeepLink,
   onOpenWeb,
 }: {
   dayLabel: string;
@@ -238,6 +293,7 @@ function DayEventsList({
   session: Session;
   deletingId: number | null;
   onDelete: (eventId: number) => void;
+  onOpenDeepLink: (target: CourseDeepLinkTarget) => void;
   onOpenWeb: (url: string) => void;
 }) {
   return (
@@ -267,6 +323,7 @@ function DayEventsList({
                   session={session}
                   isDeleting={deletingId === ev.id}
                   onDelete={onDelete}
+                  onOpenDeepLink={onOpenDeepLink}
                   onOpenWeb={onOpenWeb}
                 />
               ))}
@@ -392,8 +449,15 @@ function CalendarMonthGrid({
   );
 }
 
-export function CalendarView({ session, onOpenWeb, onToast }: CalendarViewProps) {
+export function CalendarView({
+  session,
+  courses,
+  onOpenDeepLink,
+  onOpenWeb,
+  onToast,
+}: CalendarViewProps) {
   const now = new Date();
+  const [mode, setMode] = useState<CalendarViewMode>("calendar");
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [selectedDay, setSelectedDay] = useState(now.getDate());
@@ -402,6 +466,7 @@ export function CalendarView({ session, onOpenWeb, onToast }: CalendarViewProps)
   const [showAddForm, setShowAddForm] = useState(false);
   const [savingEvent, setSavingEvent] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [exportingIcs, setExportingIcs] = useState(false);
 
   const loadMonth = useCallback(async () => {
     setLoading(true);
@@ -434,8 +499,44 @@ export function CalendarView({ session, onOpenWeb, onToast }: CalendarViewProps)
     return map;
   }, [monthData]);
 
+  const allMonthEvents = useMemo(() => {
+    const list: MonthlyCalendarEvent[] = [];
+    for (const d of allDays.values()) {
+      list.push(...d.events);
+    }
+    return list;
+  }, [allDays]);
+
   const selectedCell = allDays.get(selectedDay);
   const selectedEvents = selectedCell?.events ?? [];
+
+  async function handleExportIcs() {
+    if (allMonthEvents.length === 0) {
+      onToast("Tidak ada agenda di bulan ini untuk diekspor.");
+      return;
+    }
+    setExportingIcs(true);
+    try {
+      const monthStr = String(month).padStart(2, "0");
+      const filename = `betterlms-kalender-${year}-${monthStr}.ics`;
+      const content = buildCalendarIcs({
+        calName: `BetterLMS ${MONTH_NAMES[month - 1]} ${year}`,
+        events: allMonthEvents,
+      });
+      const saved = await exportTextToDownloads({
+        filename,
+        content,
+        mimeType: "text/calendar",
+      });
+      onToast(`Kalender diekspor ke ${saved}`);
+    } catch (err) {
+      onToast(
+        `Gagal mengekspor kalender: ${err instanceof Error ? err.message : String(err)}`
+      );
+    } finally {
+      setExportingIcs(false);
+    }
+  }
 
   function shiftMonth(delta: number) {
     const nextDate = new Date(year, month - 1 + delta, 1);
@@ -495,88 +596,142 @@ export function CalendarView({ session, onOpenWeb, onToast }: CalendarViewProps)
   return (
     <div className="space-y-4">
       <div className="fb-panel overflow-hidden">
-        <div className="fb-section-header flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-xs">
-          <span className="flex items-center gap-1.5">
-            <CalendarDays className="h-4 w-4 text-[#3b5998]" />
-            {MONTH_NAMES[month - 1]} {year}
-          </span>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => shiftMonth(-1)}
-              className="fb-silver-btn inline-flex items-center justify-center p-1"
-              aria-label="Bulan sebelumnya"
-            >
-              <ChevronLeft className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={jumpToToday}
-              className="fb-silver-btn px-2 py-1 text-[0.6875rem]"
-            >
-              Hari Ini
-            </button>
-            <button
-              type="button"
-              onClick={() => shiftMonth(1)}
-              className="fb-silver-btn inline-flex items-center justify-center p-1"
-              aria-label="Bulan berikutnya"
-            >
-              <ChevronRight className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowAddForm((v) => !v)}
-              className="fb-blue-btn inline-flex items-center gap-1 px-2.5 py-1 text-[0.6875rem]"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Agenda
-            </button>
-          </div>
-        </div>
-
-        <SmoothCollapse isOpen={showAddForm}>
-          <AddEventForm
-            defaultDateStr={defaultDateStr}
-            saving={savingEvent}
-            onSubmit={(d) => void handleCreateEvent(d)}
-            onCancel={() => setShowAddForm(false)}
+        <div className="fb-silver-bar px-3 py-2">
+          <SkeuoSegmentedControl
+            options={CALENDAR_MODE_OPTIONS}
+            value={mode}
+            onChange={setMode}
+            fullWidth
           />
-        </SmoothCollapse>
-
-        <div className="p-3">
-          <div className="mb-1.5 grid grid-cols-7 text-center text-[0.6875rem] font-bold text-[#475569]">
-            {weekdayLabels.map((d) => (
-              <div key={d} className="py-1">
-                {d}
-              </div>
-            ))}
-          </div>
-
-          {loading && !monthData ? (
-            <div className="flex items-center justify-center gap-2 py-12 text-xs text-[#475569]">
-              <Loader2 className="h-4 w-4 animate-spin text-[#3b5998]" />
-              Memuat...
-            </div>
-          ) : (
-            <CalendarMonthGrid
-              weeks={monthData?.weeks ?? []}
-              selectedDay={selectedDay}
-              onSelectDay={setSelectedDay}
-            />
-          )}
         </div>
+
+        <AnimatePresence mode="wait" initial={false}>
+          {mode === "tasks" ? (
+            <motion.div
+              key="calendar-tasks"
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16, ease: EASE_ORGANIC }}
+            >
+              <AssignmentTrackerPanel
+                session={session}
+                courses={courses}
+                onOpenWeb={onOpenWeb}
+                onToast={onToast}
+              />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="calendar-month"
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16, ease: EASE_ORGANIC }}
+            >
+              <div className="fb-section-header flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-xs">
+                <span className="flex items-center gap-1.5">
+                  <CalendarDays className="h-4 w-4 shrink-0 text-[#3b5998]" />
+                  {MONTH_NAMES[month - 1]} {year}
+                </span>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => shiftMonth(-1)}
+                    className="fb-silver-btn inline-flex shrink-0 items-center justify-center p-1"
+                    aria-label="Bulan sebelumnya"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5 shrink-0" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={jumpToToday}
+                    className="fb-silver-btn px-2 py-1 text-[0.6875rem]"
+                  >
+                    Hari Ini
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => shiftMonth(1)}
+                    className="fb-silver-btn inline-flex shrink-0 items-center justify-center p-1"
+                    aria-label="Bulan berikutnya"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={exportingIcs}
+                    onClick={() => void handleExportIcs()}
+                    title="Ekspor agenda bulan ini ke file .ics"
+                    className="fb-silver-btn inline-flex items-center gap-1 px-2 py-1 text-[0.6875rem] disabled:opacity-50"
+                  >
+                    {exportingIcs ? (
+                      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                    ) : (
+                      <Download className="h-3.5 w-3.5 shrink-0 text-[#3b5998]" />
+                    )}
+                    <span className="hidden sm:inline">Ekspor .ics</span>
+                    <span className="sm:hidden">.ics</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddForm((v) => !v)}
+                    className="fb-blue-btn inline-flex items-center gap-1 px-2.5 py-1 text-[0.6875rem]"
+                  >
+                    <Plus className="h-3.5 w-3.5 shrink-0" />
+                    Agenda
+                  </button>
+                </div>
+              </div>
+
+              <SmoothCollapse isOpen={showAddForm}>
+                <AddEventForm
+                  defaultDateStr={defaultDateStr}
+                  saving={savingEvent}
+                  onSubmit={(d) => void handleCreateEvent(d)}
+                  onCancel={() => setShowAddForm(false)}
+                />
+              </SmoothCollapse>
+
+              <div className="p-3">
+                <div className="mb-1.5 grid grid-cols-7 text-center text-[0.6875rem] font-bold text-[#475569]">
+                  {weekdayLabels.map((d) => (
+                    <div key={d} className="py-1">
+                      {d}
+                    </div>
+                  ))}
+                </div>
+
+                {loading && !monthData ? (
+                  <div className="flex items-center justify-center gap-2 py-12 text-xs text-[#475569]">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#3b5998]" />
+                    Memuat...
+                  </div>
+                ) : (
+                  <CalendarMonthGrid
+                    weeks={monthData?.weeks ?? []}
+                    selectedDay={selectedDay}
+                    onSelectDay={setSelectedDay}
+                  />
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      <DayEventsList
-        dayLabel={dayLabel}
-        events={selectedEvents}
-        session={session}
-        deletingId={deletingId}
-        onDelete={(id) => void handleDeleteEvent(id)}
-        onOpenWeb={onOpenWeb}
-      />
+      {mode === "calendar" && (
+        <DayEventsList
+          dayLabel={dayLabel}
+          events={selectedEvents}
+          session={session}
+          deletingId={deletingId}
+          onDelete={(id) => void handleDeleteEvent(id)}
+          onOpenDeepLink={onOpenDeepLink}
+          onOpenWeb={onOpenWeb}
+        />
+      )}
     </div>
   );
 }

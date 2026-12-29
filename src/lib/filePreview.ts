@@ -1,5 +1,10 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { invoke } from "@tauri-apps/api/core";
+import { isTauriEnv } from "./moodle";
 import { loadSettings } from "./storage";
+import type { OfflineFileEntry } from "./types";
 
 export type PreviewKind = "pdf" | "image" | "text" | "unsupported";
 
@@ -7,6 +12,7 @@ export interface PreviewFileTarget {
   filename: string;
   fileUrl: string;
   cacheKey: string;
+  localPath?: string;
   filesize?: number;
   timemodified?: number;
   mimetype?: string;
@@ -133,4 +139,40 @@ export async function exportOfflineFile(req: ExportFileRequest): Promise<string>
 
 export async function openLocalFileExternal(ref: LocalFileRef): Promise<void> {
   await invoke("open_local_path", { path: ref.localPath });
+}
+
+export async function listOfflineFiles(): Promise<OfflineFileEntry[]> {
+  const settings = await loadSettings();
+  const customDir = settings.downloadDir?.trim() || null;
+  return invoke<OfflineFileEntry[]>("list_offline_files", { customDir });
+}
+
+export async function deleteOfflineFile(localPath: string): Promise<void> {
+  const settings = await loadSettings();
+  const customDir = settings.downloadDir?.trim() || null;
+  await invoke("delete_offline_file", { path: localPath, customDir });
+}
+
+export async function exportTextToDownloads(req: {
+  filename: string;
+  content: string;
+  mimeType?: string;
+}): Promise<string> {
+  if (!isTauriEnv()) {
+    const blob = new Blob([req.content], {
+      type: req.mimeType ?? "text/plain;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = req.filename;
+    link.click();
+    URL.revokeObjectURL(url);
+    return req.filename;
+  }
+  return invoke<string>("export_text_to_downloads", {
+    filename: req.filename,
+    content: req.content,
+    mimeType: req.mimeType ?? null,
+  });
 }

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import {
@@ -366,7 +369,7 @@ export function syncDeadlineReminders(
 function formatMoodleNotifBody(item: MoodleNotification): string {
   const raw = item.smallmessage || item.text || "";
   const clean = raw.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-  return clean.slice(0, 140) || "Buka Better LMS ITK untuk melihat detail.";
+  return clean.slice(0, 140) || "Buka BetterLMS untuk melihat detail.";
 }
 
 function sendSingleMoodlePopup(
@@ -461,7 +464,7 @@ export async function sendTestNotification(): Promise<boolean> {
 
   await ensureAndroidChannels();
   sendNotification({
-    title: "Better LMS ITK - Tes Notifikasi",
+    title: "BetterLMS - Tes Notifikasi",
     body: "Pengingat deadline dan notifikasi Moodle siap digunakan.",
     channelId: CHANNEL_DEADLINE,
   });

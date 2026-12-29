@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import type { Course, CourseSection, SubmissionStatus } from "@/lib/types";
 import { allocateSimId, type SimMockState } from "../mockData/stateStore";
 
@@ -7,6 +10,17 @@ export type RpcHandler = (params: RpcParams, state: SimMockState) => unknown;
 function numParam(params: RpcParams, key: string, fallback = 0): number {
   const n = Number(params[key]);
   return Number.isFinite(n) ? n : fallback;
+}
+
+function extractCourseIdParams(params: RpcParams): number[] {
+  const ids: number[] = [];
+  for (const [k, v] of Object.entries(params)) {
+    if (k.startsWith("courseids[")) {
+      const n = Number(v);
+      if (Number.isFinite(n) && n > 0) ids.push(n);
+    }
+  }
+  return ids;
 }
 
 function filterCoursesByClassification(
@@ -126,9 +140,12 @@ export const ACADEMIC_RPC_HANDLERS: Record<string, RpcHandler> = {
   },
 
   mod_assign_get_assignments: (params, state) => {
-    const courseId = numParam(params, "courseids[0]");
+    const courseIds = extractCourseIdParams(params);
     return {
-      courses: [{ id: courseId, assignments: state.assignmentsByCourse[courseId] ?? [] }],
+      courses: courseIds.map((courseId) => ({
+        id: courseId,
+        assignments: state.assignmentsByCourse[courseId] ?? [],
+      })),
     };
   },
 

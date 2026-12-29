@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useEffect, useState } from "react";
 import { Reorder, useDragControls } from "motion/react";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -28,6 +31,7 @@ import {
   LayoutGrid,
   Link2,
   LogOut,
+  Megaphone,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
@@ -84,6 +88,8 @@ interface SettingsViewProps {
   onRemoveAccount: (target: Session) => void;
   onOpenProfile: () => void;
   onOpenPersonalHub: (tab: "files" | "badges") => void;
+  onOpenOfflineManager: () => void;
+  offlineStatsVersion?: number;
   onLogout: () => void;
   onAfterClearCache: () => void;
   appUpdater: AppUpdaterState;
@@ -95,6 +101,7 @@ const WIDGET_META: Record<
   { title: string; Icon: typeof LayoutGrid }
 > = {
   urgent: { title: "Deadline Urgent", Icon: AlertTriangle },
+  announcements: { title: "Pengumuman Terbaru", Icon: Megaphone },
   upcoming: { title: "Deadline Mendatang", Icon: CalendarDays },
   progress: { title: "Progres Semester", Icon: BarChart3 },
   pinnedCourses: { title: "Matkul Favorit", Icon: Star },
@@ -473,6 +480,7 @@ function StorageSyncSection({
   isMobile,
   patch,
   onRefreshOfflineStats,
+  onOpenOfflineManager,
   onAfterClearCache,
   onToast,
 }: {
@@ -481,6 +489,7 @@ function StorageSyncSection({
   isMobile: boolean;
   patch: PatchFn;
   onRefreshOfflineStats: (dirOverride?: string) => Promise<void>;
+  onOpenOfflineManager: () => void;
   onAfterClearCache: () => void;
   onToast: (msg: string) => void;
 }) {
@@ -616,6 +625,14 @@ function StorageSyncSection({
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={onOpenOfflineManager}
+              className="fb-silver-btn inline-flex items-center gap-1 px-2.5 py-1.5"
+            >
+              <Eye className="h-3.5 w-3.5 shrink-0 text-[#3b5998]" />
+              Kelola
+            </button>
             {!isMobile && offlineStats?.folder_path && (
               <button
                 type="button"
@@ -684,7 +701,7 @@ function DisplayBehaviorSection({
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <div>
             <p className="text-sm font-bold text-[#1d3566]">Lipat Topik Otomatis</p>
-            <p className="text-xs text-[#475569]">Sisakan topik pertama terbuka</p>
+            <p className="text-xs text-[#475569]">Sisakan Topik 0 (umum) terbuka</p>
           </div>
           <SkeuoToggle
             checked={settings.defaultCourseSectionsCollapsed}
@@ -1010,9 +1027,9 @@ function AboutDiagnosticsSection({
       <div className="divide-y divide-[#d8dfea]">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
           <div className="flex items-center gap-2.5">
-            <BrandMascot variant="badge" className="h-9 w-9 shrink-0" label="Better LMS ITK" />
+            <BrandMascot variant="badge" className="h-9 w-9 shrink-0" label="BetterLMS" />
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="font-bold text-[#1d3566]">Better LMS ITK v{appVersion}</span>
+              <span className="font-bold text-[#1d3566]">BetterLMS v{appVersion}</span>
               <span className="text-[#475569]">&middot; kuliah.itk.ac.id</span>
             </div>
           </div>
@@ -1078,6 +1095,8 @@ export function SettingsView({
   onRemoveAccount,
   onOpenProfile,
   onOpenPersonalHub,
+  onOpenOfflineManager,
+  offlineStatsVersion = 0,
   onLogout,
   onAfterClearCache,
   appUpdater,
@@ -1105,7 +1124,7 @@ export function SettingsView({
   useEffect(() => {
     void refreshOfflineStats(settings.downloadDir);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.downloadDir]);
+  }, [settings.downloadDir, offlineStatsVersion]);
 
   function patch(partial: Partial<AppSettings>) {
     onUpdateSettings({ ...settings, ...partial });
@@ -1113,7 +1132,7 @@ export function SettingsView({
 
   async function handleCopyDiagnostics() {
     const diag = {
-      app: "better-lms-itk",
+      app: "betterlms",
       version: appVersion,
       server: session.baseUrl,
       moodleRelease: moodleRelease ?? "4.1+",
@@ -1156,6 +1175,7 @@ export function SettingsView({
         isMobile={isMobile}
         patch={patch}
         onRefreshOfflineStats={refreshOfflineStats}
+        onOpenOfflineManager={onOpenOfflineManager}
         onAfterClearCache={onAfterClearCache}
         onToast={onToast}
       />

@@ -1,8 +1,8 @@
 [package]
 name = "better-lms-itk"
-version = "0.8.0"
+version = "0.9.0"
 description = "Fast, modern, multi-platform native client for E-Learning ITK (Moodle)"
-authors = ["rifarizqul-itk", "Better LMS ITK Contributors"]
+authors = ["Muhammad Rifa Al Rizqul Aulia", "BetterLMS Contributors"]
 license-file = "../LICENSE"
 edition = "2021"
 

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useEffect, useMemo, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import type { SimScenario } from "../simConfig";
@@ -315,7 +318,7 @@ export function StudioApp() {
             </span>
             <div>
               <h1 className="text-sm font-bold leading-tight text-white">
-                Better LMS ITK - UI Simulator
+                BetterLMS - UI Simulator
               </h1>
               <p className="flex items-center gap-1 text-[11px] text-emerald-400">
                 <ShieldCheck className="h-3 w-3" />

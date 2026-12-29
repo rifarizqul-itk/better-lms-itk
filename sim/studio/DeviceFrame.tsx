@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useEffect, useRef } from "react";
 import { ExternalLink, Keyboard, RotateCw, Shield } from "lucide-react";
 import type { SimEnvPatch } from "../simConfig";
@@ -189,7 +192,7 @@ function ScaledBezel(props: {
         }}
         className={bezelClass}
       >
-        {!isAndroid && <WindowsTitleBar title="Better LMS ITK - Windows Desktop (Simulasi)" />}
+        {!isAndroid && <WindowsTitleBar title="BetterLMS - Windows Desktop (Simulasi)" />}
         <BezelScreenContent
           isAndroid={isAndroid}
           preset={props.preset}

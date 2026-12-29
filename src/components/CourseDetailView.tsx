@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import {
@@ -27,6 +30,10 @@ import {
   toggleManualCompletion,
 } from "@/lib/moodle";
 import { logActivityView } from "@/lib/moodleModules";
+import {
+  findTargetModuleInSections,
+  type CourseDeepLinkTarget,
+} from "@/lib/moodleDeepLink";
 import { formatModuleLabel } from "@/lib/moodleLabels";
 import { enqueueCompletionAction } from "@/lib/offlineQueue";
 import type {
@@ -58,6 +65,8 @@ interface CourseDetailViewProps {
   session: Session;
   course: Course;
   defaultCollapsed?: boolean;
+  initialTarget?: CourseDeepLinkTarget | null;
+  onConsumeInitialTarget?: () => void;
   onOpenWeb: (url: string) => void;
   onToast: (msg: string) => void;
 }
@@ -172,11 +181,16 @@ function filterCourseSections(spec: { sections: CourseSection[] | null; searchQu
     .filter((s): s is CourseSection => s !== null);
 }
 
-function buildInitialCollapsedMap(spec: { sections: CourseSection[]; defaultCollapsed: boolean }): Record<number, boolean> {
+function buildInitialCollapsedMap(spec: {
+  sections: CourseSection[];
+  defaultCollapsed: boolean;
+}): Record<number, boolean> {
   if (!spec.defaultCollapsed) return {};
+  const hasTopicZero = spec.sections.some((s) => s.section === 0);
   const next: Record<number, boolean> = {};
   spec.sections.forEach((s, idx) => {
-    if (idx > 0) next[s.id] = true;
+    const isTopicZero = hasTopicZero ? s.section === 0 : idx === 0;
+    if (!isTopicZero) next[s.id] = true;
   });
   return next;
 }
@@ -598,7 +612,7 @@ type ActiveModalState =
   | { kind: "assign"; assign: Assignment; mod: CourseModule }
   | { kind: "folder"; mod: CourseModule }
   | { kind: "pagebook"; mod: CourseModule }
-  | { kind: "forum"; mod: CourseModule }
+  | { kind: "forum"; mod: CourseModule; initialDiscussionId?: number }
   | { kind: "quiz"; mod: CourseModule }
   | { kind: "itk"; mod: CourseModule }
   | { kind: "participants" }
@@ -709,10 +723,11 @@ function renderCourseModuleModal(modal: ActiveModalState, ctx: ModalContext) {
   }
   return (
     <ForumModal
-      key={`forum-${modal.mod.id}`}
+      key={`forum-${modal.mod.id}-${modal.initialDiscussionId ?? 0}`}
       session={ctx.session}
       courseId={ctx.course.id}
       mod={modal.mod}
+      initialDiscussionId={modal.initialDiscussionId}
       onClose={ctx.onClose}
       onOpenWeb={ctx.onOpenWeb}
       onToast={ctx.onToast}
@@ -731,7 +746,8 @@ function CourseModalHost({ modal, ...ctx }: CourseModalHostProps) {
 
 function resolveNativeModal(
   mod: CourseModule,
-  assignments: Assignment[]
+  assignments: Assignment[],
+  initialDiscussionId?: number
 ): ActiveModalState {
   if (mod.modname === "assign") {
     const found = findAssignmentForModule(assignments, mod);
@@ -741,7 +757,9 @@ function resolveNativeModal(
   if (mod.modname === "page" || mod.modname === "book") {
     return { kind: "pagebook", mod };
   }
-  if (mod.modname === "forum") return { kind: "forum", mod };
+  if (mod.modname === "forum") {
+    return { kind: "forum", mod, initialDiscussionId };
+  }
   if (mod.modname === "quiz") return { kind: "quiz", mod };
   if (ITK_ACTIVITY_MODNAMES.has(mod.modname)) return { kind: "itk", mod };
   return null;
@@ -750,7 +768,9 @@ function resolveNativeModal(
 export function CourseDetailView({
   session,
   course,
-  defaultCollapsed = false,
+  defaultCollapsed = true,
+  initialTarget,
+  onConsumeInitialTarget,
   onOpenWeb,
   onToast,
 }: CourseDetailViewProps) {
@@ -947,13 +967,16 @@ export function CourseDetailView({
     }
   }
 
-  async function handleModuleAction(mod: CourseModule) {
+  async function handleModuleAction(
+    mod: CourseModule,
+    initialDiscussionId?: number
+  ) {
     if (mod.uservisible === false) {
       onToast("Aktivitas ini masih terkunci sesuai syarat akses mata kuliah.");
       return;
     }
     const list = await resolveModuleAssignments(mod);
-    const nativeModal = resolveNativeModal(mod, list);
+    const nativeModal = resolveNativeModal(mod, list, initialDiscussionId);
     if (nativeModal) {
       setActiveModal(nativeModal);
       return;
@@ -969,6 +992,16 @@ export function CourseDetailView({
     const externalUrl = resolveExternalModuleUrl(mod);
     if (externalUrl) onOpenWeb(externalUrl);
   }
+
+  useEffect(() => {
+    if (!initialTarget || !sections || sections.length === 0) return;
+    const match = findTargetModuleInSections(sections, initialTarget);
+    onConsumeInitialTarget?.();
+    if (!match) return;
+    setCollapsedIds((prev) => ({ ...prev, [match.section.id]: false }));
+    void handleModuleAction(match.mod, initialTarget.discussionId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialTarget, sections]);
 
   return (
     <div className="space-y-4">

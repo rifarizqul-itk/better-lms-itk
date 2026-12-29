@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import {
@@ -148,6 +151,19 @@ interface PreviewLoadState {
   errorMsg: string | null;
 }
 
+async function resolvePreviewLocalPath(
+  session: Session,
+  target: PreviewFileTarget
+): Promise<string> {
+  if (target.localPath) return target.localPath;
+  return downloadFileOnly(
+    session,
+    target.fileUrl,
+    target.cacheKey,
+    target.timemodified
+  );
+}
+
 function useLoadedPreviewFile(
   session: Session,
   target: PreviewFileTarget,
@@ -165,12 +181,7 @@ function useLoadedPreviewFile(
     setState({ status: "loading", localPath: null, bytes: null, errorMsg: null });
 
     async function load() {
-      const localPath = await downloadFileOnly(
-        session,
-        target.fileUrl,
-        target.cacheKey,
-        target.timemodified
-      );
+      const localPath = await resolvePreviewLocalPath(session, target);
       if (!active) return;
 
       target.onCached?.(target.cacheKey);

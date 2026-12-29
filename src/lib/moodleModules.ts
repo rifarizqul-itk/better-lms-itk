@@ -1,5 +1,11 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { moodleCall } from "./moodle";
+import { stripHtml } from "./utils";
 import type {
+  Course,
+  CourseAnnouncement,
   CourseBook,
   CourseForum,
   CoursePage,
@@ -103,6 +109,124 @@ export async function getForumDiscussions(
     }
   );
   return res?.discussions ?? [];
+}
+
+function resolveDiscussionTimestamp(disc: ForumDiscussion): number {
+  return disc.created && disc.created > 0 ? disc.created : disc.timemodified;
+}
+
+function toCourseAnnouncement(spec: {
+  disc: ForumDiscussion;
+  forum: CourseForum;
+  courseName: string;
+  timestamp: number;
+}): CourseAnnouncement {
+  const { disc, forum, courseName, timestamp } = spec;
+  return {
+    discussionId: disc.discussion || disc.id,
+    forumId: forum.id,
+    cmid: forum.cmid,
+    courseId: forum.course,
+    courseName,
+    subject: disc.subject || disc.name || "Pengumuman",
+    preview: stripHtml(disc.message).slice(0, 140),
+    authorName: disc.userfullname,
+    timestamp,
+    pinned: disc.pinned,
+  };
+}
+
+function filterRecentDiscussionsPage(spec: {
+  batch: ForumDiscussion[];
+  forum: CourseForum;
+  courseName: string;
+  cutoffSec: number;
+}): { items: CourseAnnouncement[]; hitOlder: boolean } {
+  const items: CourseAnnouncement[] = [];
+  let hitOlder = false;
+  for (const disc of spec.batch) {
+    const timestamp = resolveDiscussionTimestamp(disc);
+    if (timestamp < spec.cutoffSec) {
+      if (!disc.pinned) hitOlder = true;
+      continue;
+    }
+    items.push(
+      toCourseAnnouncement({
+        disc,
+        forum: spec.forum,
+        courseName: spec.courseName,
+        timestamp,
+      })
+    );
+  }
+  return { items, hitOlder };
+}
+
+async function fetchRecentForumDiscussions(spec: {
+  session: Session;
+  forum: CourseForum;
+  courseName: string;
+  cutoffSec: number;
+}): Promise<CourseAnnouncement[]> {
+  const PAGE_SIZE = 20;
+  const MAX_PAGES = 5;
+  const collected: CourseAnnouncement[] = [];
+
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const batch = await getForumDiscussions(spec.session, {
+      forumId: spec.forum.id,
+      page,
+      perpage: PAGE_SIZE,
+    });
+    if (batch.length === 0) break;
+    const { items, hitOlder } = filterRecentDiscussionsPage({
+      batch,
+      forum: spec.forum,
+      courseName: spec.courseName,
+      cutoffSec: spec.cutoffSec,
+    });
+    collected.push(...items);
+    if (hitOlder || batch.length < PAGE_SIZE) break;
+  }
+  return collected;
+}
+
+export async function getRecentAnnouncements(
+  session: Session,
+  courses: Course[],
+  days = 14
+): Promise<CourseAnnouncement[]> {
+  if (courses.length === 0) return [];
+  const params: Record<string, number> = {};
+  courses.forEach((c, idx) => {
+    params[`courseids[${idx}]`] = c.id;
+  });
+
+  const forums = await moodleCall<CourseForum[]>(
+    session,
+    "mod_forum_get_forums_by_courses",
+    params
+  );
+  const newsForums = (Array.isArray(forums) ? forums : []).filter(
+    (f) => f.type === "news"
+  );
+  if (newsForums.length === 0) return [];
+
+  const courseNameMap = new Map(courses.map((c) => [c.id, c.fullname]));
+  const cutoffSec = Math.floor(Date.now() / 1000) - days * 86400;
+
+  const chunks = await Promise.all(
+    newsForums.map((forum) =>
+      fetchRecentForumDiscussions({
+        session,
+        forum,
+        courseName: courseNameMap.get(forum.course) ?? "Mata Kuliah",
+        cutoffSec,
+      }).catch(() => [] as CourseAnnouncement[])
+    )
+  );
+
+  return chunks.flat().sort((a, b) => b.timestamp - a.timestamp);
 }
 
 export async function getDiscussionPosts(

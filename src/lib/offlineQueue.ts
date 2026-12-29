@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { toggleManualCompletion } from "./moodle";
 import { loadOfflineQueue, saveOfflineQueue } from "./storage";
 import type { OfflineCompletionAction, Session } from "./types";

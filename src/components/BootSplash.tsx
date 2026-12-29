@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useEffect, useId } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { BrandMascot, MASCOT_PATHS } from "@/components/BrandMascot";
@@ -124,7 +127,7 @@ function AnimatedSkeuomorphicTile({
         <BrandMascot
           variant="badge"
           className="h-24 w-24 drop-shadow-[0_12px_24px_rgba(12,24,52,0.45)]"
-          label="Better LMS ITK"
+          label="BetterLMS"
         />
       </div>
     );
@@ -160,7 +163,7 @@ function AnimatedSkeuomorphicTile({
         <BrandMascot
           variant="badge"
           className="h-24 w-24 drop-shadow-[0_14px_26px_rgba(10,21,48,0.5)]"
-          label="Better LMS ITK"
+          label="BetterLMS"
         />
         <GlossySheenSweep />
       </motion.div>

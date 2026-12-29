@@ -1,5 +1,9 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useEffect, useState } from "react";
 import { ModalShell } from "@/components/MotionPrimitives";
+import { useBackHandler } from "@/lib/backNavigation";
 import {
   AlertCircle,
   ArrowLeft,
@@ -456,6 +460,11 @@ export function QuizModal({
   const [accessInfo, setAccessInfo] = useState<QuizAccessInfo | null>(null);
   const [review, setReview] = useState<QuizAttemptReview | null>(null);
   const [reviewLoadingId, setReviewLoadingId] = useState<number | null>(null);
+
+  useBackHandler({
+    enabled: Boolean(review),
+    onBack: () => setReview(null),
+  });
 
   useEffect(() => {
     let cancelled = false;

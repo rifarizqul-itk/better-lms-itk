@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useEffect, useState } from "react";
 import { BookPlus, CheckCircle2, KeyRound, Loader2, Search, X } from "lucide-react";
 import { ModalShell } from "@/components/MotionPrimitives";

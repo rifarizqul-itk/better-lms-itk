@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Mail, MessageSquare, Search, Send, Users, X } from "lucide-react";
 import { ModalShell } from "@/components/MotionPrimitives";

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import type { MonthlyCalendarEvent } from "@/lib/types";
 import { buildMonthlyCalendarView } from "../mockData/socialData";
 import { allocateSimId, type SimMockState } from "../mockData/stateStore";
@@ -259,8 +262,17 @@ export const SOCIAL_RPC_HANDLERS: Record<string, RpcHandler> = {
       : state.contacts;
   },
 
-  mod_forum_get_forums_by_courses: (params, state) =>
-    state.forumsByCourse[numParam(params, "courseids[0]")] ?? [],
+  mod_forum_get_forums_by_courses: (params, state) => {
+    const forums = [];
+    for (const [k, v] of Object.entries(params)) {
+      if (!k.startsWith("courseids[")) continue;
+      const cid = Number(v);
+      if (Number.isFinite(cid) && cid > 0) {
+        forums.push(...(state.forumsByCourse[cid] ?? []));
+      }
+    }
+    return forums;
+  },
 
   mod_forum_get_forum_discussions: (params, state) => ({
     discussions: state.discussionsByForum[numParam(params, "forumid")] ?? [],

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 export const MODULE_LABELS: Record<string, string> = {
   assign: "Tugas",
   resource: "File",

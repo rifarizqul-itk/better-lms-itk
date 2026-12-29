@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useCallback, useEffect, useState } from "react";
 import { checkForAppUpdate, type AvailableUpdate } from "@/lib/updater";
 

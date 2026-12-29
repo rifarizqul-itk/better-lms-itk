@@ -1,6 +1,6 @@
-# Panduan Kontribusi — Better LMS ITK
+# Panduan Kontribusi — BetterLMS
 
-Terima kasih sudah tertarik berkontribusi ke **Better LMS ITK**! Baik laporan bug, usulan fitur, maupun Pull Request sangat diterima.
+Terima kasih sudah tertarik berkontribusi ke **BetterLMS**! Baik laporan bug, usulan fitur, maupun Pull Request sangat diterima.
 
 ---
 
@@ -61,4 +61,8 @@ cargo check --manifest-path src-tauri/Cargo.toml
 1. Fork repository ini dan buat branch baru (`feat/nama-fitur` atau `fix/nama-bug`).
 2. Pastikan `npm run build` dan `cargo check` lulus tanpa error.
 3. Jelaskan perubahan yang dibuat (sertakan screenshot jika menyentuh UI). Untuk menguji build Android sebelum merge tanpa membuat rilis publik, push ke branch `preview/*` agar GitHub Actions menghasilkan artifact APK *side-by-side*.
-4. Dengan mengirimkan Pull Request, kontribusi Anda tunduk pada lisensi proyek di [LICENSE](LICENSE) (`LicenseRef-Apache-2.0NA-1.3`, termasuk ketentuan adendum NA-1.3) dan [NOTICE](NOTICE).
+4. Dengan mengirimkan Pull Request, kontribusi Anda tunduk pada lisensi proyek di [LICENSE](LICENSE) (`LicenseRef-MPL-2.0NA-1.3`, termasuk ketentuan adendum NA-1.3) dan [NOTICE](NOTICE). Untuk berkas kode sumber baru (`.ts`, `.tsx`, `.rs`, `.kt`), sertakan header berikut di baris paling atas:
+   ```text
+   // Copyright (c) 2026 BetterLMS Authors
+   // SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+   ```

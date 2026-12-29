@@ -1,6 +1,10 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useEffect, useState } from "react";
 import { useFilePreview } from "@/components/FilePreviewModal";
 import { ModalShell } from "@/components/MotionPrimitives";
+import { useBackHandler } from "@/lib/backNavigation";
 import {
   ArrowLeft,
   ExternalLink,
@@ -35,6 +39,7 @@ interface ForumModalProps {
   session: Session;
   courseId: number;
   mod: CourseModule;
+  initialDiscussionId?: number;
   onClose: () => void;
   onOpenWeb: (url: string) => void;
   onToast: (msg: string) => void;
@@ -620,6 +625,7 @@ export function ForumModal({
   session,
   courseId,
   mod,
+  initialDiscussionId,
   onClose,
   onOpenWeb,
   onToast,
@@ -646,7 +652,11 @@ export function ForumModal({
     ? `${session.baseUrl}/mod/forum/discuss.php?d=${getDiscussionId(activeDiscussion)}`
     : mod.url || `${session.baseUrl}/mod/forum/view.php?id=${mod.id}`;
 
-  async function fetchDiscussionsPage(forumId: number, nextPage: number, append: boolean) {
+  async function fetchDiscussionsPage(
+    forumId: number,
+    nextPage: number,
+    append: boolean
+  ): Promise<ForumDiscussion[]> {
     setLoadingList(true);
     setListError(null);
     try {
@@ -658,8 +668,10 @@ export function ForumModal({
       setDiscussions((prev) => (append ? [...prev, ...batch] : batch));
       setPage(nextPage);
       setHasMore(batch.length >= PAGE_SIZE);
+      return batch;
     } catch (err) {
       setListError(err instanceof Error ? err.message : String(err));
+      return [];
     } finally {
       setLoadingList(false);
     }
@@ -682,7 +694,19 @@ export function ForumModal({
         void logActivityView(session, { kind: "forum", forumId: resolved.forumId }).then(
           () => onViewed?.()
         );
-        await fetchDiscussionsPage(resolved.forumId, 0, false);
+        const batch = await fetchDiscussionsPage(resolved.forumId, 0, false);
+        if (cancelled || !initialDiscussionId) return;
+        const matched = batch.find((d) => getDiscussionId(d) === initialDiscussionId);
+        const targetDisc: ForumDiscussion = matched ?? {
+          id: initialDiscussionId,
+          discussion: initialDiscussionId,
+          name: mod.name,
+          subject: mod.name,
+          message: "",
+          timemodified: Math.floor(Date.now() / 1000),
+          numreplies: 0,
+        };
+        await handleOpenDiscussion(targetDisc);
       } catch (err) {
         if (!cancelled) {
           setListError(err instanceof Error ? err.message : String(err));
@@ -695,7 +719,7 @@ export function ForumModal({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courseId, mod.id]);
+  }, [courseId, mod.id, initialDiscussionId]);
 
   async function handleOpenDiscussion(disc: ForumDiscussion) {
     const discId = getDiscussionId(disc);
@@ -766,6 +790,14 @@ export function ForumModal({
   const canCreate = forum?.cancreatediscussions !== false && forum?.type !== "news";
   const forumIntro = forum?.intro || mod.description || "";
   const activeForumId = forum?.id ?? mod.instance;
+
+  useBackHandler({
+    enabled: Boolean(activeDiscussion),
+    onBack: () => {
+      setActiveDiscussion(null);
+      setPosts([]);
+    },
+  });
 
   return (
     <ModalShell

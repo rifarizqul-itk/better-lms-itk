@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
@@ -129,13 +132,13 @@ fn attach_close_to_tray_handler<R: Runtime>(app: &tauri::App<R>) {
 
 #[cfg(desktop)]
 pub fn setup_desktop_tray<R: Runtime>(app: &tauri::App<R>) -> tauri::Result<()> {
-    let show_item = MenuItem::with_id(app, "show", "Buka Better LMS ITK", true, None::<&str>)?;
+    let show_item = MenuItem::with_id(app, "show", "Buka BetterLMS", true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, "quit", "Keluar", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
 
     let mut builder = TrayIconBuilder::with_id("main-tray")
         .menu(&menu)
-        .tooltip("Better LMS ITK")
+        .tooltip("BetterLMS")
         .show_menu_on_left_click(false)
         .on_menu_event(|app_handle, event| handle_tray_menu_event(app_handle, event.id.as_ref()))
         .on_tray_icon_event(|tray, event| {

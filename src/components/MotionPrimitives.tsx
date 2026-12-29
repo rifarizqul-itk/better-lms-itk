@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useEffect } from "react";
 import { AnimatePresence, motion, type Transition } from "motion/react";
 import { ChevronRight } from "lucide-react";
@@ -5,7 +8,7 @@ import { useBackHandler } from "@/lib/backNavigation";
 import { cn } from "@/lib/utils";
 
 /**
- * Unified Motion Tokens - Better LMS ITK
+ * Unified Motion Tokens - BetterLMS
  * Personality: Fluid & Expressive (200-300ms) over Classic 2010-2011 Light Skeuomorphic UI.
  * Performance: GPU-composited transform & opacity only; zero layout shift.
  */

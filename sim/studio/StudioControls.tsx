@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { Columns2, LayoutGrid, Monitor, RefreshCw, Smartphone } from "lucide-react";
 import type { SimScenario } from "../simConfig";
 import {

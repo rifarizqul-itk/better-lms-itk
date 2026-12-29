@@ -1,3 +1,6 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Check, CheckCheck, ChevronDown, ExternalLink } from "lucide-react";
@@ -18,6 +21,7 @@ interface NotificationsViewProps {
   loading: boolean;
   onRefresh: () => void;
   onOpenWeb: (url: string) => void;
+  onOpenContext?: (url: string) => void;
   onToast?: (msg: string) => void;
 }
 
@@ -78,10 +82,10 @@ function NotificationBody({
 
 function NotificationMetaFooter({
   notif,
-  onOpenWeb,
+  onOpenContext,
 }: {
   notif: MoodleNotification;
-  onOpenWeb: (url: string) => void;
+  onOpenContext: (url: string) => void;
 }) {
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[0.6875rem] text-[#475569]">
@@ -89,11 +93,11 @@ function NotificationMetaFooter({
       {notif.contexturl && (
         <button
           type="button"
-          onClick={() => onOpenWeb(notif.contexturl!)}
+          onClick={() => onOpenContext(notif.contexturl!)}
           className="fb-link inline-flex items-center gap-1 font-bold hover:underline"
         >
-          <ExternalLink className="h-3 w-3" />
-          {notif.contexturlname || "Buka di Web"}
+          <ExternalLink className="h-3 w-3 shrink-0" />
+          {notif.contexturlname || "Buka"}
         </button>
       )}
     </div>
@@ -107,6 +111,7 @@ function NotificationRow({
   onToggleExpand,
   onMarkRead,
   onOpenWeb,
+  onOpenContext,
 }: {
   session: Session;
   notif: MoodleNotification;
@@ -114,6 +119,7 @@ function NotificationRow({
   onToggleExpand: () => void;
   onMarkRead: () => void;
   onOpenWeb: (url: string) => void;
+  onOpenContext: (url: string) => void;
 }) {
   const title = notif.shortenedsubject || notif.subject || "Notifikasi";
 
@@ -150,7 +156,7 @@ function NotificationRow({
           onToggleExpand={onToggleExpand}
           onOpenWeb={onOpenWeb}
         />
-        <NotificationMetaFooter notif={notif} onOpenWeb={onOpenWeb} />
+        <NotificationMetaFooter notif={notif} onOpenContext={onOpenContext} />
       </div>
 
       {!notif.read && (
@@ -202,6 +208,7 @@ export function NotificationsView({
   loading,
   onRefresh,
   onOpenWeb,
+  onOpenContext,
   onToast,
 }: NotificationsViewProps) {
   const [extraNotifs, setExtraNotifs] = useState<MoodleNotification[]>([]);
@@ -291,6 +298,7 @@ export function NotificationsView({
                 onToggleExpand={() => setExpandedId(expandedId === n.id ? null : n.id)}
                 onMarkRead={() => void handleMarkRead(n.id)}
                 onOpenWeb={onOpenWeb}
+                onOpenContext={onOpenContext ?? onOpenWeb}
               />
             ))}
           </div>

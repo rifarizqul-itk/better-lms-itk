@@ -1,19 +1,30 @@
-Better LMS ITK
-Copyright 2026 rifarizqul-itk
+BetterLMS
+Copyright (c) 2026 Muhammad Rifa Al Rizqul Aulia
+(Source file headers use "Copyright (c) 2026 BetterLMS Authors")
 
-This project is licensed under the Apache License 2.0 + NO ANTHROPIC License
-(SPDX-License-Identifier: LicenseRef-Apache-2.0NA-1.3), a custom
+This project is licensed under the Mozilla Public License 2.0 + NO ANTHROPIC
+License (SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3), a custom
 source-available license. See the LICENSE file in the repository root for the
 full, unmodified license text and NA-1.3 Addendum.
 
 License template provenance:
 - Repository: https://github.com/48ytw4q7zg-sudo/all_license_na
-- Template: Apache-2.0_NA.md
-- Pinned commit: 0585273814bdacdf7c2bf73350875688aecc4fab
+- Project version: 1.1.464
+- Template: licenses/MPL-2.0_NA.md
+- Pinned commit: 220d982202410d02536a6a7081f0737f7ae24f03
 
 Trademark & Brand Notice:
-- The Better LMS ITK name and original "Pocket Book Buddy" mascot artwork
-  remain the property of the copyright holder and are subject to Section 6
-  (Trademarks) of the license.
+- The original "BetterLMS" project branding and original "Pocket Book Buddy"
+  mascot artwork remain the property of the copyright holder and are subject to
+  Section 2.3 (Trademarks) of the Mozilla Public License 2.0 reproduced in
+  LICENSE.
+- "ITK" and "Institut Teknologi Kalimantan" are the name and marks of Institut
+  Teknologi Kalimantan, referenced solely in a descriptive manner to indicate
+  compatibility with kuliah.itk.ac.id. This project is an independent,
+  unofficial student-made client and is not affiliated with, endorsed by, or
+  sponsored by Institut Teknologi Kalimantan.
+- "Moodle" is a registered trademark of Moodle Pty Ltd. This project is not
+  affiliated with, endorsed by, or sponsored by Moodle Pty Ltd.
 - Third-party dependencies (including Tauri, React, Lucide Icons, Tailwind CSS,
-  and Rust crates) retain their own respective upstream licenses.
+  PDF.js, Motion, and Rust crates) retain their own respective upstream
+  licenses.

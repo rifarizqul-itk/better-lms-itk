@@ -1,4 +1,7 @@
-import type { LocalFileMeta, OfflineFilesStats } from "@/lib/types";
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
+import type { LocalFileMeta, OfflineFileEntry, OfflineFilesStats } from "@/lib/types";
 import { allocateSimId, getSimState } from "../mockData/stateStore";
 import { emitSimNativeEvent, getSimConfig, waitSimLatency } from "../simConfig";
 import { routeMockMoodleCall } from "./moodleRpcRouter";
@@ -96,7 +99,7 @@ function handleLocalMetadata(args: InvokeArgs): LocalFileMeta[] {
 
 function buildSamplePdfBytes(title: string): Uint8Array {
   const safe = title.replace(/[()\\]/g, " ").slice(0, 64);
-  const page1Stream = `BT /F1 18 Tf 50 740 Td (Better LMS ITK - Preview PDF Simulasi) Tj 0 -28 Td /F1 12 Tf (Berkas: ${safe}) Tj 0 -22 Td (Halaman 1 dari 2 - Mode Offline In-App Viewer) Tj ET`;
+  const page1Stream = `BT /F1 18 Tf 50 740 Td (BetterLMS - Preview PDF Simulasi) Tj 0 -28 Td /F1 12 Tf (Berkas: ${safe}) Tj 0 -22 Td (Halaman 1 dari 2 - Mode Offline In-App Viewer) Tj ET`;
   const page2Stream = `BT /F1 18 Tf 50 740 Td (Halaman 2 - Ringkasan Materi) Tj 0 -28 Td /F1 12 Tf (Navigasi halaman dan kontrol zoom berfungsi normal.) Tj ET`;
   const objs = [
     "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
@@ -135,7 +138,7 @@ function handleReadLocalFileBytes(args: InvokeArgs): Uint8Array {
     );
   }
   return new TextEncoder().encode(
-    `Better LMS ITK - Preview Teks Simulasi\nBerkas: ${filename}\nStatus: Tersimpan offline.\n`
+    `BetterLMS - Preview Teks Simulasi\nBerkas: ${filename}\nStatus: Tersimpan offline.\n`
   );
 }
 
@@ -148,6 +151,51 @@ function handleExportOfflineFile(args: InvokeArgs): string {
   emitSimNativeEvent({
     kind: "file",
     title: "Ekspor ke Downloads (Simulasi)",
+    detail: saved,
+  });
+  return saved;
+}
+
+function handleListOfflineFiles(args: InvokeArgs): OfflineFileEntry[] {
+  const state = getSimState();
+  const customDir =
+    typeof args.customDir === "string" && args.customDir
+      ? args.customDir
+      : "C:\\Simulasi\\BetterLMS\\offline_files";
+  const nowMs = Date.now();
+  return Array.from(state.cachedFileKeys).map((filename, idx) => {
+    const match = filename.match(/^c?(\d+)_m?(\d+)_(.+)$/);
+    return {
+      filename,
+      display_name: match ? match[3] : filename,
+      path: `${customDir}\\${filename}`,
+      size: 512_000 + idx * 245_000,
+      modified_ms: nowMs - idx * 3600_000,
+      course_id: match ? Number(match[1]) : null,
+      cmid: match ? Number(match[2]) : null,
+    };
+  });
+}
+
+function handleDeleteOfflineFile(args: InvokeArgs): null {
+  const state = getSimState();
+  const rawPath = String(args.path ?? "");
+  const name = rawPath.split(/[\\/]/).pop() ?? "";
+  if (state.cachedFileKeys.delete(name)) {
+    state.offlineBytes = Math.max(0, state.offlineBytes - 512_000);
+  }
+  return null;
+}
+
+function handleExportTextToDownloads(args: InvokeArgs): string {
+  const filename = String(args.filename ?? "betterlms-kalender.ics");
+  const isAndroid = getSimConfig().platform === "android";
+  const saved = isAndroid
+    ? `Downloads/BetterLMS/${filename}`
+    : `C:\\Users\\Simulasi\\Downloads\\${filename}`;
+  emitSimNativeEvent({
+    kind: "file",
+    title: "Ekspor Kalender .ics (Simulasi)",
     detail: saved,
   });
   return saved;
@@ -187,6 +235,9 @@ const COMMAND_HANDLERS: Record<string, (args: InvokeArgs) => unknown> = {
   },
   read_local_file_bytes: handleReadLocalFileBytes,
   export_offline_file: handleExportOfflineFile,
+  export_text_to_downloads: handleExportTextToDownloads,
+  list_offline_files: handleListOfflineFiles,
+  delete_offline_file: handleDeleteOfflineFile,
   get_offline_files_stats: handleOfflineStats,
   clear_offline_files: () => {
     const state = getSimState();

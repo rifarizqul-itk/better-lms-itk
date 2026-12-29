@@ -1,6 +1,9 @@
+// Copyright (c) 2026 BetterLMS Authors
+// SPDX-License-Identifier: LicenseRef-MPL-2.0NA-1.3
+
 use serde::Serialize;
 use std::path::{Path, PathBuf};
-#[cfg(not(target_os = "android"))]
+use std::time::UNIX_EPOCH;
 use tauri::Manager;
 use tauri_plugin_local_file_opener::LocalFileOpenerExt;
 #[cfg(not(target_os = "android"))]
@@ -15,6 +18,17 @@ pub struct LocalFileMeta {
     pub path: String,
     pub name: String,
     pub size: u64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct OfflineFileEntry {
+    pub filename: String,
+    pub display_name: String,
+    pub path: String,
+    pub size: u64,
+    pub modified_ms: u64,
+    pub course_id: Option<u64>,
+    pub cmid: Option<u64>,
 }
 
 pub(crate) struct ResolvedUploadFile {
@@ -199,4 +213,136 @@ pub async fn get_local_files_metadata(
 #[tauri::command]
 pub fn take_pending_deep_link(app: tauri::AppHandle) -> Result<Option<String>, String> {
     app.local_file_opener().take_pending_deep_link()
+}
+
+fn parse_offline_filename_meta(filename: &str) -> (Option<u64>, Option<u64>, String) {
+    let Some(rest) = filename.strip_prefix('c') else {
+        return (None, None, filename.to_string());
+    };
+    let Some((course_str, after_course)) = rest.split_once("_m") else {
+        return (None, None, filename.to_string());
+    };
+    let Some((cmid_str, display)) = after_course.split_once('_') else {
+        return (None, None, filename.to_string());
+    };
+    match (course_str.parse::<u64>(), cmid_str.parse::<u64>()) {
+        (Ok(cid), Ok(cmid)) if !display.is_empty() => {
+            (Some(cid), Some(cmid), display.to_string())
+        }
+        _ => (None, None, filename.to_string()),
+    }
+}
+
+#[tauri::command]
+pub async fn list_offline_files(
+    app: tauri::AppHandle,
+    custom_dir: Option<String>,
+) -> Result<Vec<OfflineFileEntry>, String> {
+    let dir = resolve_downloads_dir(&app, custom_dir)?;
+    if !dir.exists() {
+        return Ok(Vec::new());
+    }
+
+    let mut items = Vec::new();
+    let mut entries = tokio::fs::read_dir(&dir)
+        .await
+        .map_err(|e| format!("Gagal membaca folder offline: {e}"))?;
+
+    while let Some(entry) = entries
+        .next_entry()
+        .await
+        .map_err(|e| format!("Gagal iterasi file offline: {e}"))?
+    {
+        let Ok(meta) = entry.metadata().await else {
+            continue;
+        };
+        if !meta.is_file() {
+            continue;
+        }
+        let path = entry.path();
+        let filename = entry.file_name().to_string_lossy().to_string();
+        let (course_id, cmid, display_name) = parse_offline_filename_meta(&filename);
+        let modified_ms = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(0);
+
+        items.push(OfflineFileEntry {
+            filename,
+            display_name,
+            path: path.to_string_lossy().to_string(),
+            size: meta.len(),
+            modified_ms,
+            course_id,
+            cmid,
+        });
+    }
+
+    items.sort_by(|a, b| b.modified_ms.cmp(&a.modified_ms));
+    Ok(items)
+}
+
+#[tauri::command]
+pub async fn delete_offline_file(
+    app: tauri::AppHandle,
+    path: String,
+    custom_dir: Option<String>,
+) -> Result<(), String> {
+    let canon_file = validate_offline_file_path(&app, &path, custom_dir)?;
+    tokio::fs::remove_file(&canon_file)
+        .await
+        .map_err(|e| format!("Gagal menghapus file offline: {e}"))
+}
+
+#[tauri::command]
+pub async fn export_text_to_downloads(
+    app: tauri::AppHandle,
+    filename: String,
+    content: String,
+    mime_type: Option<String>,
+) -> Result<String, String> {
+    let safe_name = sanitize_filename(&filename);
+
+    #[cfg(target_os = "android")]
+    {
+        let cache_dir = app
+            .path()
+            .app_cache_dir()
+            .map_err(|e| format!("Gagal mengakses cache dir: {e}"))?;
+        let export_dir = cache_dir.join("exports");
+        tokio::fs::create_dir_all(&export_dir)
+            .await
+            .map_err(|e| format!("Gagal menyiapkan folder ekspor: {e}"))?;
+        let staged = export_dir.join(&safe_name);
+        tokio::fs::write(&staged, content.as_bytes())
+            .await
+            .map_err(|e| format!("Gagal menulis file ekspor: {e}"))?;
+        let saved = app.local_file_opener().save_to_downloads(
+            staged.to_string_lossy().to_string(),
+            safe_name,
+            mime_type,
+        );
+        let _ = tokio::fs::remove_file(&staged).await;
+        return saved.map_err(|e| format!("Gagal menyimpan ke Downloads: {e}"));
+    }
+
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = mime_type;
+        let target_dir = app
+            .path()
+            .download_dir()
+            .or_else(|_| app.path().app_local_data_dir())
+            .map_err(|e| format!("Gagal menemukan folder Downloads: {e}"))?;
+        tokio::fs::create_dir_all(&target_dir)
+            .await
+            .map_err(|e| format!("Gagal menyiapkan folder Downloads: {e}"))?;
+        let dest = resolve_unique_export_path(&target_dir, &safe_name);
+        tokio::fs::write(&dest, content.as_bytes())
+            .await
+            .map_err(|e| format!("Gagal menyimpan file ke Downloads: {e}"))?;
+        Ok(dest.to_string_lossy().to_string())
+    }
 }
